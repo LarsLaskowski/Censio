@@ -382,7 +382,7 @@ public sealed class LiveSenderMergeTests : IDisposable
         var second = await ReceiveAndAcknowledgeAsync(server);
 
         // Assert
-        Assert.AreSequenceEqual(expected, new[] { Describe(first), Describe(second) }, $"The removals should be sent in the order they were made: {scenario}, reloaded {isReloaded}");
+        Assert.AreSequenceEqual(expected, [Describe(first), Describe(second)], $"The removals should be sent in the order they were made: {scenario}, reloaded {isReloaded}");
         await WaitUntilAsync(() => profiles.WaitingRemovals.Count == 0, "Both removals should be confirmed");
     }
 

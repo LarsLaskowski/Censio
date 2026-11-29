@@ -191,7 +191,7 @@ public sealed class ProfileViewBuilderTests
         // Assert
         var region = view.Regions.Single();
 
-        Assert.AreSequenceEqual(new[] { $"10/1/0 Island 1 {NoFigures}", $"10/2/0 Island 2 {NoFigures}" }, DescribeIslands(region), "Both islands should stay listed without figures");
+        Assert.AreSequenceEqual([$"10/1/0 Island 1 {NoFigures}", $"10/2/0 Island 2 {NoFigures}"], DescribeIslands(region), "Both islands should stay listed without figures");
         Assert.AreEqual(NoFigures, DescribeFigures(region.Figures), "A region without islands with values should have no figures");
     }
 
@@ -246,7 +246,7 @@ public sealed class ProfileViewBuilderTests
         var view = ProfileViewBuilder.Build(state, null, null, new IslandKey(10, 1, 0));
 
         // Assert
-        Assert.AreSequenceEqual(Enumerable.Range(1, ProfileView.MaxRows).ToList(), view.Rows.Select(row => row.ProductGuid).Order().ToList(), "The rows should be the first 500 entries in tick order");
+        Assert.AreSequenceEqual(Enumerable.Range(1, ProfileView.MaxRows).ToList(), [.. view.Rows.Select(row => row.ProductGuid).Order()], "The rows should be the first 500 entries in tick order");
         Assert.AreEqual(502, view.RowCount, "The row count should name every entry of the island");
     }
 

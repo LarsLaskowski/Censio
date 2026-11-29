@@ -204,7 +204,7 @@ public sealed class PipeReplayRunnerTests
         await runner.RunAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Receiving, false), Status(PipeConnectionState.Receiving, true) }, _events.ToArray(), "The runner should raise receiving, then finished");
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Receiving, false), Status(PipeConnectionState.Receiving, true)], [.. _events], "The runner should raise receiving, then finished");
         Assert.IsNull(runner.Status.Problem, "A complete recording should end without a problem");
     }
 
@@ -509,7 +509,7 @@ public sealed class PipeReplayRunnerTests
 
         Assert.HasCount(2, ticks, "Two ticks should be raised");
         Assert.AreSame(ticks.Last(), latest, "The latest tick should be the last closed tick itself");
-        Assert.AreSequenceEqual(goods, latest!.Islands.Select(island => island.Entries.Single().ProductGuid).ToArray(), "The latest tick should hold the entries of its islands");
+        Assert.AreSequenceEqual(goods, [.. latest!.Islands.Select(island => island.Entries.Single().ProductGuid)], "The latest tick should hold the entries of its islands");
     }
 
     /// <summary>
@@ -563,7 +563,7 @@ public sealed class PipeReplayRunnerTests
         // Assert
         long[] expected = [100L, 200L];
 
-        Assert.AreSequenceEqual(expected, ticks.Select(tick => tick.GameTime).ToArray(), "The other subscriber should get every tick");
+        Assert.AreSequenceEqual(expected, [.. ticks.Select(tick => tick.GameTime)], "The other subscriber should get every tick");
         Assert.AreEqual(Status(PipeConnectionState.Receiving, true), runner.Status, "The replay should finish although a tick subscriber threw");
     }
 

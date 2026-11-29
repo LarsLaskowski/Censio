@@ -263,10 +263,10 @@ public sealed class LiveSenderCatalogTests : IDisposable
         Assert.AreSequenceEqual(Expected("hello", "catalog A", "icon A1", "icon A2", "tick 1", "tick 2"), Labels(served.Received), "The catalog and its icons should come before the waiting messages");
         Assert.HasCount(1, upload, "Exactly one catalog should be uploaded");
         Assert.AreSequenceEqual(CatalogTestData.WriteDocument(catalogA.Catalog, catalogA.Icons, catalogA.Build), upload[0].Document.ToArray(), "The upload should carry the bytes of the document the writer gives for the converted catalog");
-        Assert.AreSequenceEqual(catalogA.References, icons.Select(icon => icon.Reference).ToArray(), "One icon per listed reference should follow");
+        Assert.AreSequenceEqual(catalogA.References, [.. icons.Select(icon => icon.Reference)], "One icon per listed reference should follow");
         Assert.AreSequenceEqual(catalogA.Pngs[0], icons[0].Png.ToArray(), "The first icon should carry its PNG");
         Assert.AreSequenceEqual(catalogA.Pngs[1], icons[1].Png.ToArray(), "The second icon should carry its PNG");
-        Assert.AreSequenceEqual(catalogA.References, icons.Select(icon => Convert.ToHexStringLower(SHA256.HashData(icon.Png.Span))).ToArray(), "The SHA-256 of each PNG should be its reference");
+        Assert.AreSequenceEqual(catalogA.References, [.. icons.Select(icon => Convert.ToHexStringLower(SHA256.HashData(icon.Png.Span)))], "The SHA-256 of each PNG should be its reference");
         Assert.AreEqual(catalogA.Identity, upload[0].ComputeIdentity(), "The identity of the upload should be the Companion's catalog identity");
     }
 
@@ -343,7 +343,7 @@ public sealed class LiveSenderCatalogTests : IDisposable
 
         // Assert
         Assert.AreSequenceEqual(Expected("hello", "catalog A", "icon A1", "icon A2", "tick 1"), Labels(served.Received), "The local server should get the catalog and its icons before the waiting messages");
-        Assert.AreSequenceEqual(new[] { new Uri($"ws://127.0.0.1:{LocalPort}/ingest") }, _connector.Addresses.ToArray(), "The sender should connect to the local server");
+        Assert.AreSequenceEqual([new Uri($"ws://127.0.0.1:{LocalPort}/ingest")], [.. _connector.Addresses], "The sender should connect to the local server");
     }
 
     /// <summary>

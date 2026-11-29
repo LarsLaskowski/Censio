@@ -262,7 +262,7 @@ public sealed class SettingsWindowSessionTests
         Assert.AreEqual(string.Empty, view.Values.GameFolder, "A missing game folder should be empty, found automatically");
         Assert.IsNull(view.FileProblem, "A readable file should have no file problem");
         Assert.IsEmpty(view.Problems, "Valid keys should have no problems");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], view.ProfileList.Select(profile => profile.Id).ToArray(), "The profiles should be Live alone");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. view.ProfileList.Select(profile => profile.Id)], "The profiles should be Live alone");
         Assert.AreEqual(CompanionProfile.Live.Id, view.ActiveProfile, "Live should be the active profile");
         Assert.IsFalse(view.IsProfilesFileInvalid, "A missing profiles file should be valid");
         Assert.IsTrue(view.IsAutostartEnabled, "The view should show the autostart entry of the store");
@@ -296,7 +296,7 @@ public sealed class SettingsWindowSessionTests
         Assert.AreEqual(CompanionSettingsMode.Off, view.Values.Mode, "An unparseable file should show the default mode");
         Assert.AreEqual("5000", view.Values.LocalPort, "An unparseable file should show the default port");
         Assert.IsTrue(view.IsProfilesFileInvalid, "An unusable profiles file should be shown");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], view.ProfileList.Select(profile => profile.Id).ToArray(), "An unusable profiles file should give Live alone");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. view.ProfileList.Select(profile => profile.Id)], "An unusable profiles file should give Live alone");
     }
 
     /// <summary>
@@ -486,8 +486,8 @@ public sealed class SettingsWindowSessionTests
         // Assert
         var outcomes = window.Outcomes;
 
-        Assert.AreSequenceEqual([SettingsSaveKind.Saved, SettingsSaveKind.Refused], outcomes.Select(outcome => outcome.Kind).ToArray(), "The second request should be ignored, the third handled");
-        Assert.AreSequenceEqual([CreateProblem(SettingsField.BufferHours, SettingsProblemKind.HoursRange)], outcomes[1].Problems.ToArray(), "The refused outcome should be the third request's");
+        Assert.AreSequenceEqual([SettingsSaveKind.Saved, SettingsSaveKind.Refused], [.. outcomes.Select(outcome => outcome.Kind)], "The second request should be ignored, the third handled");
+        Assert.AreSequenceEqual([CreateProblem(SettingsField.BufferHours, SettingsProblemKind.HoursRange)], [.. outcomes[1].Problems], "The refused outcome should be the third request's");
     }
 
     /// <summary>
@@ -580,7 +580,7 @@ public sealed class SettingsWindowSessionTests
 
         // Assert
         Assert.AreEqual(SettingsSaveKind.Refused, outcome.Kind, "An invalid port should refuse the save");
-        Assert.AreSequenceEqual([CreateProblem(SettingsField.LocalPort, SettingsProblemKind.PortRange)], outcome.Problems.ToArray(), "The outcome should name the port's problem");
+        Assert.AreSequenceEqual([CreateProblem(SettingsField.LocalPort, SettingsProblemKind.PortRange)], [.. outcome.Problems], "The outcome should name the port's problem");
         Assert.AreSequenceEqual(old, await File.ReadAllBytesAsync(SettingsPath, TestContext.CancellationToken), "A refused save should leave the file as it was");
         Assert.HasCount(1, _profiles.Profiles, "A refused save should create no profile");
         Assert.IsEmpty(_store.Writes, "A refused save should not change the autostart");
@@ -616,7 +616,7 @@ public sealed class SettingsWindowSessionTests
 
         // Assert
         Assert.AreEqual(SettingsSaveKind.Refused, outcome.Kind, "An existing name should refuse the save");
-        Assert.AreSequenceEqual([CreateProblem(SettingsField.ProfileName, SettingsProblemKind.NameExists)], outcome.Problems.ToArray(), "The outcome should name the profile name's problem");
+        Assert.AreSequenceEqual([CreateProblem(SettingsField.ProfileName, SettingsProblemKind.NameExists)], [.. outcome.Problems], "The outcome should name the profile name's problem");
         Assert.AreSequenceEqual(old, await File.ReadAllBytesAsync(SettingsPath, TestContext.CancellationToken), "A refused save should leave the file as it was");
         Assert.HasCount(1, _profiles.Profiles, "A refused save should create no profile");
     }
@@ -641,7 +641,7 @@ public sealed class SettingsWindowSessionTests
         // Assert
         Assert.AreEqual(SettingsSaveKind.Restarting, outcome.Kind, "A changed mode should restart");
         Assert.AreSequenceEqual([(ExePath, CompanionCommandLine.RestartedSwitch)], _launches.ToArray(), "The own exe should be started once with the restart switch");
-        Assert.AreSequenceEqual([LaunchEvent, ExitEvent], _events.ToArray(), "The Companion should exit after the new one was started");
+        Assert.AreSequenceEqual([LaunchEvent, ExitEvent], [.. _events], "The Companion should exit after the new one was started");
         Assert.AreEqual(CompanionSettingsMode.Forward, CompanionSettingsDocument.Load(SettingsPath).Values.Mode, "The file should hold the saved mode");
     }
 
@@ -696,7 +696,7 @@ public sealed class SettingsWindowSessionTests
 
         // Assert
         Assert.AreEqual(SettingsSaveKind.Restarting, outcome.Kind, "A port that differs from the one the Companion started with should restart");
-        Assert.AreSequenceEqual([LaunchEvent, ExitEvent], _events.ToArray(), "The Companion should restart");
+        Assert.AreSequenceEqual([LaunchEvent, ExitEvent], [.. _events], "The Companion should restart");
     }
 
     /// <summary>
@@ -755,7 +755,7 @@ public sealed class SettingsWindowSessionTests
 
         // Assert
         Assert.AreEqual(SettingsSaveKind.RestartFailed, outcome.Kind, "A failed launch should be reported");
-        Assert.AreSequenceEqual([LaunchEvent], _events.ToArray(), "The Companion should not exit after a failed launch");
+        Assert.AreSequenceEqual([LaunchEvent], [.. _events], "The Companion should not exit after a failed launch");
         Assert.AreEqual(CompanionSettingsMode.Forward, CompanionSettingsDocument.Load(SettingsPath).Values.Mode, "The file should hold the saved values");
         Assert.Contains(entry => entry.Level == LogLevel.Warning && entry.Message == "Restart failed: the Companion could not be started: IOException", _logger.Entries, "The failed launch should be logged with the exception type");
     }
@@ -781,7 +781,7 @@ public sealed class SettingsWindowSessionTests
 
         // Assert
         Assert.AreEqual(SettingsSaveKind.Saved, outcome.Kind, "A language change should be saved without a restart");
-        Assert.AreSequenceEqual([CompanionLanguage.German], _appliedLanguages.ToArray(), "The language should be applied once");
+        Assert.AreSequenceEqual([CompanionLanguage.German], [.. _appliedLanguages], "The language should be applied once");
         Assert.IsEmpty(_events, "A language change should not restart");
         Assert.AreEqual(CompanionLanguage.German, CompanionSettings.ReadLanguage(SettingsPath), "The file should hold the language");
     }
@@ -912,7 +912,7 @@ public sealed class SettingsWindowSessionTests
 
         // Assert
         Assert.AreEqual(SettingsSaveKind.Saved, outcome.Kind, "Creating a profile should not restart");
-        Assert.AreSequenceEqual(["Live", ProfileName], _profiles.Profiles.Select(profile => profile.Name).ToArray(), "The new profile should follow Live");
+        Assert.AreSequenceEqual(["Live", ProfileName], [.. _profiles.Profiles.Select(profile => profile.Name)], "The new profile should follow Live");
         Assert.AreEqual(ProfileName, _profiles.Active.Name, "The new profile should be active");
     }
 
@@ -1285,7 +1285,7 @@ public sealed class SettingsWindowSessionTests
         Assert.AreEqual(SettingsSaveKind.Refused, outcome.Kind, "The window's own save should be handled");
         Assert.HasCount(1, window.Outcomes, "Only the window's own save should show an outcome");
         Assert.IsEmpty(other.Outcomes, "The other sender should be shown no outcome");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], _profiles.Profiles.Select(profile => profile.Id).ToArray(), "The window's own deletion should be handled");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. _profiles.Profiles.Select(profile => profile.Id)], "The window's own deletion should be handled");
         Assert.HasCount(1, window.ProfileViews, "The window's own deletion should show the profiles once");
     }
 
@@ -1310,7 +1310,7 @@ public sealed class SettingsWindowSessionTests
 
         // Assert
         Assert.AreEqual(SettingsSaveKind.Refused, outcome.Kind, "The save should be refused");
-        Assert.AreSequenceEqual([CreateProblem(SettingsField.LocalPort, SettingsProblemKind.WrittenTwice), CreateProblem(SettingsField.BufferHours, SettingsProblemKind.HoursRange)], outcome.Problems.ToArray(), "The problems should be listed in the order of the fields");
+        Assert.AreSequenceEqual([CreateProblem(SettingsField.LocalPort, SettingsProblemKind.WrittenTwice), CreateProblem(SettingsField.BufferHours, SettingsProblemKind.HoursRange)], [.. outcome.Problems], "The problems should be listed in the order of the fields");
     }
 
     /// <summary>
@@ -1409,7 +1409,7 @@ public sealed class SettingsWindowSessionTests
 
         // Assert
         Assert.AreEqual(SettingsSaveKind.Saved, window.Outcomes.Single().Kind, "The save should succeed");
-        Assert.AreSequenceEqual(["Live", ProfileName], _profiles.Profiles.Select(profile => profile.Name).ToArray(), "The profile should not be created a second time");
+        Assert.AreSequenceEqual(["Live", ProfileName], [.. _profiles.Profiles.Select(profile => profile.Name)], "The profile should not be created a second time");
         Assert.AreSame(meanwhile, _profiles.Active, "The profile created meanwhile should stay active");
     }
 
@@ -1544,8 +1544,8 @@ public sealed class SettingsWindowSessionTests
         // Assert
         var shown = window.ProfileViews.Single();
 
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], _profiles.Profiles.Select(profile => profile.Id).ToArray(), "The deleted profile should leave the list");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], shown.ProfileList.Select(profile => profile.Id).ToArray(), "The profiles shown should not hold the deleted profile");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. _profiles.Profiles.Select(profile => profile.Id)], "The deleted profile should leave the list");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. shown.ProfileList.Select(profile => profile.Id)], "The profiles shown should not hold the deleted profile");
         Assert.AreEqual(CompanionProfile.Live.Id, shown.ActiveProfile, "The profiles shown should select the active profile");
         Assert.HasCount(1, window.Views, "The deletion should show no whole view, so the other unsaved edits stay");
         Assert.IsEmpty(window.Outcomes, "The deletion should show no outcome of a save");
@@ -1591,8 +1591,8 @@ public sealed class SettingsWindowSessionTests
         RunPosted();
 
         // Assert
-        Assert.AreSequenceEqual(profilesBefore, _profiles.Profiles.Select(profile => profile.Id).ToArray(), $"The ignored deletion should leave the list as it was: {kind}");
-        Assert.AreSequenceEqual(waitingBefore, _profiles.WaitingDeletions.ToArray(), $"The ignored deletion should add no waiting deletion: {kind}");
+        Assert.AreSequenceEqual(profilesBefore, [.. _profiles.Profiles.Select(profile => profile.Id)], $"The ignored deletion should leave the list as it was: {kind}");
+        Assert.AreSequenceEqual(waitingBefore, [.. _profiles.WaitingDeletions], $"The ignored deletion should add no waiting deletion: {kind}");
         Assert.IsEmpty(window.ProfileViews, $"The ignored deletion should show the profiles not again: {kind}");
         Assert.AreEqual(deletionLinesBefore, CountDeletionLines(), $"The ignored deletion should log no deletion: {kind}");
 
@@ -1631,8 +1631,8 @@ public sealed class SettingsWindowSessionTests
         await RunPostedUntilAsync(() => window.Views.Count > 0);
 
         // Assert
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, kept.Id], _profiles.Profiles.Select(profile => profile.Id).ToArray(), "The deletion before the first view should leave the list as it was");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, kept.Id], window.Views.Single().ProfileList.Select(profile => profile.Id).ToArray(), "The first view should show the profile the ignored deletion named");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, kept.Id], [.. _profiles.Profiles.Select(profile => profile.Id)], "The deletion before the first view should leave the list as it was");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, kept.Id], [.. window.Views.Single().ProfileList.Select(profile => profile.Id)], "The first view should show the profile the ignored deletion named");
         Assert.AreEqual(0, CountDeletionLines(), "The ignored deletion should log no deletion");
     }
 
@@ -1672,9 +1672,9 @@ public sealed class SettingsWindowSessionTests
         // Assert
         var shown = window.ProfileViews.Single();
 
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], _profiles.Profiles.Select(profile => profile.Id).ToArray(), "The merged profile should leave the list");
-        Assert.AreSequenceEqual([source.Id], _profiles.WaitingMerges.ToArray(), "The merge should wait for the server");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], shown.ProfileList.Select(profile => profile.Id).ToArray(), "The profiles shown should not hold the merged profile");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. _profiles.Profiles.Select(profile => profile.Id)], "The merged profile should leave the list");
+        Assert.AreSequenceEqual([source.Id], [.. _profiles.WaitingMerges], "The merge should wait for the server");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. shown.ProfileList.Select(profile => profile.Id)], "The profiles shown should not hold the merged profile");
         Assert.AreEqual(1, shown.WaitingMerges, "The profiles shown should count the waiting merge");
         Assert.AreEqual(CompanionProfile.Live.Id, shown.ActiveProfile, "The profiles shown should select the active profile");
         Assert.AreSame(view.Values, shown.Values, "The profiles shown should keep the values of the last view");
@@ -1726,8 +1726,8 @@ public sealed class SettingsWindowSessionTests
         RunPosted();
 
         // Assert
-        Assert.AreSequenceEqual(profilesBefore, _profiles.Profiles.Select(profile => profile.Id).ToArray(), $"The ignored merge should leave the list as it was: {kind}");
-        Assert.AreSequenceEqual(waitingBefore, _profiles.WaitingMerges.ToArray(), $"The ignored merge should add no waiting merge: {kind}");
+        Assert.AreSequenceEqual(profilesBefore, [.. _profiles.Profiles.Select(profile => profile.Id)], $"The ignored merge should leave the list as it was: {kind}");
+        Assert.AreSequenceEqual(waitingBefore, [.. _profiles.WaitingMerges], $"The ignored merge should add no waiting merge: {kind}");
         Assert.IsEmpty(window.ProfileViews, $"The ignored merge should show the profiles not again: {kind}");
         Assert.AreEqual(mergeLinesBefore, CountMergeLines(), $"The ignored merge should log no merge: {kind}");
 
@@ -1770,7 +1770,7 @@ public sealed class SettingsWindowSessionTests
         var shown = window.ProfileViews.Single();
 
         Assert.AreEqual(RenamedName, _profiles.NameOf(renamed.Id), "The profile should carry the new name");
-        Assert.AreSequenceEqual(["Live", RenamedName], shown.ProfileList.Select(profile => profile.Name).ToArray(), "The profiles shown should hold the new name in the same place");
+        Assert.AreSequenceEqual(["Live", RenamedName], [.. shown.ProfileList.Select(profile => profile.Name)], "The profiles shown should hold the new name in the same place");
         Assert.AreEqual(CompanionProfile.Live.Id, shown.ActiveProfile, "The profiles shown should select the active profile");
         Assert.HasCount(1, window.Views, "The rename should show no whole view, so the other unsaved edits stay");
         Assert.IsEmpty(window.Outcomes, "The rename should show no outcome of a save");
@@ -1872,7 +1872,7 @@ public sealed class SettingsWindowSessionTests
         // Assert
         Assert.IsFalse(session.IsOpen, "The session should have no window after it closed");
         Assert.IsEmpty(window.ProfileViews, "The closed window should not show the profiles again");
-        Assert.AreSequenceEqual([deleted.Id], _profiles.WaitingDeletions.ToArray(), "The deletion made outside the window should still wait");
+        Assert.AreSequenceEqual([deleted.Id], [.. _profiles.WaitingDeletions], "The deletion made outside the window should still wait");
     }
 
     /// <summary>

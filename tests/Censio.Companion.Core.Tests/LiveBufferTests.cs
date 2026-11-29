@@ -153,7 +153,7 @@ public sealed class LiveBufferTests
         var entries = await TakeAsync(buffer, 3);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Id(1), Id(2), Id(3) }, entries.Select(entry => entry.Id).ToArray(), "The messages should be returned in the order taken");
+        Assert.AreSequenceEqual([Id(1), Id(2), Id(3)], [.. entries.Select(entry => entry.Id)], "The messages should be returned in the order taken");
         Assert.AreSequenceEqual(Json(SmallJson, 3), entries[2].Utf8Json.ToArray(), "A message should be returned with its JSON");
     }
 
@@ -178,7 +178,7 @@ public sealed class LiveBufferTests
         var entries = await TakeAsync(buffer, 3);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Id(1), Id(2), Id(3) }, entries.Select(entry => entry.Id).ToArray(), "The stored messages should come before the message added during the load");
+        Assert.AreSequenceEqual([Id(1), Id(2), Id(3)], [.. entries.Select(entry => entry.Id)], "The stored messages should come before the message added during the load");
     }
 
     /// <summary>
@@ -203,7 +203,7 @@ public sealed class LiveBufferTests
         var entries = await TakeAsync(buffer, 3);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Id(1), Id(2), Id(3) }, entries.Select(entry => entry.Id).ToArray(), "The stored messages should be returned in the order of their sequence");
+        Assert.AreSequenceEqual([Id(1), Id(2), Id(3)], [.. entries.Select(entry => entry.Id)], "The stored messages should be returned in the order of their sequence");
         Assert.AreEqual(_start.AddHours(-3), entries[0].TakenAt, "A stored message should keep its time taken");
         Assert.AreSequenceEqual(Json(SmallJson, 1), entries[0].Utf8Json.ToArray(), "A stored message should keep its JSON");
         await AssertLoggedOnceAsync(LogLevel.Information, "Live buffer holds 3 messages from an earlier run", "The number of stored messages should be logged once");
@@ -389,7 +389,7 @@ public sealed class LiveBufferTests
         var entries = await TakeAsync(buffer, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Id(2), Id(3) }, entries.Select(entry => entry.Id).ToArray(), "The oldest message should be dropped so that 800,000 bytes remain");
+        Assert.AreSequenceEqual([Id(2), Id(3)], [.. entries.Select(entry => entry.Id)], "The oldest message should be dropped so that 800,000 bytes remain");
         Assert.AreEqual(1, buffer.Status.Dropped, "The dropped message should be counted");
     }
 
@@ -555,7 +555,7 @@ public sealed class LiveBufferTests
         var entries = await TakeAsync(buffer, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Id(1), Id(3) }, entries.Select(entry => entry.Id).ToArray(), "The readable messages should be returned in order");
+        Assert.AreSequenceEqual([Id(1), Id(3)], [.. entries.Select(entry => entry.Id)], "The readable messages should be returned in order");
         Assert.AreEqual(1, buffer.Status.Dropped, "The unreadable file should be counted as dropped");
         Assert.IsTrue(await WaitForAsync(() => File.Exists(StoredPath(2)) == false), "The unreadable file should be deleted");
         await AssertLoggedOnceAsync(LogLevel.Warning, OneUnreadableLine, "The unreadable file should be logged once");
@@ -702,7 +702,7 @@ public sealed class LiveBufferTests
         var entries = await TakeAsync(buffer, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Id(1), Id(2) }, entries.Select(entry => entry.Id).ToArray(), "The stored message should come first, then the one kept in memory");
+        Assert.AreSequenceEqual([Id(1), Id(2)], [.. entries.Select(entry => entry.Id)], "The stored message should come first, then the one kept in memory");
         Assert.AreSequenceEqual(Json(SmallJson, 2), entries[1].Utf8Json.ToArray(), "The message kept in memory should keep its JSON");
         Assert.IsTrue(buffer.Status.IsMemoryOnly, "A failed rename should switch the buffer to memory only");
         Assert.IsTrue(await WaitForAsync(() => TemporaryFiles().Count == 0), "No temporary file should stay after the failed rename");
@@ -732,7 +732,7 @@ public sealed class LiveBufferTests
         var entries = await TakeAsync(buffer, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Id(1), Id(2) }, entries.Select(entry => entry.Id).ToArray(), "The messages should be returned in order from memory");
+        Assert.AreSequenceEqual([Id(1), Id(2)], [.. entries.Select(entry => entry.Id)], "The messages should be returned in order from memory");
         Assert.IsTrue(buffer.Status.IsMemoryOnly, "A blocked folder should switch the buffer to memory only");
         Assert.AreEqual("not a folder", await File.ReadAllTextAsync(Folder, TestContext.CancellationToken), "The file in place of the folder should be left unchanged");
         Assert.ContainsSingle(entry => entry is { Level: LogLevel.Warning, Message: NotWritableLine }, _logger.Entries.ToList(), "The write failure should be logged once");
@@ -881,7 +881,7 @@ public sealed class LiveBufferTests
         Assert.IsTrue(written, "Both messages should be written");
         Assert.AreEqual(Id(1), inFlight.Id, "The first message should be in flight");
         Assert.IsTrue(ended, "Disposing should end the run");
-        Assert.AreSequenceEqual(new[] { Id(1), Id(2) }, StoredIds().ToArray(), "The written files, the one in flight included, should be kept");
+        Assert.AreSequenceEqual([Id(1), Id(2)], [.. StoredIds()], "The written files, the one in flight included, should be kept");
     }
 
     /// <summary>
@@ -937,7 +937,7 @@ public sealed class LiveBufferTests
         Assert.IsTrue(written, "Both messages should be written");
         Assert.AreEqual(Id(1), again.Id, "The message in flight should come again after acknowledging another identity");
         Assert.AreEqual(2, buffer.Status.Waiting, "Both messages should still wait");
-        Assert.AreSequenceEqual(new[] { Id(1), Id(2) }, StoredIds().ToArray(), "Both files should be kept");
+        Assert.AreSequenceEqual([Id(1), Id(2)], [.. StoredIds()], "Both files should be kept");
     }
 
     /// <summary>
@@ -1006,7 +1006,7 @@ public sealed class LiveBufferTests
 
         // Assert
         Assert.IsTrue(written, $"Both messages should be written: {isFirstInFlight}");
-        Assert.AreSequenceEqual(new[] { Id(1), Id(2) }, StoredIds().ToArray(), $"Both files should be kept: {isFirstInFlight}");
+        Assert.AreSequenceEqual([Id(1), Id(2)], [.. StoredIds()], $"Both files should be kept: {isFirstInFlight}");
         Assert.AreEqual(0, buffer.Status.Dropped, $"No message should be counted as dropped: {isFirstInFlight}");
         Assert.AreEqual(2, buffer.Status.Waiting, $"Both messages should wait: {isFirstInFlight}");
         Assert.AreEqual(0, buffer.TakeUnloggedDropped(), $"No drop should be reported for the log: {isFirstInFlight}");

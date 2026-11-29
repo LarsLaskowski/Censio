@@ -114,7 +114,7 @@ public sealed class ServerStateSetupTests
 
         // Assert
         Assert.IsTrue(restored, "The restore should succeed");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Information, "Profiles restored from the database: 3.", (Exception?)null) }, _logger.Entries.ToList(), "The restore should log the number of stored profiles and nothing else");
+        Assert.AreSequenceEqual([(LogLevel.Information, "Profiles restored from the database: 3.", (Exception?)null)], _logger.Entries.ToList(), "The restore should log the number of stored profiles and nothing else");
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public sealed class ServerStateSetupTests
 
         // Assert
         Assert.IsTrue(restored, "The restore should succeed");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Information, "Profiles restored from the database: 0.", (Exception?)null) }, _logger.Entries.ToList(), "The restore should log that no profile was restored");
+        Assert.AreSequenceEqual([(LogLevel.Information, "Profiles restored from the database: 0.", (Exception?)null)], _logger.Entries.ToList(), "The restore should log that no profile was restored");
     }
 
     /// <summary>
@@ -162,7 +162,7 @@ public sealed class ServerStateSetupTests
         var entries = _logger.Entries;
 
         Assert.IsFalse(restored, "The restore should fail");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Critical, $"The current state cannot be read from the database '{databaseFile}'; the server stops.") }, entries.Select(entry => (entry.Level, entry.Message)).ToList(), "The restore should log the critical line with the file and nothing else");
+        Assert.AreSequenceEqual([(LogLevel.Critical, $"The current state cannot be read from the database '{databaseFile}'; the server stops.")], entries.Select(entry => (entry.Level, entry.Message)).ToList(), "The restore should log the critical line with the file and nothing else");
         Assert.IsInstanceOfType<SqliteException>(entries[0].Exception, "The critical line should carry the exception");
     }
 

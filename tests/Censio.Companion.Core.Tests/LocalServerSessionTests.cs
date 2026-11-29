@@ -284,7 +284,7 @@ public sealed class LocalServerSessionTests
         await WaitForStartAsync();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { port }, _startPorts.ToArray(), "The server should be started once on the port of the setting");
+        Assert.AreSequenceEqual([port], [.. _startPorts], "The server should be started once on the port of the setting");
         Assert.AreEqual(port, session.Status.Port, "The status should carry the port of the setting");
     }
 
@@ -359,9 +359,9 @@ public sealed class LocalServerSessionTests
         await timeProvider.RunWaitsAsync(Task.WhenAny(running, run), TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual([TimeSpan.Zero, _retryStep, _retryStep * 2], _startTimes.ToArray(), "The start should be tried at once and again every 500 ms until the port is free");
+        Assert.AreSequenceEqual([TimeSpan.Zero, _retryStep, _retryStep * 2], [.. _startTimes], "The start should be tried at once and again every 500 ms until the port is free");
         Assert.AreEqual(Status(LocalServerState.Running), session.Status, "The session should run the server once the port is free");
-        Assert.DoesNotContain(Status(LocalServerState.PortInUse), _statuses.ToArray(), "The session should not show the port in use while it retries");
+        Assert.DoesNotContain(Status(LocalServerState.PortInUse), [.. _statuses], "The session should not show the port in use while it retries");
         Assert.DoesNotContain(entry => entry.Message == "Local server port 5117 in use", _logger.Entries, "The session should not log the port in use while it retries");
     }
 
@@ -384,7 +384,7 @@ public sealed class LocalServerSessionTests
         await timeProvider.RunWaitsAsync(run, TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual([TimeSpan.Zero, _retryStep, _retryStep * 2], _startTimes.ToArray(), "The start should be tried every 500 ms while less than the retry time passed");
+        Assert.AreSequenceEqual([TimeSpan.Zero, _retryStep, _retryStep * 2], [.. _startTimes], "The start should be tried every 500 ms while less than the retry time passed");
         Assert.AreEqual(Status(LocalServerState.PortInUse), session.Status, "The session should show the port in use after the retry time");
         Assert.ContainsSingle(entry => entry.Level == LogLevel.Warning && entry.Message == "Local server port 5117 in use", _logger.Entries, "The taken port should be logged once as a warning after the retry time");
     }
@@ -406,7 +406,7 @@ public sealed class LocalServerSessionTests
         await session.RunAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual([TimeSpan.Zero], _startTimes.ToArray(), "The start should be tried once, without a retry");
+        Assert.AreSequenceEqual([TimeSpan.Zero], [.. _startTimes], "The start should be tried once, without a retry");
         Assert.IsEmpty(timeProvider.Delays, "The session should wait for nothing without a retry time");
         Assert.AreEqual(Status(LocalServerState.PortInUse), session.Status, "The session should show the port in use at once");
         Assert.ContainsSingle(entry => entry.Level == LogLevel.Warning && entry.Message == "Local server port 5117 in use", _logger.Entries, "The taken port should be logged once as a warning");
@@ -434,9 +434,9 @@ public sealed class LocalServerSessionTests
 
         // Assert
         Assert.IsTrue(run.IsCompletedSuccessfully, "The stop should end the run while it waits to retry");
-        Assert.AreSequenceEqual([TimeSpan.Zero], _startTimes.ToArray(), "The stop should prevent a further start");
+        Assert.AreSequenceEqual([TimeSpan.Zero], [.. _startTimes], "The stop should prevent a further start");
         Assert.AreEqual(Status(LocalServerState.Starting), session.Status, "The session should still show starting after the stop");
-        Assert.DoesNotContain(Status(LocalServerState.PortInUse), _statuses.ToArray(), "The session should not show the port in use after a stop");
+        Assert.DoesNotContain(Status(LocalServerState.PortInUse), [.. _statuses], "The session should not show the port in use after a stop");
         Assert.DoesNotContain(entry => entry.Message == "Local server port 5117 in use", _logger.Entries, "The session should not log the port in use after a stop");
     }
 
@@ -469,9 +469,9 @@ public sealed class LocalServerSessionTests
 
         // Assert
         Assert.IsTrue(isHeldAfterStop, "The previous server should still hold the port when its stop ran into the timeout");
-        Assert.AreSequenceEqual([TimeSpan.Zero, _retryStep], _startTimes.ToArray(), "The start should be tried again 500 ms later, once the previous server stopped");
+        Assert.AreSequenceEqual([TimeSpan.Zero, _retryStep], [.. _startTimes], "The start should be tried again 500 ms later, once the previous server stopped");
         Assert.AreEqual(Status(LocalServerState.Running), session.Status, "The session should run the server once the previous one stopped");
-        Assert.DoesNotContain(Status(LocalServerState.PortInUse), _statuses.ToArray(), "The session should not show the port in use while it retries");
+        Assert.DoesNotContain(Status(LocalServerState.PortInUse), [.. _statuses], "The session should not show the port in use while it retries");
     }
 
     /// <summary>

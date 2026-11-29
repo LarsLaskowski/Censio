@@ -129,7 +129,7 @@ public sealed class ContractMessageConverterTests
         // Assert
         var entry = RoundTrip<ContractTick>(converted, $"field {field} {value}").Islands[0].Entries[0];
 
-        Assert.AreSequenceEqual(ExpectedBits(field), Floats(entry).Select(Bits).ToArray(), $"Field {field} should read back as no value and every other float unchanged: {value}");
+        Assert.AreSequenceEqual(ExpectedBits(field), [.. Floats(entry).Select(Bits)], $"Field {field} should read back as no value and every other float unchanged: {value}");
         Assert.AreEqual(17, entry.BuildingCount, "The building count should stay unchanged");
         Assert.AreEqual(-250, entry.Maintenance, "The maintenance should stay unchanged");
         Assert.AreEqual(int.MaxValue, entry.Profit, "The profit should stay unchanged");

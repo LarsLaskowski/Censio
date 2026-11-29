@@ -296,8 +296,8 @@ public sealed partial class TrendChartTests
 
         var expected = TrendPalette.For(kind, theme).ToList();
 
-        Assert.AreSequenceEqual(expected, chart.FindAll("path.mud-chart-line").Select(line => line.GetAttribute("stroke")!).ToList(), $"The lines should take the {theme} palette in line order");
-        Assert.AreSequenceEqual(expected, chart.FindAll(".mud-chart-legend-marker").Select(marker => MarkerColor().Match(marker.GetAttribute("style") ?? string.Empty).Groups[1].Value.Trim()).ToList(), $"The legend should take the {theme} palette in line order");
+        Assert.AreSequenceEqual(expected, [.. chart.FindAll("path.mud-chart-line").Select(line => line.GetAttribute("stroke")!)], $"The lines should take the {theme} palette in line order");
+        Assert.AreSequenceEqual(expected, [.. chart.FindAll(".mud-chart-legend-marker").Select(marker => MarkerColor().Match(marker.GetAttribute("style") ?? string.Empty).Groups[1].Value.Trim())], $"The legend should take the {theme} palette in line order");
         Assert.HasCount(1, chart.FindAll(".censio-chart svg.mud-chart-line"), "The chart should sit in the element that animates its lines");
     }
 

@@ -150,7 +150,7 @@ public sealed class IngestHostsTests
         // Assert
         Assert.AreEqual(9, failed, "Nine failed hellos should be recorded before the tenth");
         Assert.IsEmpty(linesBefore, "Nothing should be logged before the tenth failed hello");
-        Assert.AreSequenceEqual(new[] { BlockStartLine }, Lines(), "The start of the block should be logged once, with the fixed text");
+        Assert.AreSequenceEqual([BlockStartLine], Lines(), "The start of the block should be logged once, with the fixed text");
     }
 
     /// <summary>
@@ -302,7 +302,7 @@ public sealed class IngestHostsTests
 
         // Assert
         Assert.AreEqual(3, refused, "Three upgrades should be refused during the block");
-        Assert.AreSequenceEqual(new[] { BlockStartLine, "Information: A host's block ended; 3 connections were refused while it lasted." }, Lines(), "The end of the block should be logged with the refused upgrades");
+        Assert.AreSequenceEqual([BlockStartLine, "Information: A host's block ended; 3 connections were refused while it lasted."], Lines(), "The end of the block should be logged with the refused upgrades");
     }
 
     /// <summary>
@@ -321,7 +321,7 @@ public sealed class IngestHostsTests
         _timeProvider.Advance(IngestHosts.BlockDuration);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { BlockStartLine, "Information: A host's block ended; 0 connections were refused while it lasted." }, Lines(), "The end of the block should be logged with zero refused upgrades");
+        Assert.AreSequenceEqual([BlockStartLine, "Information: A host's block ended; 0 connections were refused while it lasted."], Lines(), "The end of the block should be logged with zero refused upgrades");
     }
 
     /// <summary>
@@ -346,7 +346,7 @@ public sealed class IngestHostsTests
         _timeProvider.Advance(IngestHosts.BlockDuration);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { BlockStartLine, "Information: A host's block ended; 2 connections were refused while it lasted." }, Lines(), "The block lines should be exactly the fixed texts");
+        Assert.AreSequenceEqual([BlockStartLine, "Information: A host's block ended; 2 connections were refused while it lasted."], Lines(), "The block lines should be exactly the fixed texts");
     }
 
     /// <summary>
@@ -585,7 +585,7 @@ public sealed class IngestHostsTests
         // Assert
         Assert.AreEqual(2, refused, "Two upgrades should be refused during the block");
         Assert.AreEqual(1, failed, "The failed hello after the block should get a place");
-        Assert.AreSequenceEqual(new[] { BlockStartLine, "Information: A host's block ended; 2 connections were refused while it lasted." }, Lines(), "The end of the block should be logged by the failed hello, with the refused upgrades");
+        Assert.AreSequenceEqual([BlockStartLine, "Information: A host's block ended; 2 connections were refused while it lasted."], Lines(), "The end of the block should be logged by the failed hello, with the refused upgrades");
     }
 
     /// <summary>
@@ -611,7 +611,7 @@ public sealed class IngestHostsTests
         // Assert
         Assert.AreEqual(1, clock.TimerCount, "One block timer should be created");
         Assert.AreEqual(1, failed, "The failed hello after the block should get a place");
-        Assert.AreSequenceEqual(new[] { BlockStartLine, "Information: A host's block ended; 0 connections were refused while it lasted." }, Lines(), "The end of the block should be logged once");
+        Assert.AreSequenceEqual([BlockStartLine, "Information: A host's block ended; 0 connections were refused while it lasted."], Lines(), "The end of the block should be logged once");
     }
 
     /// <summary>
@@ -641,9 +641,9 @@ public sealed class IngestHostsTests
 
         // Assert
         Assert.AreEqual(2, clock.TimerCount, "Each block should create its timer");
-        Assert.AreSequenceEqual(new[] { BlockStartLine, "Information: A host's block ended; 0 connections were refused while it lasted.", BlockStartLine }, linesAfterEarlierTimer, "The earlier block's timer should log nothing during the later block");
+        Assert.AreSequenceEqual([BlockStartLine, "Information: A host's block ended; 0 connections were refused while it lasted.", BlockStartLine], linesAfterEarlierTimer, "The earlier block's timer should log nothing during the later block");
         Assert.AreEqual(1, refused, "The later block should still refuse the host");
-        Assert.AreSequenceEqual(new[] { BlockStartLine, "Information: A host's block ended; 0 connections were refused while it lasted.", BlockStartLine, "Information: A host's block ended; 1 connections were refused while it lasted." }, Lines(), "The later block's timer should log its end with its own refused upgrades");
+        Assert.AreSequenceEqual([BlockStartLine, "Information: A host's block ended; 0 connections were refused while it lasted.", BlockStartLine, "Information: A host's block ended; 1 connections were refused while it lasted."], Lines(), "The later block's timer should log its end with its own refused upgrades");
     }
 
     /// <summary>
@@ -894,10 +894,11 @@ public sealed class IngestHostsTests
     /// <returns>The entries of the hosts that got a place</returns>
     private static List<IngestHost> FillTrackedHosts(IngestHosts hosts, int count)
     {
-        return Enumerable.Range(0, count)
-                         .Select(index => hosts.TryEnterPendingHello(TrackedAddress(index)))
-                         .OfType<IngestHost>()
-                         .ToList();
+        return [
+                   .. Enumerable.Range(0, count)
+                                .Select(index => hosts.TryEnterPendingHello(TrackedAddress(index)))
+                                .OfType<IngestHost>()
+               ];
     }
 
     /// <summary>
@@ -926,7 +927,7 @@ public sealed class IngestHostsTests
     /// <returns>The lines</returns>
     private List<string> Lines()
     {
-        return _logger.Entries.Select(entry => $"{entry.Level}: {entry.Message}").ToList();
+        return [.. _logger.Entries.Select(entry => $"{entry.Level}: {entry.Message}")];
     }
 
     #endregion // Methods

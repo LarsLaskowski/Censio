@@ -139,7 +139,7 @@ public sealed class TrendReader
                                                    };
                                        var trend = await _trends.ReadGoodsTrendAsync(query, cancellationToken).ConfigureAwait(false);
 
-                                       return trend.Points.Select(point => (point.Time, point.IsHourly, (Func<int, double?>)(product => point.Deltas.TryGetValue(product, out var delta) ? delta : null))).ToList();
+                                       return [.. trend.Points.Select(point => (point.Time, point.IsHourly, (Func<int, double?>)(product => point.Deltas.TryGetValue(product, out var delta) ? delta : null)))];
                                    },
                                    cancellationToken);
     }
@@ -171,7 +171,7 @@ public sealed class TrendReader
                                                    };
                                        var trend = await _trends.ReadIslandsTrendAsync(query, cancellationToken).ConfigureAwait(false);
 
-                                       return trend.Points.Select(point => (point.Time, point.IsHourly, (Func<IslandKey, double?>)(island => point.Buildings.TryGetValue(ToHistoryKey(island), out var buildings) ? buildings : null))).ToList();
+                                       return [.. trend.Points.Select(point => (point.Time, point.IsHourly, (Func<IslandKey, double?>)(island => point.Buildings.TryGetValue(ToHistoryKey(island), out var buildings) ? buildings : null)))];
                                    },
                                    cancellationToken);
     }

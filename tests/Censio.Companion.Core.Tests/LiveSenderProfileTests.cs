@@ -365,8 +365,8 @@ public sealed class LiveSenderProfileTests : IDisposable
         var liveTick = await ReceiveAndAcknowledgeAsync(servers[2]);
 
         // Assert
-        Assert.AreSequenceEqual([LiveSender.ProfileName, SecondName, LiveSender.ProfileName], new[] { firstHello.ProfileName, secondHello.ProfileName, thirdHello.ProfileName }, "Each hello should name the profile of the messages its connection sends");
-        Assert.AreSequenceEqual([LiveSender.ProfileId, offline.Id, LiveSender.ProfileId], new[] { firstHello.ProfileId, secondHello.ProfileId, thirdHello.ProfileId }, "Each hello should carry the identity of that profile");
+        Assert.AreSequenceEqual([LiveSender.ProfileName, SecondName, LiveSender.ProfileName], [firstHello.ProfileName, secondHello.ProfileName, thirdHello.ProfileName], "Each hello should name the profile of the messages its connection sends");
+        Assert.AreSequenceEqual([LiveSender.ProfileId, offline.Id, LiveSender.ProfileId], [firstHello.ProfileId, secondHello.ProfileId, thirdHello.ProfileId], "Each hello should carry the identity of that profile");
         Assert.IsNull(firstContent, "The connection of the active profile should send nothing before the waiting message of the other");
 
         var waitingTick = Assert.IsInstanceOfType<ContractTick>(offlineTick, "The waiting tick should be sent");
@@ -690,7 +690,7 @@ public sealed class LiveSenderProfileTests : IDisposable
 
         Assert.AreSequenceEqual([(kind, SecondName)], Notices().Select(notice => (notice.Kind, notice.ProfileName)).ToArray(), $"The session start should raise one notice naming the second profile: {kind}");
         Assert.IsNotNull(linesAtNotice, $"The subscriber should have been called: {kind}");
-        Assert.AreSequenceEqual([expected], linesAtNotice.Where(line => line.StartsWith("Profile notice", StringComparison.Ordinal)).ToArray(), $"The line should be logged before the subscriber is called: {kind}");
+        Assert.AreSequenceEqual([expected], [.. linesAtNotice.Where(line => line.StartsWith("Profile notice", StringComparison.Ordinal))], $"The line should be logged before the subscriber is called: {kind}");
         Assert.AreSequenceEqual([(LogLevel.Information, expected)], noticeLines, $"The notice should be logged once, at Information: {kind}");
         Assert.IsEmpty(Lines().Where(line => line.Contains("MARKER", StringComparison.Ordinal) || line.Contains("Cæsar", StringComparison.Ordinal)).ToList(), $"No log line should hold the figure or a profile name: {kind}");
     }

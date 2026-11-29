@@ -55,7 +55,7 @@ internal static class GameCatalogBuilder
             }
         }
 
-        return new GameCatalog(entries.Values.Where(entry => ambiguous.Contains(entry.AssetGuid) == false).ToList(), ambiguous, assets.InheritedCount, dropped);
+        return new GameCatalog([.. entries.Values.Where(entry => ambiguous.Contains(entry.AssetGuid) == false)], ambiguous, assets.InheritedCount, dropped);
     }
 
     /// <summary>
@@ -65,7 +65,7 @@ internal static class GameCatalogBuilder
     /// <returns>The text identifiers</returns>
     internal static HashSet<long> UsedTextIds(GameCatalogAssets assets)
     {
-        return assets.Candidates.Where(candidate => candidate.TextId is not null).Select(candidate => candidate.TextId.GetValueOrDefault()).ToHashSet();
+        return [.. assets.Candidates.Where(candidate => candidate.TextId is not null).Select(candidate => candidate.TextId.GetValueOrDefault())];
     }
 
     /// <summary>

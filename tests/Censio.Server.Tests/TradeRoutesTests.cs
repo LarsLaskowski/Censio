@@ -137,7 +137,7 @@ public sealed class TradeRoutesTests
         Assert.AreEqual("Trade routes", page.Find("h1").TextContent.Trim(), "The heading should name the trade routes");
         Assert.AreEqual("Censio – Trade routes", TabTitle(host, page), "The tab title should name the trade routes");
         Assert.AreSequenceEqual(PageTestHost.Expect("Route", "Folder", "Ships", "Lost ships", "Major problems", "Minor problems", "Stations"), PageTestHost.Headers(page), "The table should have the columns of the plan in order");
-        Assert.AreSequenceEqual(expected, Describe(page).Order(StringComparer.Ordinal).ToList(), "Every route of the last frame should be one row with its values and its stations' island names in route order");
+        Assert.AreSequenceEqual(expected, [.. Describe(page).Order(StringComparer.Ordinal)], "Every route of the last frame should be one row with its values and its stations' island names in route order");
         Assert.AreEqual(last.ReceiveTime, page.FindComponent<DataStatus>().Instance.AsOf, "The as-of time should be the receive time of the last trade routes, not the latest tick's");
         Assert.AreEqual("The Companion is not connected.", page.Find(".mud-alert").TextContent.Trim(), "The page should show the Companion banner");
         Assert.IsEmpty(page.FindAll("button").Where(button => button.TextContent.Trim() == "Delete history").ToList(), "The page should offer no Delete history button");
@@ -333,7 +333,7 @@ public sealed class TradeRoutesTests
         // Assert
         await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(new[] { $"{routeName}|{folderName}|1|0|0|0|{islandName}" }, Describe(page), "The names should show their characters");
+        Assert.AreSequenceEqual([$"{routeName}|{folderName}|1|0|0|0|{islandName}"], Describe(page), "The names should show their characters");
         Assert.IsEmpty(page.FindAll("tbody b, tbody i"), "No name should be rendered as markup");
     }
 

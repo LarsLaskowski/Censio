@@ -176,7 +176,7 @@ public sealed class RdaInstallationSurveyTests
 
         // Assert
         Assert.AreEqual("Archives: 3", report.Lines[0], "The first line should count the archives");
-        Assert.AreSequenceEqual(["A.rda", Path.Combine("b", "x.rda"), "C.rda"], archiveLines.Select(line => line.Split(" | ")[0]).ToArray(), "The archives should be listed by relative path, ordinal and ignoring case");
+        Assert.AreSequenceEqual(["A.rda", Path.Combine("b", "x.rda"), "C.rda"], [.. archiveLines.Select(line => line.Split(" | ")[0])], "The archives should be listed by relative path, ordinal and ignoring case");
         Assert.StartsWith("A.rda | entries 4 | flags ", archiveLines[0], "The line should hold the entry count, which excludes the encrypted block");
         Assert.Contains("Compressed=1", archiveLines[0], "The line should count the entries per block flag");
         Assert.EndsWith(" | encrypted blocks 1 | duplicate paths 1", archiveLines[0], "The line should end with the encrypted blocks and the paths found more than once");
@@ -489,7 +489,7 @@ public sealed class RdaInstallationSurveyTests
     /// <returns>The bytes</returns>
     private static byte[] WithByteOrderMark(string xml)
     {
-        return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes("\r\n  " + xml)).ToArray();
+        return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes("\r\n  " + xml)];
     }
 
     /// <summary>
@@ -520,10 +520,11 @@ public sealed class RdaInstallationSurveyTests
 
         Assert.IsGreaterThanOrEqualTo(0, start, $"The report should hold the header {header}");
 
-        return report.Lines.Skip(start + 1)
-                           .TakeWhile(line => headers.Any(other => line.StartsWith(other, StringComparison.Ordinal)) == false)
-                           .Select(line => line.Trim())
-                           .ToArray();
+        return [
+                   .. report.Lines.Skip(start + 1)
+                                  .TakeWhile(line => headers.Any(other => line.StartsWith(other, StringComparison.Ordinal)) == false)
+                                  .Select(line => line.Trim())
+               ];
     }
 
     /// <summary>

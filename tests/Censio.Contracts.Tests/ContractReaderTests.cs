@@ -859,7 +859,7 @@ public sealed class ContractReaderTests
 
         Assert.AreEqual(reason, refused.Reason, $"The refusal kind should be read: {notation}");
         Assert.AreEqual(received, refused.ReceivedVersion, $"The received version should be read: {notation}");
-        Assert.AreSequenceEqual(supported, refused.SupportedVersions.ToArray(), $"The supported versions should be read: {notation}");
+        Assert.AreSequenceEqual(supported, [.. refused.SupportedVersions], $"The supported versions should be read: {notation}");
     }
 
     /// <summary>
@@ -1959,7 +1959,7 @@ public sealed class ContractReaderTests
         yield return ("icon reference not the PNG hash", Substitute(IconImageNotation, PngReference, Icon));
         yield return ("icon reference uppercase", Substitute(IconImageNotation, PngReference, PngReference.ToUpperInvariant()));
         yield return ("icon reference of 63 digits", Substitute(IconImageNotation, PngReference, PngReference[..63]));
-        yield return ("icon PNG empty", Substitute(IconImageNotation, $"'{PngReference}','png':'{PngBase64}'", $"'{Convert.ToHexStringLower(SHA256.HashData(Array.Empty<byte>()))}','png':''"));
+        yield return ("icon PNG empty", Substitute(IconImageNotation, $"'{PngReference}','png':'{PngBase64}'", $"'{Convert.ToHexStringLower(SHA256.HashData([]))}','png':''"));
         yield return ("tick identity all zero", Substitute(TickNotation, $"'id':'{Id}'", $"'id':'{ZeroId}'"));
         yield return ("tick identity no UUID", Substitute(TickNotation, $"'id':'{Id}'", "'id':'tick-1'"));
         yield return ("tick profile all zero", Substitute(TickNotation, Profile, ZeroId));

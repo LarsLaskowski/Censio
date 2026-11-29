@@ -143,7 +143,7 @@ public sealed class BrowserOffsetTests
 
         // Assert
         Assert.AreEqual("censio.utcOffsetMinutes", runtime.Calls[0].Identifier, "The browser function should be the offset function");
-        Assert.AreSequenceEqual(new object?[] { "2026-11-13T12:30:05.007Z" }, runtime.Calls[0].Arguments, "The instant should be sent in UTC");
+        Assert.AreSequenceEqual(["2026-11-13T12:30:05.007Z"], runtime.Calls[0].Arguments, "The instant should be sent in UTC");
     }
 
     /// <summary>

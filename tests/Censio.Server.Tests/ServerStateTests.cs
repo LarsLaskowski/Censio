@@ -492,7 +492,7 @@ public sealed class ServerStateTests
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The name should be stored");
         Assert.AreSequenceEqual(DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), DescribeProfiles(state.Profiles), "The named profile should be listed as the store lists it");
         Assert.AreEqual(DescribeProfile(profileId, ProfileName), DescribeState(await ReadStateAsync(state, profileId))[0], "The held state should carry the name");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, profileId) }, notices.ToList(), "The followers should be told that the profile changed");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Profile, profileId)], notices.ToList(), "The followers should be told that the profile changed");
     }
 
     /// <summary>
@@ -527,10 +527,10 @@ public sealed class ServerStateTests
         await state.StoreTickAsync(CreateTick(otherProfile, 1, CreateIsland(1, IslandName, CreateEntry(1))), TestContext.CancellationToken);
         await told.WaitAsync(_waitBound, TestContext.CancellationToken);
 
-        Assert.AreSequenceEqual(new[] { IconReference(1), IconReference(2) }.Order(StringComparer.Ordinal).ToList(), first.MissingIcons.ToList(), "The first upload should list both references, ordinally sorted");
+        Assert.AreSequenceEqual(new[] { IconReference(1), IconReference(2) }.Order(StringComparer.Ordinal).ToList(), [.. first.MissingIcons], "The first upload should list both references, ordinally sorted");
         Assert.AreEqual(ServerStoreOutcome.AlreadyStored, result.Result.Outcome, "The resent catalog should write nothing");
-        Assert.AreSequenceEqual(new[] { IconReference(2) }, result.MissingIcons.ToList(), "The resent catalog should list the reference still without a stored icon");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, otherProfile) }, notices.ToList(), "No follower should be told of the resend, only of the later tick");
+        Assert.AreSequenceEqual([IconReference(2)], result.MissingIcons.ToList(), "The resent catalog should list the reference still without a stored icon");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Profile, otherProfile)], notices.ToList(), "No follower should be told of the resend, only of the later tick");
     }
 
     /// <summary>
@@ -586,7 +586,7 @@ public sealed class ServerStateTests
         Assert.AreEqual(ServerStoreOutcome.Failed, result.Result.Outcome, "A catalog whose missing icons cannot be read should fail");
         Assert.IsInstanceOfType<SqliteException>(result.Result.Failure, "The read's exception should be attached");
         Assert.IsNull(state.CompleteCatalogIdentity, "Neither catalog should be named as complete");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Catalog, null) }, notices.ToList(), "The followers should be told that the catalog changed");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Catalog, null)], notices.ToList(), "The followers should be told that the catalog changed");
     }
 
     /// <summary>
@@ -635,7 +635,7 @@ public sealed class ServerStateTests
         // Assert
         await told.WaitAsync(_waitBound, TestContext.CancellationToken);
 
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, profileId) }, notices.ToList(), "The followers should be told that the tick's profile changed");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Profile, profileId)], notices.ToList(), "The followers should be told that the tick's profile changed");
     }
 
     /// <summary>
@@ -663,7 +663,7 @@ public sealed class ServerStateTests
 
         Assert.IsNull(incomplete, "The catalog should not be named while its icon is missing");
         Assert.AreEqual(upload.ComputeIdentity(), state.CompleteCatalogIdentity, "The catalog should be named once its icon is stored");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Icons, null) }, notices.ToList(), "The followers should be told that the icons changed, not the catalog");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Icons, null)], notices.ToList(), "The followers should be told that the icons changed, not the catalog");
     }
 
     /// <summary>
@@ -693,7 +693,7 @@ public sealed class ServerStateTests
         var warning = await _logger.WaitForEntryAsync(LogLevel.Warning).WaitAsync(_waitBound, TestContext.CancellationToken);
 
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The tick should be stored");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, profileId) }, notices.ToList(), "The other follower should be told");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Profile, profileId)], notices.ToList(), "The other follower should be told");
         Assert.AreEqual(FollowerFailureLine, warning.Message, "The warning should name the failed follower");
         Assert.AreSame(failure, warning.Exception, "The warning should carry the follower's exception");
     }
@@ -733,7 +733,7 @@ public sealed class ServerStateTests
 
         // Assert
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The store call should end while a follower blocks");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, profileId) }, notices.ToList(), "The other follower should be told while a follower blocks");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Profile, profileId)], notices.ToList(), "The other follower should be told while a follower blocks");
     }
 
     /// <summary>
@@ -787,7 +787,7 @@ public sealed class ServerStateTests
         await state.RestoreAsync(TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { profiles[1], profiles[2] }.Order().ToList(), state.HeldProfiles.Order().ToList(), "The second and third profile should be held");
+        Assert.AreSequenceEqual(new[] { profiles[1], profiles[2] }.Order().ToList(), [.. state.HeldProfiles.Order()], "The second and third profile should be held");
     }
 
     /// <summary>
@@ -818,7 +818,7 @@ public sealed class ServerStateTests
         await state.StoreTickAsync(tick, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { profiles[0], profiles[2] }.Order().ToList(), state.HeldProfiles.Order().ToList(), "The first profile should take the place of the oldest held one");
+        Assert.AreSequenceEqual(new[] { profiles[0], profiles[2] }.Order().ToList(), [.. state.HeldProfiles.Order()], "The first profile should take the place of the oldest held one");
         Assert.AreSequenceEqual(DescribeTick(tick), DescribeTick((await ReadStateAsync(state, profiles[0]))?.LatestTick), "The new tick should be the first profile's state");
     }
 
@@ -843,7 +843,7 @@ public sealed class ServerStateTests
         await state.StoreTickAsync(CreateTick(profiles[0], 15, CreateIsland(1, IslandName, CreateEntry(9))), TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { profiles[1], profiles[2] }.Order().ToList(), state.HeldProfiles.Order().ToList(), "The held profiles should stay");
+        Assert.AreSequenceEqual(new[] { profiles[1], profiles[2] }.Order().ToList(), [.. state.HeldProfiles.Order()], "The held profiles should stay");
         Assert.AreSequenceEqual(DescribeState(await store.ReadProfileStateAsync(profiles[0], TestContext.CancellationToken)), DescribeState(await ReadStateAsync(state, profiles[0])), "The unheld profile's state should equal its stored one");
     }
 
@@ -880,9 +880,9 @@ public sealed class ServerStateTests
         var stored = await store.ReadProfileStateAsync(markedId, TestContext.CancellationToken);
 
         Assert.AreEqual(ServerStoreOutcome.Stored, failed.Outcome, "The tick whose islands could not be read should still be stored");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Error, ReadFailureLine, true) }, _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed island read should be logged once as an error with its exception");
-        Assert.AreSequenceEqual(new[] { heldId }, heldAfterFailure, "The held profiles should stay after the failed read");
-        Assert.AreSequenceEqual(new[] { heldId, markedId }.Order().ToList(), state.HeldProfiles.Order().ToList(), "The marked profile should be held after its next tick");
+        Assert.AreSequenceEqual([(LogLevel.Error, ReadFailureLine, true)], _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed island read should be logged once as an error with its exception");
+        Assert.AreSequenceEqual([heldId], heldAfterFailure, "The held profiles should stay after the failed read");
+        Assert.AreSequenceEqual(new[] { heldId, markedId }.Order().ToList(), [.. state.HeldProfiles.Order()], "The marked profile should be held after its next tick");
         Assert.AreSequenceEqual(DescribeTick(newest), DescribeTick(stored?.LatestTick), "The stored latest tick should be the newest one, or the comparison below would prove less");
         Assert.AreSequenceEqual(DescribeState(stored), DescribeState(await ReadStateAsync(state, markedId)), "The held state should be the stored latest state with its islands");
     }
@@ -936,7 +936,7 @@ public sealed class ServerStateTests
         // Assert
         Assert.IsNull(read.State, "A failed read should give no state");
         Assert.IsInstanceOfType<SqliteException>(read.Failure, "A failed read should give the exception");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Error, ReadFailureLine, (Exception?)read.Failure) }, _logger.Entries.ToList(), "The failed read should be logged once as an error with its exception");
+        Assert.AreSequenceEqual([(LogLevel.Error, ReadFailureLine, (Exception?)read.Failure)], _logger.Entries.ToList(), "The failed read should be logged once as an error with its exception");
     }
 
     /// <summary>
@@ -1135,7 +1135,7 @@ public sealed class ServerStateTests
         Assert.AreEqual(ServerStoreOutcome.Failed, result.Outcome, "The icon should not be stored");
         Assert.IsInstanceOfType<SqliteException>(result.Failure, "The store's exception should be attached");
         Assert.IsNull(state.CompleteCatalogIdentity, "The catalog should not be named while its icon is missing");
-        Assert.AreSequenceEqual(new[] { IconReference(1) }, resent.MissingIcons.ToList(), "The resent catalog should still list the icon whose store failed");
+        Assert.AreSequenceEqual([IconReference(1)], resent.MissingIcons.ToList(), "The resent catalog should still list the icon whose store failed");
         await AssertOnlyLaterTickToldAsync(state, notices, told);
     }
 
@@ -1202,9 +1202,9 @@ public sealed class ServerStateTests
         var stored = await store.ReadProfileStateAsync(markedId, TestContext.CancellationToken);
 
         Assert.AreEqual(ServerStoreOutcome.Stored, failed.Outcome, "The tick should be stored although the state cannot be read");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Error, ReadFailureLine, true), (LogLevel.Error, ReadFailureLine, true) }, _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed island read and the failed state read should each be logged as an error with its exception");
-        Assert.AreSequenceEqual(new[] { heldId }, heldAfterFailure, "The held profiles should stay after the failed state read");
-        Assert.AreSequenceEqual(new[] { heldId, markedId }.Order().ToList(), state.HeldProfiles.Order().ToList(), "The profile should still be marked and be held after its next tick");
+        Assert.AreSequenceEqual([(LogLevel.Error, ReadFailureLine, true), (LogLevel.Error, ReadFailureLine, true)], _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed island read and the failed state read should each be logged as an error with its exception");
+        Assert.AreSequenceEqual([heldId], heldAfterFailure, "The held profiles should stay after the failed state read");
+        Assert.AreSequenceEqual(new[] { heldId, markedId }.Order().ToList(), [.. state.HeldProfiles.Order()], "The profile should still be marked and be held after its next tick");
         Assert.AreSequenceEqual(DescribeState(stored), DescribeState(await ReadStateAsync(state, markedId)), "The held state should be the stored latest state, not the oldest tick");
     }
 
@@ -1238,7 +1238,7 @@ public sealed class ServerStateTests
         ExecutePooled(databaseFile, RepairIslandReadsSql);
 
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The older tick should be stored although its islands cannot be read");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Error, ReadFailureLine, true) }, _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed island read should be logged once as an error with its exception");
+        Assert.AreSequenceEqual([(LogLevel.Error, ReadFailureLine, true)], _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed island read should be logged once as an error with its exception");
         Assert.AreSequenceEqual(before, after, "The held state should stay as it was");
     }
 
@@ -1262,7 +1262,7 @@ public sealed class ServerStateTests
 
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The icon should be stored");
         Assert.IsNull(state.CompleteCatalogIdentity, "No catalog should be named without a stored catalog");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Icons, null) }, notices.ToList(), "The followers should be told that the icons changed, not the catalog");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Icons, null)], notices.ToList(), "The followers should be told that the icons changed, not the catalog");
     }
 
     /// <summary>
@@ -1299,7 +1299,7 @@ public sealed class ServerStateTests
 
         // Assert
         Assert.AreSequenceEqual(new[] { firstId, secondId }.Order().ToList(), heldBefore, "Both newer profiles should be held before the tick, or the test would prove less");
-        Assert.AreSequenceEqual(heldBefore, state.HeldProfiles.Order().ToList(), "The marked profile should not take the place of a newer one");
+        Assert.AreSequenceEqual(heldBefore, [.. state.HeldProfiles.Order()], "The marked profile should not take the place of a newer one");
         Assert.AreSequenceEqual(DescribeState(await store.ReadProfileStateAsync(markedId, TestContext.CancellationToken)), DescribeState(await ReadStateAsync(state, markedId)), "The state of the unheld profile should equal the store");
     }
 
@@ -1351,7 +1351,7 @@ public sealed class ServerStateTests
         var companionNotice = DescribeNotice(ServerStateChangeKind.Companion, null);
         var expected = new[] { companionNotice, companionNotice, companionNotice, companionNotice, DescribeNotice(ServerStateChangeKind.Profile, laterProfile) };
 
-        Assert.AreSequenceEqual(expected.Order(StringComparer.Ordinal).ToList(), notices.Order(StringComparer.Ordinal).ToList(), "The followers should be told of the connect, the two new pipe states and the disconnect, and of nothing that did not change");
+        Assert.AreSequenceEqual(expected.Order(StringComparer.Ordinal).ToList(), [.. notices.Order(StringComparer.Ordinal)], "The followers should be told of the connect, the two new pipe states and the disconnect, and of nothing that did not change");
         Assert.AreEqual(DescribeCompanion(false, null), DescribeCompanion(state.CompanionState), "After the disconnect the state should be not connected without a pipe state");
     }
 
@@ -1738,14 +1738,14 @@ public sealed class ServerStateTests
         await told.WaitAsync(_waitBound, TestContext.CancellationToken);
 
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The deletion of a stored profile should be done");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(keptId, null) }, DescribeProfiles(state.Profiles), "Only the kept profile should be listed");
+        Assert.AreSequenceEqual([DescribeProfile(keptId, null)], DescribeProfiles(state.Profiles), "Only the kept profile should be listed");
         Assert.DoesNotContain(deletedId, state.HeldProfiles, "The deleted profile should no longer be held");
         Assert.IsFalse(state.TryGetHeld(deletedId, out _), "The deleted profile should give no held state");
         Assert.IsNull(await ReadStateAsync(state, deletedId), "The deleted profile should read as no state, so a page shows it as not found");
         Assert.AreSequenceEqual(expectedKept, DescribeState(await ReadStateAsync(state, keptId)), "The kept profile's state should be unchanged");
         Assert.IsNotNull(catalogIdentity, "The catalog should be complete before the deletion, or the comparison below would prove less");
         Assert.AreEqual(catalogIdentity, state.CompleteCatalogIdentity, "The catalog should be kept");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, deletedId) }, notices.ToList(), "The followers should be told that the deleted profile changed");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Profile, deletedId)], notices.ToList(), "The followers should be told that the deleted profile changed");
     }
 
     /// <summary>
@@ -1782,11 +1782,11 @@ public sealed class ServerStateTests
 
         Assert.AreSequenceEqual(new[] { deletedId, keptId }.Order().ToList(), heldBefore, "Both profiles should be held before the deletion, or the checks below would prove less");
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "A deletion whose rows are gone should be done although the re-read failed");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(keptId, null) }, DescribeProfiles(state.Profiles), "Only the kept profile should be listed");
-        Assert.AreSequenceEqual(new[] { keptId }, state.HeldProfiles.ToList(), "Only the kept profile should stay held");
+        Assert.AreSequenceEqual([DescribeProfile(keptId, null)], DescribeProfiles(state.Profiles), "Only the kept profile should be listed");
+        Assert.AreSequenceEqual([keptId], state.HeldProfiles.ToList(), "Only the kept profile should stay held");
         Assert.IsFalse(state.TryGetHeld(deletedId, out _), "The deleted profile should give no held state");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, deletedId) }, notices.ToList(), "The followers should be told once that the deleted profile changed");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Error, ReadFailureLine, true) }, _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed re-read should be logged once as a failed state read with its exception");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Profile, deletedId)], notices.ToList(), "The followers should be told once that the deleted profile changed");
+        Assert.AreSequenceEqual([(LogLevel.Error, ReadFailureLine, true)], _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed re-read should be logged once as a failed state read with its exception");
     }
 
     /// <summary>
@@ -1822,7 +1822,7 @@ public sealed class ServerStateTests
         var stored = await store.ReadProfileStateAsync(markedId, TestContext.CancellationToken);
 
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The deletion should be done although its re-read failed");
-        Assert.AreSequenceEqual(new[] { heldId, markedId }.Order().ToList(), state.HeldProfiles.Order().ToList(), "The marked profile should be held after its next tick");
+        Assert.AreSequenceEqual(new[] { heldId, markedId }.Order().ToList(), [.. state.HeldProfiles.Order()], "The marked profile should be held after its next tick");
         Assert.AreSequenceEqual(DescribeState(stored), DescribeState(await ReadStateAsync(state, markedId)), "The held state should be the stored latest state, so the mark survived the deletion");
     }
 
@@ -1853,7 +1853,7 @@ public sealed class ServerStateTests
         // Assert
         Assert.AreSequenceEqual(new[] { profiles[1], profiles[2] }.Order().ToList(), heldBefore, "The two newest profiles should be held before the deletion, or the comparison below would prove less");
         Assert.AreEqual(profiles[1], state.NewestProfile, "The profile with the next newest tick should be the newest profile");
-        Assert.AreSequenceEqual(new[] { profiles[0], profiles[1] }.Order().ToList(), state.HeldProfiles.Order().ToList(), "The two remaining profiles should be held");
+        Assert.AreSequenceEqual(new[] { profiles[0], profiles[1] }.Order().ToList(), [.. state.HeldProfiles.Order()], "The two remaining profiles should be held");
     }
 
     /// <summary>
@@ -1894,15 +1894,15 @@ public sealed class ServerStateTests
 
         Assert.AreSequenceEqual(new[] { sourceId, targetId }.Order().ToList(), heldBefore, "Both profiles should be held before the merge, or the checks below would prove less");
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The merge of a stored profile should be done");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(targetId, OtherProfileName) }, DescribeProfiles(state.Profiles), "Only the target should be listed, under its own name");
-        Assert.AreSequenceEqual(new[] { targetId }, state.HeldProfiles.ToList(), "Only the target should stay held");
+        Assert.AreSequenceEqual([DescribeProfile(targetId, OtherProfileName)], DescribeProfiles(state.Profiles), "Only the target should be listed, under its own name");
+        Assert.AreSequenceEqual([targetId], state.HeldProfiles.ToList(), "Only the target should stay held");
         Assert.IsFalse(state.TryGetHeld(sourceId, out _), "The source should give no held state");
         Assert.IsNull(await ReadStateAsync(state, sourceId), "The source should read as no state, so a page shows it as not found");
         Assert.AreEqual(newerTick.Id, held?.LatestTick?.Id, "The target should hold the source's newer tick as its latest");
         Assert.AreSequenceEqual(_expectedMergedIslands, DescribeIslands(held?.Islands ?? []).Order(StringComparer.Ordinal).ToList(), "The target should hold the islands of both profiles");
-        Assert.AreSequenceEqual(DescribeTradeRoutes(newerRoutes).Skip(1).ToList(), DescribeTradeRoutes(held?.LatestTradeRoutes).Skip(1).ToList(), "The target should hold the later set of trade routes");
+        Assert.AreSequenceEqual(DescribeTradeRoutes(newerRoutes).Skip(1).ToList(), [.. DescribeTradeRoutes(held?.LatestTradeRoutes).Skip(1)], "The target should hold the later set of trade routes");
         Assert.AreSequenceEqual(DescribeState(await store.ReadProfileStateAsync(targetId, TestContext.CancellationToken)), DescribeState(held), "The held state should be the stored one");
-        Assert.AreSequenceEqual(expectedNotices.Order(StringComparer.Ordinal).ToList(), notices.Order(StringComparer.Ordinal).ToList(), "The followers should be told of both profiles and of the target's trade routes");
+        Assert.AreSequenceEqual(expectedNotices.Order(StringComparer.Ordinal).ToList(), [.. notices.Order(StringComparer.Ordinal)], "The followers should be told of both profiles and of the target's trade routes");
     }
 
     /// <summary>
@@ -1937,7 +1937,7 @@ public sealed class ServerStateTests
         // Assert
         Assert.AreSequenceEqual(new[] { sourceId, targetId }.Order().ToList(), heldBefore, "Both profiles should be held before the merge, or the checks below would prove less");
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "A merge whose rows moved should be done although the re-read failed");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(targetId, OtherProfileName) }, DescribeProfiles(state.Profiles), "Only the target should be listed");
+        Assert.AreSequenceEqual([DescribeProfile(targetId, OtherProfileName)], DescribeProfiles(state.Profiles), "Only the target should be listed");
         Assert.IsEmpty(state.HeldProfiles, "Neither profile should stay held");
         Assert.IsFalse(state.TryGetHeld(sourceId, out _), "The source should give no held state");
         Assert.IsFalse(state.TryGetHeld(targetId, out _), "The target should give no held state");
@@ -1969,7 +1969,7 @@ public sealed class ServerStateTests
         var read = await ReadStateAsync(state, profileId);
 
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The later tick should be stored");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, null) }, DescribeProfiles(state.Profiles), "The profile should be listed again, without a name");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, null)], DescribeProfiles(state.Profiles), "The profile should be listed again, without a name");
         Assert.AreSequenceEqual(DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), DescribeProfiles(state.Profiles), "The profiles should be listed as the store lists them");
         Assert.AreSequenceEqual(DescribeTick(later), DescribeTick(read?.LatestTick), "The later tick should be the profile's state");
         Assert.AreSequenceEqual(_expectedIslandsAfterDeletion, DescribeIslands(read?.Islands ?? []), "Only the later tick's island should be listed");
@@ -2007,7 +2007,7 @@ public sealed class ServerStateTests
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The newer set should be stored");
         Assert.AreSequenceEqual(DescribeTradeRoutes(newer), DescribeTradeRoutes(held?.LatestTradeRoutes), "The newer set should replace the held one whole");
         Assert.AreSequenceEqual(DescribeTick(tick), DescribeTick(held?.LatestTick), "The held tick should stay");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.TradeRoutes, profileId) }, notices.ToList(), "The followers should be told that the profile's trade routes changed");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.TradeRoutes, profileId)], notices.ToList(), "The followers should be told that the profile's trade routes changed");
     }
 
     /// <summary>
@@ -2199,9 +2199,9 @@ public sealed class ServerStateTests
         var stored = await store.ReadProfileStateAsync(markedId, TestContext.CancellationToken);
 
         Assert.AreEqual(ServerStoreOutcome.Stored, failed.Outcome, "The tick should be stored although the trade routes cannot be read");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Error, ReadFailureLine, true) }, _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed trade-routes read should be logged once as an error with its exception");
-        Assert.AreSequenceEqual(new[] { heldId }, heldAfterFailure, "The profile should stay unheld after the failed read");
-        Assert.AreSequenceEqual(new[] { heldId, markedId }.Order().ToList(), state.HeldProfiles.Order().ToList(), "The marked profile should be held after its next tick");
+        Assert.AreSequenceEqual([(LogLevel.Error, ReadFailureLine, true)], _logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception is SqliteException)).ToList(), "The failed trade-routes read should be logged once as an error with its exception");
+        Assert.AreSequenceEqual([heldId], heldAfterFailure, "The profile should stay unheld after the failed read");
+        Assert.AreSequenceEqual(new[] { heldId, markedId }.Order().ToList(), [.. state.HeldProfiles.Order()], "The marked profile should be held after its next tick");
         Assert.AreSequenceEqual(DescribeTradeRoutes(routes), DescribeTradeRoutes(GetHeld(state, markedId)?.LatestTradeRoutes), "The profile should enter with its stored trade routes");
         Assert.AreSequenceEqual(DescribeState(stored), DescribeState(await ReadStateAsync(state, markedId)), "The held state should be the stored latest state, not the older tick");
     }
@@ -2234,10 +2234,10 @@ public sealed class ServerStateTests
         await told.WaitAsync(_waitBound, TestContext.CancellationToken);
 
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The set of the deleted profile should be stored");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, null) }, DescribeProfiles(state.Profiles), "The profile should be listed again, without a name");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, null)], DescribeProfiles(state.Profiles), "The profile should be listed again, without a name");
         Assert.AreSequenceEqual(DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), DescribeProfiles(state.Profiles), "The profiles should be listed as the store lists them");
         Assert.AreSequenceEqual(DescribeTradeRoutes(later), DescribeTradeRoutes(await store.ReadTradeRoutesAsync(profileId, TestContext.CancellationToken)), "The set should be stored for the profile created again");
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, profileId), DescribeNotice(ServerStateChangeKind.TradeRoutes, profileId) }.Order(StringComparer.Ordinal).ToList(), notices.Order(StringComparer.Ordinal).ToList(), "The followers should be told of the new profile and of its trade routes");
+        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, profileId), DescribeNotice(ServerStateChangeKind.TradeRoutes, profileId) }.Order(StringComparer.Ordinal).ToList(), [.. notices.Order(StringComparer.Ordinal)], "The followers should be told of the new profile and of its trade routes");
     }
 
     /// <summary>
@@ -2636,7 +2636,7 @@ public sealed class ServerStateTests
 
         var head = $"tick {tick.Id} profile {tick.ProfileId} receive {tick.ReceiveTime.UtcTicks} game {tick.GameTime}";
 
-        return tick.Islands.SelectMany(DescribeIsland).Prepend(head).ToList();
+        return [.. tick.Islands.SelectMany(DescribeIsland).Prepend(head)];
     }
 
     /// <summary>
@@ -2711,7 +2711,7 @@ public sealed class ServerStateTests
     /// <returns>The lines</returns>
     private static List<string> DescribeProfiles(IReadOnlyList<StoredProfile> profiles)
     {
-        return profiles.Select(profile => DescribeProfile(profile.Id, profile.Name)).ToList();
+        return [.. profiles.Select(profile => DescribeProfile(profile.Id, profile.Name))];
     }
 
     /// <summary>
@@ -2721,7 +2721,7 @@ public sealed class ServerStateTests
     /// <returns>The lines</returns>
     private static List<string> DescribeIslands(IReadOnlyList<StoredIsland> islands)
     {
-        return islands.Select(island => $"{island.SessionGuid}/{island.IslandId}/{island.AreaIndex} {island.Name}").ToList();
+        return [.. islands.Select(island => $"{island.SessionGuid}/{island.IslandId}/{island.AreaIndex} {island.Name}")];
     }
 
     /// <summary>
@@ -2828,7 +2828,7 @@ public sealed class ServerStateTests
         await StoreTicksAsync(state, CreateTick(laterProfile, 100, CreateIsland(1, IslandName, CreateEntry(1))));
         await told.WaitAsync(_waitBound, TestContext.CancellationToken);
 
-        Assert.AreSequenceEqual(new[] { DescribeNotice(ServerStateChangeKind.Profile, laterProfile) }, notices.ToList(), "No follower should be told of the failed store, only of the later tick");
+        Assert.AreSequenceEqual([DescribeNotice(ServerStateChangeKind.Profile, laterProfile)], notices.ToList(), "No follower should be told of the failed store, only of the later tick");
     }
 
     /// <summary>

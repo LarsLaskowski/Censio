@@ -76,7 +76,7 @@ public sealed class CompanionSettingsValidatorTests
         var problems = CompanionSettingsValidator.Validate(values, DirectoryExists, IsInstallation);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { problem }, problems.ToArray(), $"The text {text} of {field} in mode {mode} should give its problem and no other");
+        Assert.AreSequenceEqual([problem], [.. problems], $"The text {text} of {field} in mode {mode} should give its problem and no other");
     }
 
     /// <summary>
@@ -182,7 +182,7 @@ public sealed class CompanionSettingsValidatorTests
         var problems = CompanionSettingsValidator.Validate(values, DirectoryExists, IsInstallation);
 
         // Assert
-        Assert.AreSequenceEqual(expected, problems.OrderBy(problem => problem.Field).ToArray(), "Every invalid field should be reported");
+        Assert.AreSequenceEqual(expected, [.. problems.OrderBy(problem => problem.Field)], "Every invalid field should be reported");
     }
 
     /// <summary>

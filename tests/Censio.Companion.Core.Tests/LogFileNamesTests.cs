@@ -144,7 +144,7 @@ public sealed class LogFileNamesTests
         // Assert
         string[] expected = ["COMPANION-20261029.LOG", "companion-20261030.log", "companion-20261031-3.log", "companion-20261101.log"];
 
-        Assert.AreSequenceEqual(expected, selected.Order(StringComparer.Ordinal).ToArray(), "All but the 3 newest log files by date and then number should be selected, and no other file");
+        Assert.AreSequenceEqual(expected, [.. selected.Order(StringComparer.Ordinal)], "All but the 3 newest log files by date and then number should be selected, and no other file");
     }
 
     /// <summary>

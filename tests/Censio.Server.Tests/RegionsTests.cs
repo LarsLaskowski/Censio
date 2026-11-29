@@ -242,7 +242,7 @@ public sealed class RegionsTests
         await page.WaitForAssertionAsync(() => Assert.AreEqual("regions", navigation.ToBaseRelativePath(navigation.Uri), "The page should go to /regions after the deletion"), PageTestHost.WaitBound);
 
         Assert.AreEqual(FirstProfileDialogText, dialogText, "The dialog should have named the first profile");
-        Assert.AreSequenceEqual(new[] { _secondProfile }, ProfileIds(host), "Only the profile the dialog named should be deleted");
+        Assert.AreSequenceEqual([_secondProfile], ProfileIds(host), "Only the profile the dialog named should be deleted");
         Assert.IsEmpty(dialogs.FindAll(".mud-dialog"), "The dialog should be closed after the deletion");
     }
 
@@ -272,7 +272,7 @@ public sealed class RegionsTests
         // Assert
         await dialogs.WaitForStateAsync(() => dialogs.FindAll(".mud-dialog").Count == 0, PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(new[] { _firstProfile }, ProfileIds(host), "Cancelling should delete nothing");
+        Assert.AreSequenceEqual([_firstProfile], ProfileIds(host), "Cancelling should delete nothing");
         Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "Cancelling should not navigate");
         Assert.HasCount(1, page.FindAll("tbody tr"), "The page should still show the profile's regions");
     }
@@ -308,7 +308,7 @@ public sealed class RegionsTests
         await dialogs.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(FirstProfileDialogText, DeleteFailedText), ParagraphTexts(dialogs), "The dialog should show its text and then the failure text"), PageTestHost.WaitBound);
 
         Assert.HasCount(1, dialogs.FindAll(".mud-dialog"), "The dialog should stay open after a failure");
-        Assert.AreSequenceEqual(new[] { _firstProfile }, ProfileIds(host), "A failed deletion should keep the profile");
+        Assert.AreSequenceEqual([_firstProfile], ProfileIds(host), "A failed deletion should keep the profile");
         Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "A failed deletion should not navigate");
     }
 
@@ -345,7 +345,7 @@ public sealed class RegionsTests
         Assert.IsTrue(buttons[0].HasAttribute("disabled"), "The button should be disabled on a page of an untrusted host");
         Assert.Contains(refusal, PageTestHost.Text(page), "The page should show the refusal text");
         Assert.IsEmpty(dialogs.FindAll(".mud-dialog"), "Clicking the disabled button should open no dialog");
-        Assert.AreSequenceEqual(new[] { _firstProfile }, ProfileIds(host), "Nothing should be deleted");
+        Assert.AreSequenceEqual([_firstProfile], ProfileIds(host), "Nothing should be deleted");
     }
 
     /// <summary>
@@ -374,7 +374,7 @@ public sealed class RegionsTests
         // Assert
         Assert.IsTrue(button.Instance.Disabled, "The handler should belong to the disabled Delete history button");
         Assert.IsEmpty(dialogs.FindAll(".mud-dialog"), "An event at the handler of an untrusted page should open no dialog");
-        Assert.AreSequenceEqual(new[] { _firstProfile }, ProfileIds(host), "Nothing should be deleted");
+        Assert.AreSequenceEqual([_firstProfile], ProfileIds(host), "Nothing should be deleted");
     }
 
     /// <summary>
@@ -541,7 +541,7 @@ public sealed class RegionsTests
         // Assert
         await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(new[] { $"Region 3245|1|{Dash}|{Dash}|{Dash}" }, PageTestHost.Describe(page), "A region without values should keep its island count and show dashes");
+        Assert.AreSequenceEqual([$"Region 3245|1|{Dash}|{Dash}|{Dash}"], PageTestHost.Describe(page), "A region without values should keep its island count and show dashes");
     }
 
     /// <summary>
@@ -822,7 +822,7 @@ public sealed class RegionsTests
 
         await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
 
-        Assert.AreSequenceEqual(new[] { _firstProfile, _secondProfile }, source.Reads.ToList(), "The next read should start once the disposed page's read was cancelled");
+        Assert.AreSequenceEqual([_firstProfile, _secondProfile], source.Reads.ToList(), "The next read should start once the disposed page's read was cancelled");
 
         source.ReleaseReads();
 
@@ -920,7 +920,7 @@ public sealed class RegionsTests
         // Assert
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(RegionLink(_secondProfile, FirstSession)), PageTestHost.RowLinks(page), "The page should show the profile of its new address"), PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(new[] { _firstProfile, _secondProfile }, source.Reads.ToList(), "The page should read the new profile once the old read ended");
+        Assert.AreSequenceEqual([_firstProfile, _secondProfile], source.Reads.ToList(), "The page should read the new profile once the old read ended");
         Assert.IsEmpty(markups.Where(markup => markup.Contains(RegionLink(_firstProfile, FirstSession), StringComparison.Ordinal)).ToList(), "The page should never show the profile of its old address");
     }
 
@@ -950,7 +950,7 @@ public sealed class RegionsTests
         // Assert
         await page.WaitForAssertionAsync(() => Assert.HasCount(2, source.Reads, "The tick during the read should cause one more read"), PageTestHost.WaitBound);
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(RegionLink(_firstProfile, FirstSession)), PageTestHost.RowLinks(page), "The page should show its profile after the reads"), PageTestHost.WaitBound);
-        Assert.AreSequenceEqual(new[] { _firstProfile, _firstProfile }, source.Reads.ToList(), "Both reads should read the shown profile");
+        Assert.AreSequenceEqual([_firstProfile, _firstProfile], source.Reads.ToList(), "Both reads should read the shown profile");
     }
 
     /// <summary>
@@ -983,7 +983,7 @@ public sealed class RegionsTests
         await host.StoreCatalogAsync(PageTestHost.RegionEntry(FirstSession, 900001, "Latium", "Latium"));
 
         await page.WaitForAssertionAsync(() => Assert.HasCount(2, source.Reads, "The catalog notice should cause one more read"), PageTestHost.WaitBound);
-        Assert.AreSequenceEqual(new[] { _firstProfile, _firstProfile }, source.Reads.ToList(), "Only the first read and the catalog's should read, never the Companion notice");
+        Assert.AreSequenceEqual([_firstProfile, _firstProfile], source.Reads.ToList(), "Only the first read and the catalog's should read, never the Companion notice");
     }
 
     /// <summary>
@@ -1020,7 +1020,7 @@ public sealed class RegionsTests
 
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(RegionLink(_firstProfile, SecondSession)), PageTestHost.RowLinks(page), "The catalog notice should read the profile again"), PageTestHost.WaitBound);
         Assert.AreEqual(ServerStoreOutcome.Stored, stored.Outcome, "The trade routes should be stored, or the test would prove less");
-        Assert.AreSequenceEqual(new[] { _firstProfile, _firstProfile }, source.Reads.ToList(), "Only the first read and the catalog's should read, never the trade-routes notice");
+        Assert.AreSequenceEqual([_firstProfile, _firstProfile], source.Reads.ToList(), "Only the first read and the catalog's should read, never the trade-routes notice");
     }
 
     /// <summary>
@@ -1126,7 +1126,7 @@ public sealed class RegionsTests
 
         await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
 
-        Assert.AreSequenceEqual(new[] { _firstProfile, _secondProfile }, source.Reads.ToList(), "The next read should start once the aborted page's read was cancelled");
+        Assert.AreSequenceEqual([_firstProfile, _secondProfile], source.Reads.ToList(), "The next read should start once the aborted page's read was cancelled");
 
         source.ReleaseReads();
 

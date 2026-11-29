@@ -242,7 +242,7 @@ public sealed class CompanionSettingsDocumentTests
         var document = CompanionSettingsDocument.Load(path);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { expected }, document.FieldProblems.ToArray(), $"The key {keys} should mark its field with its problem");
+        Assert.AreSequenceEqual([expected], [.. document.FieldProblems], $"The key {keys} should mark its field with its problem");
         Assert.AreEqual(string.Empty, TextOf(document.Values, field), $"The field of {keys} should be empty");
         Assert.AreEqual("200", document.Values.BufferMegabytes, "The other fields should show the file's values");
         Assert.IsNull(document.FileProblem, "A wrong key should be no file problem");
@@ -935,9 +935,7 @@ public sealed class CompanionSettingsDocumentTests
                         (nameof(CompanionSettingsValues.Language), expected.Language, actual.Language)
                     };
 
-        return pairs.Where(pair => Equals(pair.Expected, pair.Actual) == false)
-                    .Select(pair => $"{pair.Name}: expected {pair.Expected}, got {pair.Actual}")
-                    .ToList();
+        return [.. pairs.Where(pair => Equals(pair.Expected, pair.Actual) == false).Select(pair => $"{pair.Name}: expected {pair.Expected}, got {pair.Actual}")];
     }
 
     /// <summary>
@@ -949,8 +947,7 @@ public sealed class CompanionSettingsDocumentTests
     /// <returns>The keys whose value differs</returns>
     private static List<string> UnequalUnknownKeys(JsonDocument original, JsonDocument saved, params string[] keys)
     {
-        return keys.Where(key => saved.RootElement.TryGetProperty(key, out var value) == false || JsonElement.DeepEquals(original.RootElement.GetProperty(key), value) == false)
-                   .ToList();
+        return [.. keys.Where(key => saved.RootElement.TryGetProperty(key, out var value) == false || JsonElement.DeepEquals(original.RootElement.GetProperty(key), value) == false)];
     }
 
     /// <summary>

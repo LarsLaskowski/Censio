@@ -122,11 +122,12 @@ public static class LogFileNames
             }
         }
 
-        return logFiles.OrderByDescending(file => file.Date)
-                       .ThenByDescending(file => file.Sequence)
-                       .Skip(keep)
-                       .Select(file => file.Name)
-                       .ToList();
+        return [
+                   .. logFiles.OrderByDescending(file => file.Date)
+                              .ThenByDescending(file => file.Sequence)
+                              .Skip(keep)
+                              .Select(file => file.Name)
+               ];
     }
 
     /// <summary>

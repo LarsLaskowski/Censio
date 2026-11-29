@@ -190,7 +190,7 @@ public sealed class TrendSeriesBuilderTests
 
         foreach (var line in series)
         {
-            Assert.AreSequenceEqual(expected, line.Data.Points.Where(point => point.HasValue).Select(point => (DateTime)point.X!).ToList(), $"The points of {line.Name} should lie at the browser's offset, or in UTC");
+            Assert.AreSequenceEqual(expected, [.. line.Data.Points.Where(point => point.HasValue).Select(point => (DateTime)point.X!)], $"The points of {line.Name} should lie at the browser's offset, or in UTC");
         }
     }
 

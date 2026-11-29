@@ -156,16 +156,17 @@ public static class CatalogDocumentWriter
                {
                    SchemaVersion = document.SchemaVersion,
                    GameVersion = document.GameVersion,
-                   Entries = document.Entries.Select(entry => new CatalogDocumentEntry
-                                                              {
-                                                                  AssetGuid = entry.AssetGuid,
-                                                                  Kind = entry.Kind,
-                                                                  Names = SortNames(entry.Names),
-                                                                  RegionGuid = entry.RegionGuid,
-                                                                  RegionTypes = entry.RegionTypes,
-                                                                  IconReference = entry.IconReference
-                                                              })
-                                             .ToList()
+                   Entries = [
+                                 .. document.Entries.Select(entry => new CatalogDocumentEntry
+                                                                     {
+                                                                         AssetGuid = entry.AssetGuid,
+                                                                         Kind = entry.Kind,
+                                                                         Names = SortNames(entry.Names),
+                                                                         RegionGuid = entry.RegionGuid,
+                                                                         RegionTypes = entry.RegionTypes,
+                                                                         IconReference = entry.IconReference
+                                                                     })
+                             ]
                };
     }
 

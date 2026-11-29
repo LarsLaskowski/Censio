@@ -57,7 +57,7 @@ public sealed class CompanionLogTests
                                                         (LogLevel.Information, "Exit", null),
                                                     ];
 
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception)).ToArray(), "Each method should log its level, its text and its exception");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception))], "Each method should log its level, its text and its exception");
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public sealed class CompanionLogTests
                                                         (LogLevel.Information, "Catalog loaded from cache in 0.8 s: 1234 entries, 300 goods and 12 regions with an icon", null),
                                                     ];
 
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception)).ToArray(), "Each method should log its level, its text and its exception");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception))], "Each method should log its level, its text and its exception");
     }
 
     /// <summary>
@@ -139,7 +139,7 @@ public sealed class CompanionLogTests
                                                         (LogLevel.Warning, "Language setting invalid; the Windows display language is used", null),
                                                     ];
 
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception)).ToArray(), "Each method should log its level and its text, without an exception");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception))], "Each method should log its level and its text, without an exception");
     }
 
     /// <summary>
@@ -169,7 +169,7 @@ public sealed class CompanionLogTests
                                                         (LogLevel.Information, passed, null),
                                                     ];
 
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception)).ToArray(), $"Each notice line should log Information and its text, without an exception: {kind}");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception))], $"Each notice line should log Information and its text, without an exception: {kind}");
     }
 
     /// <summary>
@@ -194,7 +194,7 @@ public sealed class CompanionLogTests
                                                         (LogLevel.Warning, "Restart failed: the previous Companion did not end", null),
                                                     ];
 
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception)).ToArray(), "Each restart line should log its level and its text, without an exception");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception))], "Each restart line should log its level and its text, without an exception");
     }
 
     /// <summary>
@@ -222,7 +222,7 @@ public sealed class CompanionLogTests
                                                         (LogLevel.Warning, "Profile deletion refused by the server: UnsupportedVersion", null),
                                                     ];
 
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception)).ToArray(), "Each deletion line should log its level and its text, without an exception");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message, entry.Exception))], "Each deletion line should log its level and its text, without an exception");
     }
 
     #endregion // Methods

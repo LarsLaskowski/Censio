@@ -224,7 +224,7 @@ public sealed class PipeReplayStreamTests
         // Assert
         Assert.HasCount(12, live.Items, "The live run should give the 12 items of the scenario");
         Assert.AreSequenceEqual(live.Items.Select(item => Describe(item, true)).ToList(),
-                                replay.Items.Select(item => Describe(item, true)).ToList(),
+                                [.. replay.Items.Select(item => Describe(item, true))],
                                 "The replay should give the items of the live run, receive times and close reasons included");
         Assert.IsEmpty(replay.Delays, "Maximum speed should not wait");
     }
@@ -246,7 +246,7 @@ public sealed class PipeReplayStreamTests
 
         // Assert
         Assert.AreSequenceEqual(live.Items.Select(item => Describe(item, true)).ToList(),
-                                replay.Items.Select(item => Describe(item, true)).ToList(),
+                                [.. replay.Items.Select(item => Describe(item, true))],
                                 "The replay should give the items of the live run, whatever the speed");
         Assert.AreEqual(expectedWait, TimeSpan.FromTicks(replay.Delays.Sum(delay => delay.Ticks)), "The replay should wait the recorded pauses divided by 10");
     }
@@ -294,7 +294,7 @@ public sealed class PipeReplayStreamTests
         Assert.HasCount(4, live.Items, "The live run should give the version, two ticks and the end");
         Assert.AreEqual(PipeTickCloseReason.QuietPeriod, live.Items[1].Tick!.CloseReason, "The live quiet period should close the first tick");
         Assert.AreSequenceEqual(live.Items.Select(item => Describe(item, true)).ToList(),
-                                replay.Items.Select(item => Describe(item, true)).ToList(),
+                                [.. replay.Items.Select(item => Describe(item, true))],
                                 "The replay should give the items of the live run");
     }
 
@@ -317,7 +317,7 @@ public sealed class PipeReplayStreamTests
         Assert.AreEqual(PipeTickCloseReason.QuietPeriod, live.Items[1].Tick!.CloseReason, "The live quiet period should close the last tick");
         Assert.AreEqual(PipeTickCloseReason.StreamEnded, replay.Items[1].Tick!.CloseReason, "The replay should close the last tick as stream ended");
         Assert.AreSequenceEqual(live.Items.Select(item => Describe(item, false)).ToList(),
-                                replay.Items.Select(item => Describe(item, false)).ToList(),
+                                [.. replay.Items.Select(item => Describe(item, false))],
                                 "The replay should give the items of the live run but for the close reason of the last tick");
     }
 
@@ -355,9 +355,9 @@ public sealed class PipeReplayStreamTests
                                      "EndOfStream"
                                  ];
 
-        Assert.AreSequenceEqual(expectedKinds, replay.Items.Select(item => item.Kind.ToString()).ToArray(), "The replay should give the events in the order they were sent");
+        Assert.AreSequenceEqual(expectedKinds, [.. replay.Items.Select(item => item.Kind.ToString())], "The replay should give the events in the order they were sent");
         Assert.AreSequenceEqual(live.Items.Select(item => Describe(item, true)).ToList(),
-                                replay.Items.Select(item => Describe(item, true)).ToList(),
+                                [.. replay.Items.Select(item => Describe(item, true))],
                                 "The replay should give the items of the live run, headlines and versions included");
     }
 
@@ -426,7 +426,7 @@ public sealed class PipeReplayStreamTests
     {
         // Arrange
         var frames = new[] { VersionFrame(2) }.Concat(Enumerable.Range(1, PipeTickLimits.MaxIslands + 1).Select(guid => IslandFrame(guid, 100, false))).ToArray();
-        var recording = Recording(frames.Select((frame, index) => (_start.AddMilliseconds(index), frame)).ToArray());
+        var recording = Recording([.. frames.Select((frame, index) => (_start.AddMilliseconds(index), frame))]);
         var replay = await RunReplayAsync(recording, "max");
 
         // Act
@@ -610,7 +610,7 @@ public sealed class PipeReplayStreamTests
         var (frames, problem) = await ReplayFramesAsync(recording);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Convert.ToBase64String(_firstFrame), Convert.ToBase64String(_secondFrame) }, ToBase64(frames), $"The frames before the invalid line should be replayed ({description})");
+        Assert.AreSequenceEqual([Convert.ToBase64String(_firstFrame), Convert.ToBase64String(_secondFrame)], ToBase64(frames), $"The frames before the invalid line should be replayed ({description})");
         AssertInvalidLine(problem, 4, description);
     }
 
@@ -663,7 +663,7 @@ public sealed class PipeReplayStreamTests
         var (frames, problem) = await ReplayFramesAsync(recording);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Convert.ToBase64String(_firstFrame), Convert.ToBase64String(big) }, ToBase64(frames), "A frame of one mebibyte in a line of the longest length should be replayed");
+        Assert.AreSequenceEqual([Convert.ToBase64String(_firstFrame), Convert.ToBase64String(big)], ToBase64(frames), "A frame of one mebibyte in a line of the longest length should be replayed");
         Assert.IsNull(problem, "A line of the longest length is no problem");
     }
 
@@ -684,7 +684,7 @@ public sealed class PipeReplayStreamTests
         var (frames, problem) = await ReplayFramesAsync(recording);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Convert.ToBase64String(_firstFrame), Convert.ToBase64String(_secondFrame) }, ToBase64(frames), $"Both frames should be replayed ({description})");
+        Assert.AreSequenceEqual([Convert.ToBase64String(_firstFrame), Convert.ToBase64String(_secondFrame)], ToBase64(frames), $"Both frames should be replayed ({description})");
         Assert.IsNull(problem, $"The form should be no problem ({description})");
     }
 
@@ -869,7 +869,7 @@ public sealed class PipeReplayStreamTests
         var waits = new RecordingTimeProvider(_start);
         var clock = new PipeReplayClock(_start);
         DateTimeOffset[] times = [_start, _start.AddDays(1), _start.AddDays(40), _start.AddDays(2)];
-        using var stream = NewReplay(Recording(times.Select(time => (time, _secondFrame)).ToArray()), PipeReplaySpeed.Maximum, clock, waits);
+        using var stream = NewReplay(Recording([.. times.Select(time => (time, _secondFrame))]), PipeReplaySpeed.Maximum, clock, waits);
 
         // Act
         var stamped = await ReadClockTimesAsync(stream, clock, waits);
@@ -895,7 +895,7 @@ public sealed class PipeReplayStreamTests
         var waits = new RecordingTimeProvider(_start);
         var clock = new PipeReplayClock(_start.AddDays(10));
         DateTimeOffset[] times = [_start, _start, _start.AddSeconds(-10), _start.AddSeconds(-10), _start.AddSeconds(2)];
-        using var stream = NewReplay(Recording(times.Select(time => (time, _secondFrame)).ToArray()), Speed(speedText), clock, waits);
+        using var stream = NewReplay(Recording([.. times.Select(time => (time, _secondFrame))]), Speed(speedText), clock, waits);
 
         // Act
         var stamped = await ReadClockTimesAsync(stream, clock, waits);
@@ -1159,7 +1159,7 @@ public sealed class PipeReplayStreamTests
     /// <returns>The file bytes</returns>
     private static byte[] RecordingOf(byte[][] frames)
     {
-        return Recording(frames.Select((frame, index) => (_start.AddSeconds(index), frame)).ToArray());
+        return Recording([.. frames.Select((frame, index) => (_start.AddSeconds(index), frame))]);
     }
 
     /// <summary>
@@ -1332,7 +1332,7 @@ public sealed class PipeReplayStreamTests
     /// <returns>The texts</returns>
     private static List<string> ToBase64(IEnumerable<byte[]> frames)
     {
-        return frames.Select(Convert.ToBase64String).ToList();
+        return [.. frames.Select(Convert.ToBase64String)];
     }
 
     /// <summary>
@@ -1342,11 +1342,12 @@ public sealed class PipeReplayStreamTests
     /// <returns>The times in file order</returns>
     private static List<DateTimeOffset> RecordedTimes(byte[] recording)
     {
-        return Encoding.UTF8.GetString(recording)
-                            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                            .Skip(1)
-                            .Select(line => PipeRecordingFormat.TryParseFrameLine(Utf8(line), out var time, out _) ? time : throw new InvalidOperationException("The recording holds an invalid line"))
-                            .ToList();
+        return [
+                   .. Encoding.UTF8.GetString(recording)
+                                   .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                                   .Skip(1)
+                                   .Select(line => PipeRecordingFormat.TryParseFrameLine(Utf8(line), out var time, out _) ? time : throw new InvalidOperationException("The recording holds an invalid line"))
+               ];
     }
 
     /// <summary>

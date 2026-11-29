@@ -68,7 +68,7 @@ public sealed class FolderOpenerTests
 
         // Assert
         Assert.IsTrue(Directory.Exists(folder), "The missing folder should be created");
-        Assert.AreSequenceEqual(new[] { folder }, _launched, "The folder should be launched once");
+        Assert.AreSequenceEqual([folder], _launched, "The folder should be launched once");
         Assert.IsEmpty(_logger.Entries, "Nothing should be logged when the folder opens");
     }
 

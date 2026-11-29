@@ -216,7 +216,7 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 1);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected) }, _events.ToArray(), "An opened pipe should raise connected");
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected)], [.. _events], "An opened pipe should raise connected");
     }
 
     /// <summary>
@@ -235,8 +235,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving)],
+                                [.. _events],
                                 "Version 2 should raise receiving after connected");
     }
 
@@ -254,8 +254,8 @@ public sealed class PipeConnectionTests : IDisposable
         stream.End();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), Status(PipeConnectionState.WaitingForGame) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), Status(PipeConnectionState.WaitingForGame)],
+                                [.. _events],
                                 "The end of the stream at a frame boundary should raise waiting for game");
     }
 
@@ -273,8 +273,8 @@ public sealed class PipeConnectionTests : IDisposable
         stream.End();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), ErrorStatus(PipeErrorKind.TruncatedFrame) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), ErrorStatus(PipeErrorKind.TruncatedFrame)],
+                                [.. _events],
                                 "The end of the stream inside a frame should raise an error with the truncated-frame kind");
     }
 
@@ -319,14 +319,13 @@ public sealed class PipeConnectionTests : IDisposable
         AdvanceInSteps(TimeSpan.FromSeconds(3));
 
         // Assert
-        Assert.AreSequenceEqual(new[]
-                                {
+        Assert.AreSequenceEqual([
                                     Status(PipeConnectionState.Connected),
                                     Status(PipeConnectionState.Receiving),
                                     Status(PipeConnectionState.WaitingForGame),
                                     Status(PipeConnectionState.Connected)
-                                },
-                                _events.ToArray(),
+                                ],
+                                [.. _events],
                                 "The reappearing pipe should be connected again");
         Assert.AreEqual(1, second.PendingReadCount, "The new connection should read the reappeared pipe");
     }
@@ -347,8 +346,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving)],
+                                [.. _events],
                                 "Session and island messages should raise no event after receiving");
         Assert.AreEqual(1, _connector.AttemptCount, "Session and island messages should cause no new attempt");
         Assert.IsFalse(stream.IsDisposed, "The connection should stay open");
@@ -372,7 +371,7 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForAttemptsAsync(1);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.PipeBusy) }, _events.ToArray(), "A busy pipe should raise pipe busy");
+        Assert.AreSequenceEqual([Status(PipeConnectionState.PipeBusy)], [.. _events], "A busy pipe should raise pipe busy");
         Assert.AreEqual(Status(PipeConnectionState.PipeBusy), connection.Status, "The status should be pipe busy");
     }
 
@@ -410,8 +409,8 @@ public sealed class PipeConnectionTests : IDisposable
         AdvanceInSteps(TimeSpan.FromSeconds(1));
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.PipeBusy), Status(PipeConnectionState.Connected) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.PipeBusy), Status(PipeConnectionState.Connected)],
+                                [.. _events],
                                 "The freed pipe should raise connected after pipe busy");
     }
 
@@ -431,8 +430,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), MismatchStatus(4) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), MismatchStatus(4)],
+                                [.. _events],
                                 "Version 4 should raise a protocol mismatch carrying version 4");
     }
 
@@ -453,8 +452,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving)],
+                                [.. _events],
                                 "Version 3 should raise receiving");
     }
 
@@ -475,8 +474,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving)],
+                                [.. _events],
                                 "Trade-route and item-offer frames should raise no event after receiving");
         Assert.AreEqual(0, stream.UnreadByteCount, "Every frame should be read");
         Assert.IsFalse(stream.IsDisposed, "The connection should stay open");
@@ -499,8 +498,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), MismatchStatus(null) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), MismatchStatus(null)],
+                                [.. _events],
                                 "A frame before the version should raise a protocol mismatch without a version");
     }
 
@@ -520,8 +519,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), MismatchStatus(4) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), MismatchStatus(4)],
+                                [.. _events],
                                 "Further mismatch errors should raise no new event");
     }
 
@@ -562,8 +561,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), MismatchStatus(4), Status(PipeConnectionState.Receiving) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), MismatchStatus(4), Status(PipeConnectionState.Receiving)],
+                                [.. _events],
                                 "Version 2 after the mismatch should raise receiving");
     }
 
@@ -587,8 +586,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 2);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving)],
+                                [.. _events],
                                 "A skipped frame should not change the state");
         Assert.IsFalse(stream.IsDisposed, "A skipped frame should keep the connection open");
     }
@@ -611,8 +610,8 @@ public sealed class PipeConnectionTests : IDisposable
         EndWithError(stream, kind);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), ErrorStatus(kind) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), ErrorStatus(kind)],
+                                [.. _events],
                                 "The error that ends the stream should raise an error with its kind");
     }
 
@@ -650,14 +649,13 @@ public sealed class PipeConnectionTests : IDisposable
         AdvanceInSteps(TimeSpan.FromSeconds(1));
 
         // Assert
-        Assert.AreSequenceEqual(new[]
-                                {
+        Assert.AreSequenceEqual([
                                     Status(PipeConnectionState.Connected),
                                     Status(PipeConnectionState.Receiving),
                                     ErrorStatus(PipeErrorKind.OversizedFrame),
                                     Status(PipeConnectionState.WaitingForGame)
-                                },
-                                _events.ToArray(),
+                                ],
+                                [.. _events],
                                 "The next attempt's result should replace the error");
     }
 
@@ -682,8 +680,8 @@ public sealed class PipeConnectionTests : IDisposable
         AdvanceInSteps(TimeSpan.FromSeconds(1));
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), ErrorStatus(PipeErrorKind.ReadFailed) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), ErrorStatus(PipeErrorKind.ReadFailed)],
+                                [.. _events],
                                 "An unexpected read exception should raise an error with the read-failed kind");
         Assert.IsTrue(stream.IsDisposed, "The failed connection should be closed");
         Assert.AreSequenceEqual(Seconds(0, 1), AttemptOffsets(), "A new attempt should follow after the retry delay");
@@ -707,7 +705,7 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForAttemptsAsync(1);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { CodeStatus(5) }, _events.ToArray(), "Access denied should raise an error with code 5");
+        Assert.AreSequenceEqual([CodeStatus(5)], [.. _events], "Access denied should raise an error with code 5");
     }
 
     /// <summary>
@@ -726,8 +724,8 @@ public sealed class PipeConnectionTests : IDisposable
         AdvanceInSteps(TimeSpan.FromSeconds(1));
 
         // Assert
-        Assert.AreSequenceEqual(new[] { CodeStatus(5), Status(PipeConnectionState.WaitingForGame) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([CodeStatus(5), Status(PipeConnectionState.WaitingForGame)],
+                                [.. _events],
                                 "The next attempt's result should replace the error");
     }
 
@@ -749,7 +747,7 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForAttemptsAsync(1);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Error) }, _events.ToArray(), "A connector exception should raise an error without code");
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Error)], [.. _events], "A connector exception should raise an error without code");
         Assert.AreEqual(Status(PipeConnectionState.Error), connection.Status, "The status should be an error without code");
     }
 
@@ -800,7 +798,7 @@ public sealed class PipeConnectionTests : IDisposable
 
         // Assert
         Assert.AreEqual(TaskStatus.RanToCompletion, run.Status, "The stop should end the run normally");
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.PipeBusy) }, _events.ToArray(), "No event should follow the stop");
+        Assert.AreSequenceEqual([Status(PipeConnectionState.PipeBusy)], [.. _events], "No event should follow the stop");
         Assert.AreEqual(1, _connector.AttemptCount, "No attempt should follow the stop");
     }
 
@@ -822,8 +820,8 @@ public sealed class PipeConnectionTests : IDisposable
 
         // Assert
         Assert.AreEqual(TaskStatus.RanToCompletion, run.Status, "The stop should end the run normally");
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving)],
+                                [.. _events],
                                 "No event should follow the stop");
     }
 
@@ -885,8 +883,8 @@ public sealed class PipeConnectionTests : IDisposable
         AdvanceInSteps(TimeSpan.FromSeconds(1));
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), Status(PipeConnectionState.WaitingForGame) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), Status(PipeConnectionState.WaitingForGame)],
+                                [.. _events],
                                 "Waiting for game should be followed by connected, receiving and waiting for game, once each");
         Assert.AreEqual(Status(PipeConnectionState.WaitingForGame), connection.Status, "The status should be the last event");
     }
@@ -912,15 +910,14 @@ public sealed class PipeConnectionTests : IDisposable
         AdvanceInSteps(TimeSpan.FromSeconds(7));
 
         // Assert
-        Assert.AreSequenceEqual(new[]
-                                {
+        Assert.AreSequenceEqual([
                                     CodeStatus(5),
                                     CodeStatus(32),
                                     Status(PipeConnectionState.Connected),
                                     Status(PipeConnectionState.Receiving),
                                     ErrorStatus(PipeErrorKind.ReadFailed)
-                                },
-                                _events.ToArray(),
+                                ],
+                                [.. _events],
                                 "Each change of the cause should raise one event, a repeated cause none");
     }
 
@@ -973,8 +970,8 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForPendingReadsAsync(stream, 1);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving)],
+                                [.. _events],
                                 "The handler after the throwing one should receive every event");
     }
 
@@ -1193,8 +1190,8 @@ public sealed class PipeConnectionTests : IDisposable
         stream.End();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), Status(PipeConnectionState.WaitingForGame) },
-                                _events.ToArray(),
+        Assert.AreSequenceEqual([Status(PipeConnectionState.Connected), Status(PipeConnectionState.Receiving), Status(PipeConnectionState.WaitingForGame)],
+                                [.. _events],
                                 "A connection without recording should go through its states as usual");
         Assert.IsEmpty(Sinks(), "No file should be opened without a recording session");
     }
@@ -1365,14 +1362,13 @@ public sealed class PipeConnectionTests : IDisposable
 
         // Assert
         Assert.AreEqual(PipeRecordingState.Failed, session.State, "The write failure should be on the session");
-        Assert.AreSequenceEqual(new[]
-                                {
+        Assert.AreSequenceEqual([
                                     Status(PipeConnectionState.Connected),
                                     Status(PipeConnectionState.Receiving),
                                     MismatchStatus(4),
                                     Status(PipeConnectionState.WaitingForGame)
-                                },
-                                _events.ToArray(),
+                                ],
+                                [.. _events],
                                 "The connection should raise the states it raises without a recording");
     }
 
@@ -1424,7 +1420,7 @@ public sealed class PipeConnectionTests : IDisposable
 
         Assert.HasCount(2, ticks, "The live run should give two ticks");
         Assert.IsGreaterThan(_start, ticks[0].ReceiveTime, "The clock should have moved while the frames arrived");
-        Assert.AreSequenceEqual(expected.Select(Describe).ToList(), replayed.Select(Describe).ToList(), "The replay of the recording should give the items of the live assembler");
+        Assert.AreSequenceEqual(expected.Select(Describe).ToList(), [.. replayed.Select(Describe)], "The replay of the recording should give the items of the live assembler");
     }
 
     /// <summary>
@@ -1638,7 +1634,7 @@ public sealed class PipeConnectionTests : IDisposable
         // Assert
         long[] expected = [100L, 200L];
 
-        Assert.AreSequenceEqual(expected, _ticks.Select(tick => tick.GameTime).ToArray(), "The other handler should receive every tick");
+        Assert.AreSequenceEqual(expected, [.. _ticks.Select(tick => tick.GameTime)], "The other handler should receive every tick");
         Assert.AreEqual(Status(PipeConnectionState.Receiving), connection.Status, "The connection should keep receiving");
     }
 
@@ -1726,7 +1722,7 @@ public sealed class PipeConnectionTests : IDisposable
         await WaitForItemsAsync(expected.Length);
 
         // Assert
-        Assert.AreSequenceEqual(expected, _items.Select(DescribeItem).ToArray(), "The items should be raised in read order with their read stamps, without one for the repeated session end");
+        Assert.AreSequenceEqual(expected, [.. _items.Select(DescribeItem)], "The items should be raised in read order with their read stamps, without one for the repeated session end");
         Assert.AreEqual(PipeTickResultKind.TradeRoutes, _items.Last().Result.Kind, "The last item should be the trade routes read after the repeated session end");
     }
 
@@ -1757,7 +1753,7 @@ public sealed class PipeConnectionTests : IDisposable
         // Assert
         long?[] expected = [100L, 200L];
 
-        Assert.AreSequenceEqual(expected, _items.Select(item => item.Result.Tick?.GameTime).ToArray(), "The other handler should receive every item");
+        Assert.AreSequenceEqual(expected, [.. _items.Select(item => item.Result.Tick?.GameTime)], "The other handler should receive every item");
         Assert.AreEqual(Status(PipeConnectionState.Receiving), connection.Status, "The connection should keep receiving");
     }
 
@@ -1850,7 +1846,7 @@ public sealed class PipeConnectionTests : IDisposable
                                           }
                                       ];
 
-        Assert.AreSequenceEqual(expected, statuses.ToArray(), "The replay should show receiving and then finish without a problem");
+        Assert.AreSequenceEqual(expected, [.. statuses], "The replay should show receiving and then finish without a problem");
     }
 
     /// <summary>
@@ -1954,7 +1950,7 @@ public sealed class PipeConnectionTests : IDisposable
                                             (LogLevel.Information, "Connection state WaitingForGame, error kind (null), Windows error code (null), received version (null)"),
                                         ];
 
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message)).ToArray(), "Each state change, and only a change, should be logged with its cause");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message))], "Each state change, and only a change, should be logged with its cause");
     }
 
     /// <summary>

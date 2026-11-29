@@ -274,7 +274,7 @@ public sealed class PipeTickBuilder
                    {
                        GameTime = _gameTime,
                        ReceiveTime = _lastReceiveTime,
-                       Islands = _islands.ToArray(),
+                       Islands = [.. _islands],
                        CloseReason = reason
                    };
 

@@ -395,7 +395,7 @@ public sealed class LiveSenderTests : IDisposable
         Assert.AreEqual(_start.AddSeconds(3), routes.ReceiveTime, "The trade routes should carry their read stamp");
         Assert.AreEqual(_start.AddSeconds(4), start.ReceiveTime, "The session start should carry its read stamp");
         Assert.AreEqual(_start.AddSeconds(5), end.ReceiveTime, "The session end should carry its read stamp");
-        Assert.AreSequenceEqual(new[] { LiveSender.ProfileId, LiveSender.ProfileId, LiveSender.ProfileId, LiveSender.ProfileId }, new[] { tick.ProfileId, routes.ProfileId, start.ProfileId, end.ProfileId }, "Every message should go to the fixed profile");
+        Assert.AreSequenceEqual([LiveSender.ProfileId, LiveSender.ProfileId, LiveSender.ProfileId, LiveSender.ProfileId], [tick.ProfileId, routes.ProfileId, start.ProfileId, end.ProfileId], "Every message should go to the fixed profile");
         Assert.HasCount(4, new[] { tick.Id, routes.Id, start.Id, end.Id }.Where(id => id != Guid.Empty).Distinct().ToList(), "Every message should have a new identity of its own");
     }
 
@@ -582,9 +582,9 @@ public sealed class LiveSenderTests : IDisposable
         await connector.WaitForAttemptsAsync(_sevenRetryDelays.Length + 1, TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(_sevenRetryDelays, timeProvider.Delays.ToArray(), "The retries should wait 1, 2, 4, 8, 16, 30 and 30 seconds");
-        Assert.AreSequenceEqual(Enumerable.Repeat(Status(LiveSendState.Retrying, ReplaySendProblemKind.ServerUnreachable), _sevenRetryDelays.Length).ToArray(),
-                                Statuses().Where(status => status.State == LiveSendState.Retrying).ToArray(),
+        Assert.AreSequenceEqual(_sevenRetryDelays, [.. timeProvider.Delays], "The retries should wait 1, 2, 4, 8, 16, 30 and 30 seconds");
+        Assert.AreSequenceEqual([.. Enumerable.Repeat(Status(LiveSendState.Retrying, ReplaySendProblemKind.ServerUnreachable), _sevenRetryDelays.Length)],
+                                [.. Statuses().Where(status => status.State == LiveSendState.Retrying)],
                                 "Each failure should raise retrying with server unreachable");
     }
 
@@ -803,7 +803,7 @@ public sealed class LiveSenderTests : IDisposable
         Assert.IsGreaterThan(LiveBuffer.MaxMemoryMessages, items.Length, "The outage should take more messages than the memory bound of 64");
         Assert.IsGreaterThan((long)LiveBuffer.MaxMemoryBytes, (long)LargeMessages * size, $"The large messages of {size} bytes each should exceed 16,777,216 bytes");
         Assert.IsTrue(written, "Every message taken during the outage should be written to the buffer folder before it is sent");
-        Assert.AreSequenceEqual(expected, messages.Select(Label).ToArray(), "Every message taken during the outage should be sent after the accepted hello, oldest first");
+        Assert.AreSequenceEqual(expected, [.. messages.Select(Label)], "Every message taken during the outage should be sent after the accepted hello, oldest first");
         Assert.AreEqual(0, buffer.Status.Dropped, "No message should be dropped while both configured limits hold");
         Assert.IsEmpty(DroppedLines(), "No dropped count should be logged");
         Assert.IsTrue(isEmpty, "The buffer should read 0 waiting once every message is acknowledged");
@@ -851,7 +851,7 @@ public sealed class LiveSenderTests : IDisposable
 
         // Assert
         Assert.IsTrue(written, "Both ticks should be written to the buffer folder before Exit");
-        Assert.AreSequenceEqual(expected, messages.Select(Label).ToArray(), "The messages of the earlier run should be sent in order before the message of the new run");
+        Assert.AreSequenceEqual(expected, [.. messages.Select(Label)], "The messages of the earlier run should be sent in order before the message of the new run");
         Assert.AreEqual(inFlight.Id, (messages[0] as ContractTick)?.Id, "The message in flight at Exit should be sent again with its identity");
         Assert.ContainsSingle(line => line == RestoredTwoLine, BufferLines(), "The log should read once that the buffer holds two messages from an earlier run");
     }
@@ -918,7 +918,7 @@ public sealed class LiveSenderTests : IDisposable
         // Assert
         Assert.AreEqual(64, LiveBuffer.MaxMemoryMessages, "The bound should be 64 messages");
         Assert.HasCount(LiveBuffer.MaxMemoryMessages, messages, "The newest 64 messages should be sent: 63 ticks and the session end, the oldest 2 dropped");
-        Assert.AreSequenceEqual(expected, messages.Take(LiveBuffer.MaxMemoryMessages - 1).Select(message => Assert.IsInstanceOfType<ContractTick>(message, "Every message but the last should be a tick").GameTime).ToArray(), "The newest 64 messages should be sent in order: 63 ticks and the session end, the oldest 2 dropped");
+        Assert.AreSequenceEqual(expected, [.. messages.Take(LiveBuffer.MaxMemoryMessages - 1).Select(message => Assert.IsInstanceOfType<ContractTick>(message, "Every message but the last should be a tick").GameTime)], "The newest 64 messages should be sent in order: 63 ticks and the session end, the oldest 2 dropped");
         Assert.IsInstanceOfType<ContractSessionEnd>(messages[^1], "The item queued after the drop should follow the kept ticks");
     }
 
@@ -953,7 +953,7 @@ public sealed class LiveSenderTests : IDisposable
         Assert.AreEqual(16777216, LiveBuffer.MaxMemoryBytes, "The bound should be 16 MiB");
         Assert.IsLessThanOrEqualTo((long)LiveBuffer.MaxMemoryBytes, (LargeMessages - 1L) * size, $"Eight large messages of {size} bytes should fit the bound");
         Assert.IsGreaterThan((long)LiveBuffer.MaxMemoryBytes, (long)LargeMessages * size, $"Nine large messages of {size} bytes should exceed the bound");
-        Assert.AreSequenceEqual(_keptRouteIds, messages.Select(message => Assert.IsInstanceOfType<ContractTradeRoutes>(message, "Every message should be trade routes").Routes[0].Id).ToArray(), "The oldest message should be dropped and the newest eight sent, below the count bound");
+        Assert.AreSequenceEqual(_keptRouteIds, [.. messages.Select(message => Assert.IsInstanceOfType<ContractTradeRoutes>(message, "Every message should be trade routes").Routes[0].Id)], "The oldest message should be dropped and the newest eight sent, below the count bound");
         Assert.IsInstanceOfType<ContractSessionEnd>(next, "No further large message should follow");
     }
 
@@ -1306,7 +1306,7 @@ public sealed class LiveSenderTests : IDisposable
         // Assert
         var entries = _logger.Entries.ToList();
 
-        Assert.AreSequenceEqual(expected, entries.Select(entry => entry.Message).ToArray(), "Each change of reason should be logged once with its fixed text");
+        Assert.AreSequenceEqual(expected, [.. entries.Select(entry => entry.Message)], "Each change of reason should be logged once with its fixed text");
         Assert.IsEmpty(entries.Where(entry => entry.Exception is not null).ToList(), "No entry should carry an exception");
         Assert.IsEmpty(entries.Where(entry => entry.Message.Contains(Token, StringComparison.Ordinal) || entry.Message.Contains(ServerHost, StringComparison.OrdinalIgnoreCase) || entry.Message.Contains("hidden", StringComparison.Ordinal) || entry.Message.Contains("Exception", StringComparison.Ordinal)).ToList(),
                        "No entry should hold the token, the address or an exception text");
@@ -1366,7 +1366,7 @@ public sealed class LiveSenderTests : IDisposable
         var entries = _logger.Entries.ToList();
 
         Assert.IsFalse(run.IsFaulted, "The exception of the token reader should not escape the run");
-        Assert.AreSequenceEqual(_lostThenConnectedLines, entries.Select(entry => entry.Message).ToArray(), "The failure should be logged as a lost connection, then the connection");
+        Assert.AreSequenceEqual(_lostThenConnectedLines, [.. entries.Select(entry => entry.Message)], "The failure should be logged as a lost connection, then the connection");
         Assert.IsEmpty(entries.Where(entry => entry.Exception is not null || entry.Message.Contains(ServerHost, StringComparison.OrdinalIgnoreCase)).ToList(), "No entry should carry the exception or its text");
     }
 

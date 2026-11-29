@@ -492,7 +492,7 @@ public sealed class PipeRecordingSessionTests
             times = [.. opened];
         }
 
-        Assert.AreSequenceEqual(new[] { frameTime }, times, "One file should be created, at the receive time of the first frame");
+        Assert.AreSequenceEqual([frameTime], times, "One file should be created, at the receive time of the first frame");
         Assert.AreEqual(expected, sink.Text, "The file should be headed by the first frame's receive time");
     }
 
@@ -638,7 +638,7 @@ public sealed class PipeRecordingSessionTests
         // Assert
         PipeRecordingState[] expected = [PipeRecordingState.Recording, PipeRecordingState.Off, PipeRecordingState.Recording];
 
-        Assert.AreSequenceEqual(expected, states.ToArray(), "Each change, and only a change, should raise the state change");
+        Assert.AreSequenceEqual(expected, [.. states], "Each change, and only a change, should raise the state change");
     }
 
     /// <summary>
@@ -758,7 +758,7 @@ public sealed class PipeRecordingSessionTests
 
         Assert.AreEqual(PipeRecordingState.Off, session.State, "The timeout of a stopped recorder should leave the state off");
         Assert.AreEqual(0, Volatile.Read(ref changes), "The timeout of a stopped recorder should raise no state change");
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message)).ToArray(), "The timeout should be logged as the stopped recording's failure, not as a failed recording");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message))], "The timeout should be logged as the stopped recording's failure, not as a failed recording");
 
         sink.ReleaseWrites();
     }
@@ -796,7 +796,7 @@ public sealed class PipeRecordingSessionTests
 
         Assert.AreEqual(PipeRecordingState.Failed, session.State, "The timeout of the active recorder should set the failed state");
         Assert.AreEqual(1, Volatile.Read(ref changes), "The timeout of the active recorder should raise one state change");
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message)).ToArray(), "The timeout should be logged as a failed recording");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message))], "The timeout should be logged as a failed recording");
 
         sink.ReleaseWrites();
     }
@@ -831,7 +831,7 @@ public sealed class PipeRecordingSessionTests
                                             (LogLevel.Warning, "Recording failed"),
                                         ];
 
-        Assert.AreSequenceEqual(expected, logger.Entries.Select(entry => (entry.Level, entry.Message)).ToArray(), "Start, stop and failure should be logged in order");
+        Assert.AreSequenceEqual(expected, [.. logger.Entries.Select(entry => (entry.Level, entry.Message))], "Start, stop and failure should be logged in order");
     }
 
     /// <summary>

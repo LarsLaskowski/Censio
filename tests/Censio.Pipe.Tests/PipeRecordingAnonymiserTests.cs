@@ -222,7 +222,7 @@ public sealed class PipeRecordingAnonymiserTests
         Assert.AreEqual(8L, result.FrameCount, "Every frame should be counted");
         Assert.HasCount(2, original.Where(item => item.Tick is not null).ToList(), "The original should replay as two ticks");
         Assert.AreSequenceEqual(original.Select(item => DescribeShape(item, _upOffset)).ToList(),
-                                replayed.Select(item => DescribeShape(item, TimeSpan.Zero)).ToList(),
+                                [.. replayed.Select(item => DescribeShape(item, TimeSpan.Zero))],
                                 "The anonymised replay should give the original's items, receive times earlier by the offset");
     }
 
@@ -245,7 +245,7 @@ public sealed class PipeRecordingAnonymiserTests
         // Assert
         Assert.HasCount(frames.Length + 1, OutputLines(output), "The output should have the input's line count");
         Assert.AreSequenceEqual(frames.Select(DescribeStructure).ToList(),
-                                OutputFrames(output).Select(line => DescribeStructure(line.Frame)).ToList(),
+                                [.. OutputFrames(output).Select(line => DescribeStructure(line.Frame))],
                                 "Every frame should keep its type and structure");
     }
 
@@ -270,8 +270,8 @@ public sealed class PipeRecordingAnonymiserTests
         string[] expectedWorkforce = ["7=12", "7=23", "8=35"];
         string[] expectedBuildings = ["5=1", "5=2"];
 
-        Assert.AreSequenceEqual(expectedWorkforce, entry.Workforce.Select(DescribePair).ToArray(), "Every workforce pair should stay in wire order with its amount changed by the factor of 1.1525");
-        Assert.AreSequenceEqual(expectedBuildings, entry.Buildings.Select(DescribePair).ToArray(), "Every building pair should be copied in wire order");
+        Assert.AreSequenceEqual(expectedWorkforce, [.. entry.Workforce.Select(DescribePair)], "Every workforce pair should stay in wire order with its amount changed by the factor of 1.1525");
+        Assert.AreSequenceEqual(expectedBuildings, [.. entry.Buildings.Select(DescribePair)], "Every building pair should be copied in wire order");
     }
 
     /// <summary>
@@ -318,7 +318,7 @@ public sealed class PipeRecordingAnonymiserTests
         // Assert
         Assert.AreEqual(PipeAnonymiseResultKind.Anonymised, result.Kind, "A recording with empty frames should be anonymised");
         Assert.AreEqual(4L, result.FrameCount, "Every frame should be counted");
-        Assert.AreSequenceEqual(new[] { string.Empty, "AAIAAAA=", string.Empty, "Ag==" }, OutputFrames(output).Select(line => Convert.ToBase64String(line.Frame)).ToArray(), "The empty frames should be copied in their lines");
+        Assert.AreSequenceEqual([string.Empty, "AAIAAAA=", string.Empty, "Ag=="], [.. OutputFrames(output).Select(line => Convert.ToBase64String(line.Frame))], "The empty frames should be copied in their lines");
     }
 
     /// <summary>
@@ -403,7 +403,7 @@ public sealed class PipeRecordingAnonymiserTests
         // Assert
         string[] expected = ["-", "Player 1", "Island 1", "Island 1", "Island 1", "-", "Player 1"];
 
-        Assert.AreSequenceEqual(expected, OutputFrames(output).Select(line => NameOf(line.Frame)).ToArray(), "One original name should get one invented name");
+        Assert.AreSequenceEqual(expected, [.. OutputFrames(output).Select(line => NameOf(line.Frame))], "One original name should get one invented name");
     }
 
     /// <summary>
@@ -431,7 +431,7 @@ public sealed class PipeRecordingAnonymiserTests
         // Assert
         string[] expected = ["-", "Player 1", "Island 1", "Island 2", "-", "Player 2", "Island 2", "Island 1"];
 
-        Assert.AreSequenceEqual(expected, OutputFrames(output).Select(line => NameOf(line.Frame)).ToArray(), "Two names should get two invented names in the order of first appearance");
+        Assert.AreSequenceEqual(expected, [.. OutputFrames(output).Select(line => NameOf(line.Frame))], "Two names should get two invented names in the order of first appearance");
     }
 
     /// <summary>
@@ -455,7 +455,7 @@ public sealed class PipeRecordingAnonymiserTests
         // Assert
         string[] expected = ["-", "Player 2", "Island 3", "Island 4", "Island 5"];
 
-        Assert.AreSequenceEqual(expected, OutputFrames(output).Select(line => NameOf(line.Frame)).ToArray(), "No invented name should equal an original name of the file, ignoring case");
+        Assert.AreSequenceEqual(expected, [.. OutputFrames(output).Select(line => NameOf(line.Frame))], "No invented name should equal an original name of the file, ignoring case");
     }
 
     /// <summary>
@@ -479,7 +479,7 @@ public sealed class PipeRecordingAnonymiserTests
         // Assert
         string[] expected = ["-", string.Empty, string.Empty, "Island 1", "Player 1"];
 
-        Assert.AreSequenceEqual(expected, OutputFrames(output).Select(line => NameOf(line.Frame)).ToArray(), "An empty name should stay empty");
+        Assert.AreSequenceEqual(expected, [.. OutputFrames(output).Select(line => NameOf(line.Frame))], "An empty name should stay empty");
     }
 
     /// <summary>
@@ -850,7 +850,7 @@ public sealed class PipeRecordingAnonymiserTests
 
         Assert.AreEqual(PipeAnonymiseResultKind.Anonymised, result.Kind, "The recording should be anonymised");
         Assert.AreEqual(PipeReadResultKind.Message, PipeMessageParser.Parse(frame).Kind, "The anonymised frame should parse, its merged sum within the 32-bit range");
-        Assert.AreSequenceEqual(expectedGuids, pairs.Select(pair => pair.Key).ToArray(), "Both pairs should stay in wire order");
+        Assert.AreSequenceEqual(expectedGuids, [.. pairs.Select(pair => pair.Key)], "Both pairs should stay in wire order");
         Assert.IsLessThanOrEqualTo((long)int.MaxValue, pairs.Sum(pair => (long)pair.Value), "The sum of the GUID's amounts should stay in the 32-bit range");
         Assert.AreNotEqual(2000000000, pairs[0].Value, "The first amount should change");
         Assert.AreNotEqual(100000000, pairs[1].Value, "The second amount should change");
@@ -970,7 +970,7 @@ public sealed class PipeRecordingAnonymiserTests
         Assert.AreEqual(PipeAnonymiseResultKind.Anonymised, result.Kind, "A version 3 recording should be anonymised");
         Assert.AreEqual(4L, result.FrameCount, "Every frame should be counted");
         Assert.AreSequenceEqual(_version3, frames[0].Frame, "The version 3 frame should be written unchanged");
-        Assert.AreSequenceEqual(expectedNames, frames.Select(line => NameOf(line.Frame)).ToArray(), "The names after version 3 should be replaced");
+        Assert.AreSequenceEqual(expectedNames, [.. frames.Select(line => NameOf(line.Frame))], "The names after version 3 should be replaced");
         Assert.AreSequenceEqual(_sessionEnd, frames[3].Frame, "The session end should be written");
     }
 
@@ -997,7 +997,7 @@ public sealed class PipeRecordingAnonymiserTests
         string[] expected = ["-", "Player 1", "Island 1", "Route 1|Folder 1; Route 1|; Route 2|Folder 1", "Route 2|Folder 2; Route 1|Folder 1", "-"];
 
         Assert.AreEqual(PipeAnonymiseResultKind.Anonymised, result.Kind, "The recording should be anonymised");
-        Assert.AreSequenceEqual(expected, OutputFrames(output).Select(line => NamesOf(line.Frame)).ToArray(), "Route and folder names should be invented per kind in the order of first appearance");
+        Assert.AreSequenceEqual(expected, [.. OutputFrames(output).Select(line => NamesOf(line.Frame))], "Route and folder names should be invented per kind in the order of first appearance");
     }
 
     /// <summary>
@@ -1022,7 +1022,7 @@ public sealed class PipeRecordingAnonymiserTests
         // Assert
         string[] expected = ["-", "Player 1", "Island 2", "Route 2|Folder 2; Route 4|Folder 2; Route 5|Folder 2; Route 6|Folder 2"];
 
-        Assert.AreSequenceEqual(expected, OutputFrames(output).Select(line => NamesOf(line.Frame)).ToArray(), "No invented name should equal an original name of any kind, ignoring case");
+        Assert.AreSequenceEqual(expected, [.. OutputFrames(output).Select(line => NamesOf(line.Frame))], "No invented name should equal an original name of any kind, ignoring case");
     }
 
     /// <summary>
@@ -1748,7 +1748,7 @@ public sealed class PipeRecordingAnonymiserTests
     /// <returns>The file bytes</returns>
     private static byte[] RecordingOf(params byte[][] frames)
     {
-        return Recording(frames.Select((frame, index) => (_start.AddSeconds(index), frame)).ToArray());
+        return Recording([.. frames.Select((frame, index) => (_start.AddSeconds(index), frame))]);
     }
 
     /// <summary>
@@ -1758,7 +1758,7 @@ public sealed class PipeRecordingAnonymiserTests
     /// <returns>The lines</returns>
     private static List<string> OutputLines(byte[] output)
     {
-        return Encoding.UTF8.GetString(output).Split('\n').SkipLast(1).ToList();
+        return [.. Encoding.UTF8.GetString(output).Split('\n').SkipLast(1)];
     }
 
     /// <summary>
@@ -1768,11 +1768,12 @@ public sealed class PipeRecordingAnonymiserTests
     /// <returns>The receive times and frames in file order</returns>
     private static List<(DateTimeOffset Time, byte[] Frame)> OutputFrames(byte[] output)
     {
-        return OutputLines(output).Skip(1)
-                                  .Select(line => PipeRecordingFormat.TryParseFrameLine(Encoding.UTF8.GetBytes(line), out var time, out var frame)
-                                                      ? (time, frame)
-                                                      : throw new InvalidOperationException("The output holds an invalid frame line"))
-                                  .ToList();
+        return [
+                   .. OutputLines(output).Skip(1)
+                                         .Select(line => PipeRecordingFormat.TryParseFrameLine(Encoding.UTF8.GetBytes(line), out var time, out var frame)
+                                                             ? (time, frame)
+                                                             : throw new InvalidOperationException("The output holds an invalid frame line"))
+               ];
     }
 
     /// <summary>

@@ -248,7 +248,7 @@ public sealed class CompanionProfilesTests
         var profiles = CompanionProfiles.Load(path, _logger);
 
         // Assert
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], profiles.Profiles.Select(profile => profile.Id).ToArray(), "A missing file should give Live alone");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. profiles.Profiles.Select(profile => profile.Id)], "A missing file should give Live alone");
         Assert.AreEqual("Live", profiles.Profiles[0].Name, "The one profile should be named Live");
         Assert.AreEqual(CompanionProfile.Live.Id, profiles.Active.Id, "Live should be active");
         Assert.IsFalse(profiles.IsFileInvalid, "A missing file should be valid");
@@ -270,8 +270,8 @@ public sealed class CompanionProfilesTests
         var (profiles, notices) = LoadAndObserveOnLive(path, FigureA);
 
         // Assert
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], profiles.Profiles.Select(profile => profile.Id).ToArray(), "The profiles should be read in file order");
-        Assert.AreSequenceEqual(["Live", SecondName], profiles.Profiles.Select(profile => profile.Name).ToArray(), "The names should be read");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], [.. profiles.Profiles.Select(profile => profile.Id)], "The profiles should be read in file order");
+        Assert.AreSequenceEqual(["Live", SecondName], [.. profiles.Profiles.Select(profile => profile.Name)], "The names should be read");
         Assert.IsFalse(profiles.IsFileInvalid, "A valid file should not be invalid");
         Assert.AreEqual(SecondName, profiles.NameOf(new Guid(SecondId)), "The name of the second profile should be found by its identity");
         Assert.AreSequenceEqual([(ProfileNoticeKind.LastUsedWithOther, SecondName)], Describe(notices), "Figure A should be read as linked to the second profile");
@@ -296,7 +296,7 @@ public sealed class CompanionProfilesTests
         // Assert
         Assert.Contains(LiveId.ToUpperInvariant(), text, "The file should hold the identities in uppercase");
         Assert.IsFalse(profiles.IsFileInvalid, "Uppercase identities should be valid");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], profiles.Profiles.Select(profile => profile.Id).ToArray(), "Live's entry and the second profile should be read");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], [.. profiles.Profiles.Select(profile => profile.Id)], "Live's entry and the second profile should be read");
         Assert.AreSequenceEqual([(ProfileNoticeKind.LastUsedWithOther, SecondName)], Describe(notices), "The figure should be linked to the second profile");
     }
 
@@ -563,7 +563,7 @@ public sealed class CompanionProfilesTests
         var third = profiles.Create("Third");
 
         // Assert
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, second.Id, third.Id], profiles.Profiles.Select(profile => profile.Id).ToArray(), "Live should stay first and the new profiles follow in creation order");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, second.Id, third.Id], [.. profiles.Profiles.Select(profile => profile.Id)], "Live should stay first and the new profiles follow in creation order");
         Assert.AreEqual(SecondName, second.Name, "The created profile should carry the name");
         Assert.AreNotEqual(Guid.Empty, second.Id, "The created profile should get an identity");
         Assert.AreNotEqual(second.Id, third.Id, "Each created profile should get a new identity");
@@ -1055,7 +1055,7 @@ public sealed class CompanionProfilesTests
 
         // Assert
         Assert.AreNotSame(before, profiles.PendingNotice, $"The change should change the pending notice: {change}");
-        Assert.AreSequenceEqual([profiles.PendingNotice], read.ToArray(), $"The change should raise the event once, its handler reading the new notice: {change}");
+        Assert.AreSequenceEqual([profiles.PendingNotice], [.. read], $"The change should raise the event once, its handler reading the new notice: {change}");
     }
 
     /// <summary>
@@ -1201,7 +1201,7 @@ public sealed class CompanionProfilesTests
         var reloaded = CompanionProfiles.Load(ProfilesPath, new RecordingLogger());
 
         Assert.IsFalse(reloaded.IsFileInvalid, "The written file should be valid");
-        Assert.AreSequenceEqual(["Live", SecondName, "Third"], reloaded.Profiles.Select(profile => profile.Name).ToArray(), "Every created profile should be written in order");
+        Assert.AreSequenceEqual(["Live", SecondName, "Third"], [.. reloaded.Profiles.Select(profile => profile.Name)], "Every created profile should be written in order");
         Assert.AreEqual(second!.Id, reloaded.Active.Id, "The latest selection should be written");
         Assert.IsFalse(File.Exists(ProfilesPath + ".tmp"), "No temporary file should be left");
     }
@@ -1237,7 +1237,7 @@ public sealed class CompanionProfilesTests
         // below the bound of 1,048,576.
         Assert.AreEqual(566706L, new FileInfo(ProfilesPath).Length, "The worst-case file should have the computed length");
         Assert.IsFalse(reloaded.IsFileInvalid, "The worst-case file should read back valid");
-        Assert.AreSequenceEqual(["Live", .. names], reloaded.Profiles.Select(profile => profile.Name).ToArray(), "Every name should read back as written");
+        Assert.AreSequenceEqual(["Live", .. names], [.. reloaded.Profiles.Select(profile => profile.Name)], "Every name should read back as written");
         Assert.AreSequenceEqual([(ProfileNoticeKind.LastUsedWithOther, names[^1])], Describe([notice]), "The figures should read back linked to the last profile");
     }
 
@@ -1314,7 +1314,7 @@ public sealed class CompanionProfilesTests
         // Assert
         var notice = profiles.ObserveSessionStart(FigureA);
 
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], profiles.Profiles.Select(profile => profile.Id).ToArray(), "The deleted profile should leave the list");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. profiles.Profiles.Select(profile => profile.Id)], "The deleted profile should leave the list");
         Assert.AreEqual(CompanionProfile.Live.Id, profiles.Active.Id, "The active profile should stay");
         Assert.IsNull(profiles.NameOf(new Guid(SecondId)), "The deleted profile's name should be unknown");
         Assert.IsNull(notice, "The figure linked to the deleted profile should count as not linked, so its first session on Live gives no notice");
@@ -1374,7 +1374,7 @@ public sealed class CompanionProfilesTests
         var notice = ObserveOnLive(reloaded, FigureA);
 
         Assert.IsFalse(reloaded.IsFileInvalid, "The written file should be valid");
-        Assert.AreSequenceEqual(["Live", "Third"], reloaded.Profiles.Select(profile => profile.Name).ToArray(), "The file should no longer hold the deleted profile");
+        Assert.AreSequenceEqual(["Live", "Third"], [.. reloaded.Profiles.Select(profile => profile.Name)], "The file should no longer hold the deleted profile");
         Assert.AreEqual(third!.Id, active, "The file should keep the active profile");
         Assert.IsNull(notice, "The file should no longer link the figure to the deleted profile");
     }
@@ -1403,7 +1403,7 @@ public sealed class CompanionProfilesTests
 
         // Assert
         Assert.IsNotNull(exception, "The refusal should be an argument exception");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], profiles.Profiles.Select(profile => profile.Id).ToArray(), "The list should stay");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], [.. profiles.Profiles.Select(profile => profile.Id)], "The list should stay");
         Assert.AreEqual(new Guid(SecondId), profiles.Active.Id, "The active profile should stay");
         Assert.IsEmpty(profiles.WaitingDeletions, "No deletion should wait");
         Assert.IsFalse(profiles.IsDeleted(identity), "The identity should not be deleted");
@@ -1442,8 +1442,8 @@ public sealed class CompanionProfilesTests
         var notice = ObserveOnLive(profiles, FigureA);
 
         Assert.IsTrue(isRenamed, "The rename to another name should return true");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], profiles.Profiles.Select(profile => profile.Id).ToArray(), "Identity and place in the list should stay");
-        Assert.AreSequenceEqual(["Live", RenamedName], profiles.Profiles.Select(profile => profile.Name).ToArray(), "Only the name of the profile should change");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], [.. profiles.Profiles.Select(profile => profile.Id)], "Identity and place in the list should stay");
+        Assert.AreSequenceEqual(["Live", RenamedName], [.. profiles.Profiles.Select(profile => profile.Name)], "Only the name of the profile should change");
         Assert.AreEqual(RenamedName, profiles.NameOf(new Guid(SecondId)), "The new name should be found by the identity");
         Assert.AreEqual(active, activeAfter, "The active profile should stay");
         Assert.AreEqual(0, changesAfterRename, "The rename should not raise ActiveChanged");
@@ -1473,8 +1473,8 @@ public sealed class CompanionProfilesTests
         var notice = ObserveOnLive(reloaded, FigureA);
 
         Assert.IsFalse(reloaded.IsFileInvalid, "The written file should be valid");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], reloaded.Profiles.Select(profile => profile.Id).ToArray(), "The file should keep the profiles in order");
-        Assert.AreSequenceEqual(["Live", RenamedName], reloaded.Profiles.Select(profile => profile.Name).ToArray(), "The file should hold the new name");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], [.. reloaded.Profiles.Select(profile => profile.Id)], "The file should keep the profiles in order");
+        Assert.AreSequenceEqual(["Live", RenamedName], [.. reloaded.Profiles.Select(profile => profile.Name)], "The file should hold the new name");
         Assert.AreEqual(new Guid(SecondId), active, "The file should keep the active profile");
         Assert.AreSequenceEqual([(ProfileNoticeKind.LastUsedWithOther, RenamedName)], Describe([notice]), "The file should keep the figure link");
     }
@@ -1557,8 +1557,8 @@ public sealed class CompanionProfilesTests
         Assert.IsNotNull(exception, "The refusal should be an argument exception");
         Assert.DoesNotContain(RenamedName, exception.Message, $"The message should not quote the name: {kind}");
         Assert.IsFalse(exception.Message.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase), $"The message should not quote the identity: {kind}");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], profiles.Profiles.Select(profile => profile.Id).ToArray(), $"The list should stay: {kind}");
-        Assert.AreSequenceEqual(["Live", SecondName], profiles.Profiles.Select(profile => profile.Name).ToArray(), $"The names should stay: {kind}");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], [.. profiles.Profiles.Select(profile => profile.Id)], $"The list should stay: {kind}");
+        Assert.AreSequenceEqual(["Live", SecondName], [.. profiles.Profiles.Select(profile => profile.Name)], $"The names should stay: {kind}");
         Assert.AreEqual(0, events, $"The refusal should raise no event: {kind}");
         Assert.IsFalse(File.Exists(ProfilesPath), $"The refusal should write no file: {kind}");
         Assert.IsEmpty(_logger.Entries, $"The refusal should log nothing: {kind}");
@@ -1633,7 +1633,7 @@ public sealed class CompanionProfilesTests
         Assert.IsNotNull(before, "A notice should be pending before the rename");
         Assert.IsTrue(isRenamed, "The rename should return true");
         Assert.IsNull(profiles.PendingNotice, "The rename should clear the pending notice");
-        Assert.AreSequenceEqual(["notice", "renamed"], raised.ToArray(), "The change of the notice should be raised once, then the rename once");
+        Assert.AreSequenceEqual(["notice", "renamed"], [.. raised], "The change of the notice should be raised once, then the rename once");
         Assert.HasCount(1, read, "The notice should be raised once");
         Assert.IsNull(read[0], "The handler of the notice should read it cleared");
         Assert.HasCount(1, lines, "The rename should be logged once");
@@ -1662,7 +1662,7 @@ public sealed class CompanionProfilesTests
         // Assert
         Assert.IsTrue(isRenamed, "The rename should return true");
         Assert.IsNull(profiles.PendingNotice, "No notice should be pending");
-        Assert.AreSequenceEqual(["renamed"], raised.ToArray(), "Only the rename should be raised, once");
+        Assert.AreSequenceEqual(["renamed"], [.. raised], "Only the rename should be raised, once");
     }
 
     /// <summary>
@@ -1712,9 +1712,9 @@ public sealed class CompanionProfilesTests
 
         Assert.AreEqual(Expand(WaitingFile), text, "The file should be version 2 with the deleted identity waiting");
         Assert.IsFalse(reloaded.IsFileInvalid, "The written file should be valid");
-        Assert.AreSequenceEqual([new Guid(SecondId)], reloaded.WaitingDeletions.ToArray(), "The deletion should wait after the load");
+        Assert.AreSequenceEqual([new Guid(SecondId)], [.. reloaded.WaitingDeletions], "The deletion should wait after the load");
         Assert.IsTrue(reloaded.IsDeleted(new Guid(SecondId)), "The identity should be deleted after the load");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], reloaded.Profiles.Select(profile => profile.Id).ToArray(), "The deleted profile should not be listed");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. reloaded.Profiles.Select(profile => profile.Id)], "The deleted profile should not be listed");
     }
 
     /// <summary>
@@ -1744,7 +1744,7 @@ public sealed class CompanionProfilesTests
 
         Assert.IsNotEmpty(warnings, "The failed write should be logged");
         Assert.IsEmpty(warnings.Where(warning => warning.StartsWith(NotSavedLinePrefix, StringComparison.Ordinal) == false).ToList(), "Every warning should be the failed write");
-        Assert.AreSequenceEqual([doomed.Id], profiles.WaitingDeletions.ToArray(), "The deletion should wait in memory");
+        Assert.AreSequenceEqual([doomed.Id], [.. profiles.WaitingDeletions], "The deletion should wait in memory");
         Assert.IsTrue(profiles.IsDeleted(doomed.Id), "The identity should be deleted in memory");
     }
 
@@ -1776,7 +1776,7 @@ public sealed class CompanionProfilesTests
         Assert.IsTrue(profiles.IsDeleted(confirmed[1]), "The next confirmed identity should be kept");
         Assert.IsTrue(profiles.IsDeleted(confirmed[^1]), "The newest confirmed identity should be kept");
         Assert.IsTrue(profiles.IsDeleted(last.Id), "The new identity should be deleted");
-        Assert.AreSequenceEqual([waiting[0], last.Id], profiles.WaitingDeletions.ToArray(), "The waiting deletions should be the older one and the new one, oldest first");
+        Assert.AreSequenceEqual([waiting[0], last.Id], [.. profiles.WaitingDeletions], "The waiting deletions should be the older one and the new one, oldest first");
     }
 
     /// <summary>
@@ -1849,9 +1849,9 @@ public sealed class CompanionProfilesTests
 
         // Assert
         Assert.IsFalse(profiles.IsFileInvalid, "The version-2 file should be valid");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], profiles.Profiles.Select(profile => profile.Id).ToArray(), "The profiles should be read");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id, new Guid(SecondId)], [.. profiles.Profiles.Select(profile => profile.Id)], "The profiles should be read");
         Assert.AreEqual(new Guid(SecondId), profiles.Active.Id, "The active profile should be read");
-        Assert.AreSequenceEqual([new Guid(OtherId)], profiles.WaitingDeletions.ToArray(), "The waiting identity should be read, the confirmed one not");
+        Assert.AreSequenceEqual([new Guid(OtherId)], [.. profiles.WaitingDeletions], "The waiting identity should be read, the confirmed one not");
         Assert.IsTrue(profiles.IsDeleted(new Guid(OtherId)), "The waiting identity should be deleted");
         Assert.IsTrue(profiles.IsDeleted(new Guid(ThirdId)), "The confirmed identity written in upper case should be deleted");
         Assert.IsFalse(profiles.IsDeleted(new Guid(SecondId)), "A listed profile should not be deleted");
@@ -1973,7 +1973,7 @@ public sealed class CompanionProfilesTests
         Assert.IsLessThan((long)CompanionProfiles.MaxFileLength, new FileInfo(ProfilesPath).Length, "The largest file should stay under the reader's bound");
         Assert.IsFalse(reloaded.IsFileInvalid, "The largest file should read back valid");
         Assert.HasCount(CompanionProfiles.MaxProfiles, reloaded.Profiles, "Every profile should read back");
-        Assert.AreSequenceEqual(deleted, reloaded.WaitingDeletions.ToArray(), "Every waiting deletion should read back in order");
+        Assert.AreSequenceEqual(deleted, [.. reloaded.WaitingDeletions], "Every waiting deletion should read back in order");
     }
 
     /// <summary>
@@ -2021,7 +2021,7 @@ public sealed class CompanionProfilesTests
         profiles.Delete(new Guid(SecondId), isHistoryDeleted);
 
         // Assert
-        Assert.AreSequenceEqual(Enumerable.Repeat(1, expectedRaised).ToArray(), read.ToArray(), $"The deletion should raise the event once per change of the deleted identities, its handler reading the new state: {isHistoryDeleted}");
+        Assert.AreSequenceEqual([.. Enumerable.Repeat(1, expectedRaised)], [.. read], $"The deletion should raise the event once per change of the deleted identities, its handler reading the new state: {isHistoryDeleted}");
     }
 
     /// <summary>
@@ -2042,7 +2042,7 @@ public sealed class CompanionProfilesTests
         profiles.ConfirmDeletion(new Guid(OtherId));
 
         // Assert
-        Assert.AreSequenceEqual([0], read.ToArray(), "The confirmation should raise the event once, its handler reading no deletion waiting");
+        Assert.AreSequenceEqual([0], [.. read], "The confirmation should raise the event once, its handler reading no deletion waiting");
         Assert.IsTrue(profiles.IsDeleted(new Guid(OtherId)), "The confirmed identity should stay deleted");
     }
 
@@ -2072,7 +2072,7 @@ public sealed class CompanionProfilesTests
 
         // Assert
         Assert.AreEqual(0, raised, $"The confirmation should raise no event: {id}");
-        Assert.AreSequenceEqual([new Guid(OtherId)], profiles.WaitingDeletions.ToArray(), $"The waiting deletion should stay waiting: {id}");
+        Assert.AreSequenceEqual([new Guid(OtherId)], [.. profiles.WaitingDeletions], $"The waiting deletion should stay waiting: {id}");
         Assert.IsTrue(profiles.IsDeleted(new Guid(ThirdId)), $"The confirmed identity should stay deleted: {id}");
         Assert.AreEqual(Expand(VersionTwoFile), await File.ReadAllTextAsync(path, TestContext.CancellationToken), $"The file should not be written again: {id}");
     }
@@ -2542,9 +2542,9 @@ public sealed class CompanionProfilesTests
         string[] values = [SecondName, LiveId, SecondId, FigureKey(FigureA), "MARKER"];
 
         Assert.IsTrue(profiles.IsFileInvalid, "The file should be invalid");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], profiles.Profiles.Select(profile => profile.Id).ToArray(), "Live should be the one profile");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. profiles.Profiles.Select(profile => profile.Id)], "Live should be the one profile");
         Assert.AreEqual(CompanionProfile.Live.Id, profiles.Active.Id, "Live should be active");
-        Assert.AreSequenceEqual(new ProfileNotice?[] { null, null }, notices, "No figure should be linked, so no session gives a notice");
+        Assert.AreSequenceEqual([null, null], notices, "No figure should be linked, so no session gives a notice");
         Assert.HasCount(1, lines, "One line should be logged");
         Assert.AreEqual(LogLevel.Warning, lines[0].Level, "The line should be a warning");
         Assert.StartsWith(InvalidLinePrefix, lines[0].Message, "The line should name the invalid profiles file");

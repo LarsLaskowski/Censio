@@ -848,7 +848,7 @@ public sealed partial class App : Application, IDisposable
         {
             try
             {
-                _ = Task.WaitAll(tasks.ToArray(), TimeSpan.FromSeconds(1));
+                _ = Task.WaitAll([.. tasks], TimeSpan.FromSeconds(1));
             }
             catch (AggregateException)
             {
@@ -857,6 +857,32 @@ public sealed partial class App : Application, IDisposable
         }
 
         return _profilesTask?.IsCompleted ?? true;
+    }
+
+    /// <summary>
+    /// Creates the game installation search and the catalog loader, wires the catalog's events and starts the search and
+    /// the loading in the background
+    /// </summary>
+    /// <param name="localAppData">The local application data folder</param>
+    /// <param name="settingsFile">The settings file</param>
+    private void StartCatalog(string localAppData, string settingsFile)
+    {
+        var gameSearch = new GameInstallationSearch(new RegistryUbisoftInstallRecords(), new WindowsFileVersionReader(), GameInstallation.DefaultUbisoftGamesFolder(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)), _logger);
+        var catalogLoader = new GameCatalogLoader(folder => GameCatalogReader.Load(folder, RdaLimits.Default), GameIconReader.Load, status => GameCatalogKeyReader.Read(status, CompanionIdentity.Current), new GameCatalogCacheStore(CompanionFolders.Cache(localAppData), TimeProvider.System), TimeProvider.System, _logger);
+
+        _gameSearch = gameSearch;
+        _catalogLoader = catalogLoader;
+        _catalogReporter = new GameCatalogReporter(() => catalogLoader.Catalog, _logger);
+        catalogLoader.StatusChanged += OnCatalogStatusChanged;
+        catalogLoader.CatalogChanged += OnCatalogChanged;
+        catalogLoader.IconsChanged += OnCatalogIconsChanged;
+
+        Run(_ =>
+            {
+                catalogLoader.Run(gameSearch.Run(settingsFile));
+
+                return Task.CompletedTask;
+            });
     }
 
     #endregion // Methods
@@ -900,22 +926,7 @@ public sealed partial class App : Application, IDisposable
             CreateSettings(settingsFile, startupValues);
             StartLocalServer(commandLine, serverSetting, localAppData);
 
-            var gameSearch = new GameInstallationSearch(new RegistryUbisoftInstallRecords(), new WindowsFileVersionReader(), GameInstallation.DefaultUbisoftGamesFolder(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)), _logger);
-            var catalogLoader = new GameCatalogLoader(folder => GameCatalogReader.Load(folder, RdaLimits.Default), GameIconReader.Load, status => GameCatalogKeyReader.Read(status, CompanionIdentity.Current), new GameCatalogCacheStore(CompanionFolders.Cache(localAppData), TimeProvider.System), TimeProvider.System, _logger);
-
-            _gameSearch = gameSearch;
-            _catalogLoader = catalogLoader;
-            _catalogReporter = new GameCatalogReporter(() => catalogLoader.Catalog, _logger);
-            catalogLoader.StatusChanged += OnCatalogStatusChanged;
-            catalogLoader.CatalogChanged += OnCatalogChanged;
-            catalogLoader.IconsChanged += OnCatalogIconsChanged;
-
-            Run(_ =>
-                {
-                    catalogLoader.Run(gameSearch.Run(settingsFile));
-
-                    return Task.CompletedTask;
-                });
+            StartCatalog(localAppData, settingsFile);
 
             switch (commandLine.Mode)
             {

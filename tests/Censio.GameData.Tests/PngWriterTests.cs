@@ -98,7 +98,7 @@ public sealed class PngWriterTests
         // Assert
         var chunks = ReadChunks(png);
 
-        var invalid = chunks.Where(chunk => Crc32(Encoding.ASCII.GetBytes(chunk.Type).Concat(chunk.Data).ToArray()) != chunk.Crc).Select(chunk => chunk.Type);
+        var invalid = chunks.Where(chunk => Crc32([.. Encoding.ASCII.GetBytes(chunk.Type), .. chunk.Data]) != chunk.Crc).Select(chunk => chunk.Type);
 
         Assert.AreEqual(string.Empty, string.Join(',', invalid), "No chunk should carry a CRC that differs from its type and data");
         Assert.AreEqual(0xAE426082u, chunks[2].Crc, "The CRC of the end chunk should be AE426082");

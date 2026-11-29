@@ -22,8 +22,7 @@ public sealed class RegExportUbisoftInstallRecordsTests
         var result = records.Read();
 
         // Assert
-        Assert.AreSequenceEqual(new[]
-                                {
+        Assert.AreSequenceEqual([
                                     new UbisoftInstallRecord
                                     {
                                         Name = "4553",
@@ -34,8 +33,8 @@ public sealed class RegExportUbisoftInstallRecordsTests
                                         Name = "921",
                                         InstallDir = "E:/Anno 117 - Pax Romana/"
                                     }
-                                },
-                                result.ToArray(),
+                                ],
+                                [.. result],
                                 "The sample should give its two records in file order with the install folders as written");
     }
 

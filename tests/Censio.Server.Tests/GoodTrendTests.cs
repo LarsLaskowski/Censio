@@ -163,7 +163,7 @@ public sealed partial class GoodTrendTests
         Assert.AreEqual(goodName, page.Find("h1").TextContent.Trim(), "The heading should be the good's shown name");
         Assert.AreEqual($"Censio – {goodName}", head.Find("title").TextContent, "The page title should name the good");
         Assert.AreEqual($"Isle A · {regionName} · Test profile", WhitespaceRun().Replace(line.TextContent, " ").Trim(), "The line should name the island, the region and the profile");
-        Assert.AreSequenceEqual(new[] { PageAddress.IslandLink(_profile, new IslandKey(Session, 1, 0)), PageAddress.RegionLink(_profile, Session) }, line.QuerySelectorAll("a").Select(link => link.GetAttribute("href")).ToList(), "The island should link to its detail and the region to its islands");
+        Assert.AreSequenceEqual([PageAddress.IslandLink(_profile, new IslandKey(Session, 1, 0)), PageAddress.RegionLink(_profile, Session)], line.QuerySelectorAll("a").Select(link => link.GetAttribute("href")).ToList(), "The island should link to its detail and the region to its islands");
         Assert.Contains(range, page.FindAll("p").Select(paragraph => paragraph.TextContent.Trim()).ToList(), $"The page should show the range line '{range}'");
         Assert.AreSequenceEqual(headings.Split('|'), page.FindAll("h2").Select(heading => heading.TextContent.Trim()).ToList(), "The page should show the heading of each chart");
         Assert.AreSequenceEqual(legend.Split('|'), page.FindAll(ChartSelector)[0].ParentElement!.QuerySelectorAll(".mud-chart-legend-item").Select(item => item.TextContent.Trim()).ToList(), "The chart should name its three lines in the language shown");
@@ -206,7 +206,7 @@ public sealed partial class GoodTrendTests
         var after = ChartsOf(page);
 
         Assert.HasCount(queriesBefore, fake.GoodQueries, "A stored icon should read neither chart");
-        Assert.AreSequenceEqual(before.Select(chart => chart.ReadNumber).ToList(), after.Select(chart => chart.ReadNumber).ToList(), "Both charts should keep their read numbers");
+        Assert.AreSequenceEqual(before.Select(chart => chart.ReadNumber).ToList(), [.. after.Select(chart => chart.ReadNumber)], "Both charts should keep their read numbers");
         Assert.AreSame(before[0].Chart, after[0].Chart, "The chart of the island should not be created again");
         Assert.AreSame(before[1].Chart, after[1].Chart, "The chart of the region should not be created again");
     }
@@ -361,7 +361,7 @@ public sealed partial class GoodTrendTests
         var lastTwo = fake.GoodQueries.Skip(fake.GoodQueries.Count - 2).Select(query => query.Resolution).ToList();
 
         Assert.AreEqual("Last 7 days", string.Join('|', PageTestHost.Selected(layout, "Period")), "The last choice should be selected");
-        Assert.AreSequenceEqual(new[] { HistoryTrendResolution.Hours, HistoryTrendResolution.Hours }, lastTwo, "The charts should be read last for the last choice");
+        Assert.AreSequenceEqual([HistoryTrendResolution.Hours, HistoryTrendResolution.Hours], lastTwo, "The charts should be read last for the last choice");
         Assert.Contains("Last 7 days up to the latest tick", layout.FindAll("p").Select(paragraph => paragraph.TextContent.Trim()).ToList(), "The range line should name the last choice");
     }
 

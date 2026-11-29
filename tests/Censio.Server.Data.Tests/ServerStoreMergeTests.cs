@@ -203,7 +203,7 @@ public sealed class ServerStoreMergeTests
         // Assert
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The merge of a stored profile should be done");
         Assert.IsNull(result.Failure, "A merge that is done should report no failure");
-        Assert.AreSequenceEqual(new[] { $"{target} {TargetName}" }, (await store.ListProfilesAsync(cancellationToken)).Select(profile => $"{profile.Id} {profile.Name}").ToList(), "Only the target should be listed, with its own name");
+        Assert.AreSequenceEqual([$"{target} {TargetName}"], (await store.ListProfilesAsync(cancellationToken)).Select(profile => $"{profile.Id} {profile.Name}").ToList(), "Only the target should be listed, with its own name");
         Assert.AreSequenceEqual(_expectedMergedIslands, DescribeIslands(await store.ListIslandsAsync(target, cancellationToken)), "Each island should be named by the later stamp of its two profiles");
         Assert.IsEmpty(await store.ListIslandsAsync(source, cancellationToken), "The source should hold no island any more");
         Assert.AreEqual("0", ReadScalar(databaseFile, command => SetTickCount(command, source)), "No tick should be left under the source");
@@ -330,7 +330,7 @@ public sealed class ServerStoreMergeTests
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The merge should be done");
         Assert.IsNotNull(kept, "The target should hold a set of trade routes");
         Assert.AreEqual(target, kept.ProfileId, "The set should belong to the target");
-        Assert.AreSequenceEqual(new[] { expectedRoute }, kept.Routes.Select(route => route.Name).ToList(), "The set with the later receive time should stay");
+        Assert.AreSequenceEqual([expectedRoute], kept.Routes.Select(route => route.Name).ToList(), "The set with the later receive time should stay");
         Assert.AreEqual(ReceiveTime(Math.Max(sourceSeconds, targetSeconds)), kept.ReceiveTime, "The set should keep its receive time");
         Assert.IsNull(await store.ReadTradeRoutesAsync(source, cancellationToken), "The source should hold no set of trade routes");
         Assert.AreEqual("1 1 1", CountTradeRouteRows(databaseFile), "Exactly one set with its route and station should be stored");
@@ -362,7 +362,7 @@ public sealed class ServerStoreMergeTests
 
         // Assert
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The merge should be done");
-        Assert.AreSequenceEqual(new[] { $"{target} <no name>" }, (await store.ListProfilesAsync(cancellationToken)).Select(profile => $"{profile.Id} {profile.Name ?? "<no name>"}").ToList(), "Only the target should be listed, without a name");
+        Assert.AreSequenceEqual([$"{target} <no name>"], (await store.ListProfilesAsync(cancellationToken)).Select(profile => $"{profile.Id} {profile.Name ?? "<no name>"}").ToList(), "Only the target should be listed, without a name");
         Assert.AreEqual(target, (await store.ReadTickAsync(tick.Id, cancellationToken))?.ProfileId, "The tick should be read under the target");
         Assert.AreSequenceEqual(_expectedMovedIslands, DescribeIslands(await store.ListIslandsAsync(target, cancellationToken)), "The island should be listed under the target");
         Assert.AreEqual(target, (await store.ReadTradeRoutesAsync(target, cancellationToken))?.ProfileId, "The set of trade routes should belong to the target");
@@ -538,26 +538,28 @@ public sealed class ServerStoreMergeTests
     /// <returns>The lines</returns>
     private static List<string> DescribeSeries(IReadOnlyList<HistoryPoint> points)
     {
-        return points.Select(point => string.Join(" ",
-                                                  point.Time.UtcTicks,
-                                                  point.IsHourly,
-                                                  point.TickCount,
-                                                  point.FirstGameTime,
-                                                  point.LastGameTime,
-                                                  point.IslandName,
-                                                  Format(point.Generation),
-                                                  Format(point.Consumption),
-                                                  Format(point.Delta),
-                                                  Format(point.PerfectGeneration),
-                                                  Format(point.PerfectConsumption),
-                                                  Format(point.Income),
-                                                  Format(point.SummedProductivity),
-                                                  Format(point.AverageProductivity),
-                                                  Format(point.BuildingCount),
-                                                  Format(point.Maintenance),
-                                                  Format(point.Profit),
-                                                  string.Join(",", point.WorkforceAmounts.Select(amount => $"{amount.ItemGuid}={Format(amount.Amount)}")),
-                                                  string.Join(",", point.BuildingAmounts.Select(amount => $"{amount.ItemGuid}={Format(amount.Amount)}")))).ToList();
+        return [
+                   .. points.Select(point => string.Join(" ",
+                                                         point.Time.UtcTicks,
+                                                         point.IsHourly,
+                                                         point.TickCount,
+                                                         point.FirstGameTime,
+                                                         point.LastGameTime,
+                                                         point.IslandName,
+                                                         Format(point.Generation),
+                                                         Format(point.Consumption),
+                                                         Format(point.Delta),
+                                                         Format(point.PerfectGeneration),
+                                                         Format(point.PerfectConsumption),
+                                                         Format(point.Income),
+                                                         Format(point.SummedProductivity),
+                                                         Format(point.AverageProductivity),
+                                                         Format(point.BuildingCount),
+                                                         Format(point.Maintenance),
+                                                         Format(point.Profit),
+                                                         string.Join(",", point.WorkforceAmounts.Select(amount => $"{amount.ItemGuid}={Format(amount.Amount)}")),
+                                                         string.Join(",", point.BuildingAmounts.Select(amount => $"{amount.ItemGuid}={Format(amount.Amount)}"))))
+               ];
     }
 
     /// <summary>
@@ -741,7 +743,7 @@ public sealed class ServerStoreMergeTests
     /// <returns>The lines, ordered by their key</returns>
     private static List<string> DescribeIslands(IReadOnlyList<StoredIsland> islands)
     {
-        return islands.OrderBy(island => island.SessionGuid).ThenBy(island => island.IslandId).Select(island => $"{island.SessionGuid}/{island.IslandId}/{island.AreaIndex} {island.Name}").ToList();
+        return [.. islands.OrderBy(island => island.SessionGuid).ThenBy(island => island.IslandId).Select(island => $"{island.SessionGuid}/{island.IslandId}/{island.AreaIndex} {island.Name}")];
     }
 
     /// <summary>

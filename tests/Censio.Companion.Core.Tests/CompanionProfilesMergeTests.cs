@@ -225,7 +225,7 @@ public sealed class CompanionProfilesMergeTests
         Assert.AreSequenceEqual([(ProfileNoticeKind.LastUsedWithOther, profiles.NameOf(targetId) ?? string.Empty)], Describe([movedNotice]), "The figure linked to the merged profile should be linked to the target");
         Assert.AreSequenceEqual([(LogLevel.Information, MergedLine)], lines.Select(line => (line.Level, line.Message)).ToList(), "The merge should log one line without a name or identity");
         Assert.AreEqual(1, raised, "The change of the removals should be raised once");
-        Assert.AreSequenceEqual([source], profiles.WaitingMerges.ToArray(), "One merge should wait");
+        Assert.AreSequenceEqual([source], [.. profiles.WaitingMerges], "One merge should wait");
         Assert.AreSequenceEqual([(source, (Guid?)targetId, false)], profiles.WaitingRemovals.Select(removal => (removal.Id, removal.Target, removal.IsConfirmed)).ToArray(), "The merge should wait as the only removal, with its target");
     }
 
@@ -275,7 +275,7 @@ public sealed class CompanionProfilesMergeTests
 
         // Assert
         Assert.IsNotNull(exception, "The refusal should carry an exception");
-        Assert.AreSequenceEqual(before, profiles.Profiles.Select(profile => profile.Id).ToArray(), "The profiles should stay as they were");
+        Assert.AreSequenceEqual(before, [.. profiles.Profiles.Select(profile => profile.Id)], "The profiles should stay as they were");
         Assert.IsEmpty(profiles.WaitingMerges, "No merge should wait");
         Assert.IsEmpty(profiles.WaitingRemovals, "No removal should wait");
         Assert.HasCount(logged, _logger.Entries, "A refused merge should log nothing");
@@ -356,7 +356,7 @@ public sealed class CompanionProfilesMergeTests
         Assert.AreEqual(confirmed[0], profiles.ResolveProfile(confirmed[0]), "The oldest confirmed merge should be forgotten to make room");
         Assert.AreEqual(CompanionProfile.Live.Id, profiles.ResolveProfile(confirmed[1]), "The next confirmed merge should be kept");
         Assert.AreEqual(CompanionProfile.Live.Id, profiles.ResolveProfile(confirmed[^1]), "The newest confirmed merge should be kept");
-        Assert.AreSequenceEqual([waiting[0], next.Id], profiles.WaitingMerges.ToArray(), "The older waiting merge should never be forgotten, and the new merge should wait last");
+        Assert.AreSequenceEqual([waiting[0], next.Id], [.. profiles.WaitingMerges], "The older waiting merge should never be forgotten, and the new merge should wait last");
         Assert.AreEqual(CompanionProfiles.MaxDeletions, text.Split("\"confirmed\":").Length - 1, "The kept removals should stay at the bound");
     }
 
@@ -417,7 +417,7 @@ public sealed class CompanionProfilesMergeTests
         var reloaded = CompanionProfiles.Load(ProfilesPath, new RecordingLogger());
 
         Assert.IsFalse(reloaded.IsFileInvalid, "The written file should be valid");
-        Assert.AreSequenceEqual([source], reloaded.WaitingMerges.ToArray(), "The merge should wait after the load");
+        Assert.AreSequenceEqual([source], [.. reloaded.WaitingMerges], "The merge should wait after the load");
         Assert.AreSequenceEqual([(source, (Guid?)target, false)], reloaded.WaitingRemovals.Select(removal => (removal.Id, removal.Target, removal.IsConfirmed)).ToArray(), "The merge should wait with its target after the load");
         Assert.DoesNotContain(source, reloaded.Profiles.Select(profile => profile.Id).ToList(), "The merged profile should not be listed");
 
@@ -527,9 +527,9 @@ public sealed class CompanionProfilesMergeTests
 
         Assert.AreEqual(expected, text, "The file should hold the removals in the order they were made");
         Assert.IsFalse(reloaded.IsFileInvalid, "The written file should be valid");
-        Assert.AreSequenceEqual([(removed[1], (Guid?)target, false), (removed[2], null, false)], reloaded.WaitingRemovals.Select(removal => (removal.Id, removal.Target, removal.IsConfirmed)).ToArray(), "The waiting removals should be read in order");
-        Assert.AreSequenceEqual([removed[1]], reloaded.WaitingMerges.ToArray(), "The waiting merge should be read");
-        Assert.AreSequenceEqual([removed[2]], reloaded.WaitingDeletions.ToArray(), "The waiting deletion should be read");
+        Assert.AreSequenceEqual([(removed[1], (Guid?)target, false), (removed[2], null, false)], [.. reloaded.WaitingRemovals.Select(removal => (removal.Id, removal.Target, removal.IsConfirmed))], "The waiting removals should be read in order");
+        Assert.AreSequenceEqual([removed[1]], [.. reloaded.WaitingMerges], "The waiting merge should be read");
+        Assert.AreSequenceEqual([removed[2]], [.. reloaded.WaitingDeletions], "The waiting deletion should be read");
         Assert.AreEqual(target, reloaded.ResolveProfile(removed[1]), "The waiting merge should resolve to its target");
         Assert.AreEqual(CompanionProfile.Live.Id, reloaded.ResolveProfile(removed[3]), "The confirmed merge should resolve to its target");
     }
@@ -563,7 +563,7 @@ public sealed class CompanionProfilesMergeTests
         var valid = CompanionProfiles.Load(WriteFile(Expand(BaseFile)), new RecordingLogger());
 
         Assert.IsFalse(valid.IsFileInvalid, "The valid file should be read, or no rejection below proves anything");
-        Assert.AreSequenceEqual([new Guid(OtherId)], valid.WaitingMerges.ToArray(), "The valid file should hold its waiting merge");
+        Assert.AreSequenceEqual([new Guid(OtherId)], [.. valid.WaitingMerges], "The valid file should hold its waiting merge");
 
         var path = WriteFile(Expand(BaseFile.Replace(BaseDeleted, replacement, StringComparison.Ordinal)));
 
@@ -575,7 +575,7 @@ public sealed class CompanionProfilesMergeTests
         string[] values = [SecondId, OtherId, ThirdId, FourthId, LiveId, "MARKER"];
 
         Assert.IsTrue(profiles.IsFileInvalid, "The file should be invalid");
-        Assert.AreSequenceEqual([CompanionProfile.Live.Id], profiles.Profiles.Select(profile => profile.Id).ToArray(), "Live should be the one profile");
+        Assert.AreSequenceEqual([CompanionProfile.Live.Id], [.. profiles.Profiles.Select(profile => profile.Id)], "Live should be the one profile");
         Assert.IsEmpty(profiles.WaitingRemovals, "A rejected file should leave nothing waiting");
         Assert.IsEmpty(profiles.WaitingMerges, "A rejected file should leave no merge waiting");
         Assert.HasCount(1, lines, "One line should be logged");
@@ -626,7 +626,7 @@ public sealed class CompanionProfilesMergeTests
         Assert.IsLessThan((long)CompanionProfiles.MaxFileLength, length, "The largest file should stay under the reader's bound");
         Assert.IsFalse(reloaded.IsFileInvalid, "The largest file should read back valid");
         Assert.HasCount(CompanionProfiles.MaxProfiles, reloaded.Profiles, "Every profile should read back");
-        Assert.AreSequenceEqual(merged, reloaded.WaitingMerges.ToArray(), "Every waiting merge should read back in order");
+        Assert.AreSequenceEqual(merged, [.. reloaded.WaitingMerges], "Every waiting merge should read back in order");
     }
 
     /// <summary>

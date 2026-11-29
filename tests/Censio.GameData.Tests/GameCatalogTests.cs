@@ -98,7 +98,7 @@ public sealed class GameCatalogTests
         Assert.IsNull(result.Error, $"The files should give a catalog, but failed with {result.Error?.Kind}");
         Assert.IsNotNull(result.Catalog, "The files should give a catalog");
         Assert.AreEqual(GameCatalogProblem.Ambiguous, result.Catalog.Check(10), "The GUID defined twice should be ambiguous");
-        Assert.AreSequenceEqual([11], result.Catalog.Entries.Select(entry => entry.AssetGuid).ToArray(), "The entries should hold only the GUID that is not ambiguous");
+        Assert.AreSequenceEqual([11], [.. result.Catalog.Entries.Select(entry => entry.AssetGuid)], "The entries should hold only the GUID that is not ambiguous");
     }
 
     #endregion // Methods

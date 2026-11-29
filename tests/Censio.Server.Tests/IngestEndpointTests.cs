@@ -372,7 +372,7 @@ public sealed class IngestEndpointTests
                       };
 
         // Assert
-        Assert.AreSequenceEqual(new int?[] { 400, 403, 429, 429, 503 }, answers.Select(answer => answer.Status).ToList(), "The refusals should be plain 400, Origin 403, blocked host 429, full host 429 and 16 waiting 503");
+        Assert.AreSequenceEqual([400, 403, 429, 429, 503], answers.Select(answer => answer.Status).ToList(), "The refusals should be plain 400, Origin 403, blocked host 429, full host 429 and 16 waiting 503");
         Assert.IsEmpty(answers.Where(answer => answer.Body.Length > 0).ToList(), "Every refusal should have an empty body");
         Assert.HasCount(linesBefore, loggerProvider.Logger.Entries, "No refusal should write an ingest log line");
     }

@@ -455,7 +455,7 @@ public sealed class SettingsWindowSession
                    new SettingsSaveOutcome
                    {
                        Kind = SettingsSaveKind.Refused,
-                       Problems = problems.OrderBy(problem => problem.Field).ToList()
+                       Problems = [.. problems.OrderBy(problem => problem.Field)]
                    });
 
             return;

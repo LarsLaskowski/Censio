@@ -296,7 +296,7 @@ public sealed class RegionIslandsTests
 
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect($"Alpha|1|{Dash}|1|0"), PageTestHost.Describe(page), "The shown data should stay unchanged"), PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(new[] { _profile, _profile }, source.Reads.ToList(), "Only the first read and the catalog's should read, never the other profile's tick");
+        Assert.AreSequenceEqual([_profile, _profile], source.Reads.ToList(), "Only the first read and the catalog's should read, never the other profile's tick");
     }
 
     /// <summary>

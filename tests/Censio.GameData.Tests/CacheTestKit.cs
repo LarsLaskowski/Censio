@@ -290,7 +290,7 @@ internal static class CacheTestKit
         Assert.HasCount(expected.Count, actual.Entries, "The entry count should survive");
         Assert.AreEqual(expected.InheritedAssetCount, actual.InheritedAssetCount, "The inherited count should survive");
         Assert.AreEqual(expected.DroppedRegionTypeCount, actual.DroppedRegionTypeCount, "The dropped region type count should survive");
-        Assert.AreSequenceEqual(expected.AmbiguousGuids.Order().ToList(), actual.AmbiguousGuids.Order().ToList(), "The ambiguous GUIDs should survive");
+        Assert.AreSequenceEqual(expected.AmbiguousGuids.Order().ToList(), [.. actual.AmbiguousGuids.Order()], "The ambiguous GUIDs should survive");
 
         foreach (var wanted in expected.Entries)
         {
@@ -318,7 +318,7 @@ internal static class CacheTestKit
         Assert.HasCount(expected.Icons.Count, actual.Icons, "The icon count should survive");
         Assert.AreEqual(expected.GoodsWithIcon, actual.GoodsWithIcon, "The goods count should survive");
         Assert.AreEqual(expected.RegionsWithIcon, actual.RegionsWithIcon, "The regions count should survive");
-        Assert.AreSequenceEqual(expected.Problems.OrderBy(pair => pair.Key).ToList(), actual.Problems.OrderBy(pair => pair.Key).ToList(), "The problems should survive");
+        Assert.AreSequenceEqual(expected.Problems.OrderBy(pair => pair.Key).ToList(), [.. actual.Problems.OrderBy(pair => pair.Key)], "The problems should survive");
 
         foreach (var pair in expected.Icons)
         {

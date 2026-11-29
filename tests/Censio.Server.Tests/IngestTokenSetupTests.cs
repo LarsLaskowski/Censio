@@ -825,7 +825,7 @@ public sealed class IngestTokenSetupTests
         Assert.AreEqual(LogLevel.Critical, logger.Entries[0].Level, $"The entry should be critical: {label}");
         Assert.AreEqual(TokenFileNotReadableText, logger.Entries[0].Message, $"The entry should carry the exact E1 text: {label}");
         Assert.IsNull(logger.Entries[0].Exception, $"The entry should carry no exception: {label}");
-        Assert.AreSequenceEqual(before, Directory.GetFileSystemEntries(tokenDirectory).Order().ToList(), $"Nothing should be created at the configured path: {label}");
+        Assert.AreSequenceEqual(before, [.. Directory.GetFileSystemEntries(tokenDirectory).Order()], $"Nothing should be created at the configured path: {label}");
         Assert.IsEmpty(Directory.GetFileSystemEntries(dataDirectory), $"No token file should be created in the data directory: {label}");
         AssertNoMarker(logger, label);
     }
@@ -1165,10 +1165,11 @@ public sealed class IngestTokenSetupTests
     /// <returns>One text per file: its name and its content in Base64</returns>
     private static List<string> ReadDirectoryState(string directory)
     {
-        return Directory.GetFiles(directory)
-                        .Order()
-                        .Select(file => $"{Path.GetFileName(file)}={Convert.ToBase64String(File.ReadAllBytes(file))}")
-                        .ToList();
+        return [
+                   .. Directory.GetFiles(directory)
+                               .Order()
+                               .Select(file => $"{Path.GetFileName(file)}={Convert.ToBase64String(File.ReadAllBytes(file))}")
+               ];
     }
 
     /// <summary>

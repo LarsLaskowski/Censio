@@ -39,12 +39,13 @@ public static class GameArchiveStateReader
                           AttributesToSkip = FileAttributes.ReparsePoint
                       };
 
-        return Directory.EnumerateFiles(mainData, "*", options)
-                        .Where(file => file.EndsWith(".rda", StringComparison.OrdinalIgnoreCase))
-                        .Select(file => Describe(mainData, file))
-                        .OrderBy(state => state.Path, StringComparer.OrdinalIgnoreCase)
-                        .ThenBy(state => state.Path, StringComparer.Ordinal)
-                        .ToList();
+        return [
+                   .. Directory.EnumerateFiles(mainData, "*", options)
+                               .Where(file => file.EndsWith(".rda", StringComparison.OrdinalIgnoreCase))
+                               .Select(file => Describe(mainData, file))
+                               .OrderBy(state => state.Path, StringComparer.OrdinalIgnoreCase)
+                               .ThenBy(state => state.Path, StringComparer.Ordinal)
+               ];
     }
 
     /// <summary>

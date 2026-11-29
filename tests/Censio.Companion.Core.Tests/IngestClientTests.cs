@@ -115,7 +115,7 @@ public sealed class IngestClientTests
         Assert.IsNotNull(acknowledgement, "The acknowledgement should be handed to the caller");
         Assert.AreEqual(id, acknowledgement.Id, "The acknowledgement should be that of the upload");
         Assert.HasCount(ContractReader.MaxMissingIcons, acknowledgement.MissingIcons, "Every missing icon should be read");
-        Assert.AreSequenceEqual(references, acknowledgement.MissingIcons.ToArray(), "The missing icons should keep their order");
+        Assert.AreSequenceEqual(references, [.. acknowledgement.MissingIcons], "The missing icons should keep their order");
         Assert.IsNull(client.Failure, "The connection should not fail");
     }
 

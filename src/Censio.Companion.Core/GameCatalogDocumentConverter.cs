@@ -27,10 +27,11 @@ public static class GameCatalogDocumentConverter
                {
                    SchemaVersion = CatalogDocument.CurrentSchemaVersion,
                    GameVersion = build,
-                   Entries = catalog.Entries
-                                    .Where(entry => entry.AssetGuid != 0 && ReferenceEquals(catalog.Find(entry.AssetGuid), entry))
-                                    .Select(entry => ToEntry(entry, icons, references))
-                                    .ToList()
+                   Entries = [
+                                 .. catalog.Entries
+                                           .Where(entry => entry.AssetGuid != 0 && ReferenceEquals(catalog.Find(entry.AssetGuid), entry))
+                                           .Select(entry => ToEntry(entry, icons, references))
+                             ]
                };
     }
 

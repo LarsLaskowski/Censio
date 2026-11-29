@@ -196,7 +196,7 @@ public sealed class CensioServerTests
         // Assert
         List<string> expected = ["127.0.0.1:5117", "[::1]:5117"];
 
-        Assert.AreSequenceEqual(expected, endpoints.Select(endpoint => endpoint.ToString()).Order(StringComparer.Ordinal).ToList(), "The endpoints should be 127.0.0.1 and [::1] at the port");
+        Assert.AreSequenceEqual(expected, [.. endpoints.Select(endpoint => endpoint.ToString()).Order(StringComparer.Ordinal)], "The endpoints should be 127.0.0.1 and [::1] at the port");
     }
 
     /// <summary>
@@ -212,7 +212,7 @@ public sealed class CensioServerTests
         // Assert
         List<string> expected = ["127.0.0.1:5117"];
 
-        Assert.AreSequenceEqual(expected, endpoints.Select(endpoint => endpoint.ToString()).ToList(), "The endpoints should be 127.0.0.1 at the port alone");
+        Assert.AreSequenceEqual(expected, [.. endpoints.Select(endpoint => endpoint.ToString())], "The endpoints should be 127.0.0.1 at the port alone");
     }
 
     /// <summary>

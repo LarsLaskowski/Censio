@@ -897,7 +897,7 @@ public sealed class PipeTickBuilderTests
         Assert.AreEqual(PipeTickResultKind.TickLimit, results[0].Kind, "The item should be a tick limit");
         Assert.AreEqual(over, results[0].IslandKey, "The item should carry the key of the dropped island");
         Assert.IsNotNull(closed, "The tick should have stayed open");
-        Assert.AreSequenceEqual(new[] { _ostia }, AssertTick(closed, PipeTickCloseReason.QuietPeriod).Islands.Select(island => island.Key).ToList(), "The tick should keep its earlier island only");
+        Assert.AreSequenceEqual([_ostia], AssertTick(closed, PipeTickCloseReason.QuietPeriod).Islands.Select(island => island.Key).ToList(), "The tick should keep its earlier island only");
     }
 
     /// <summary>
