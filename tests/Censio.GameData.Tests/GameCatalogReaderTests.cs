@@ -2983,32 +2983,7 @@ public sealed class GameCatalogReaderTests
 
             foreach (var guid in set.Order())
             {
-                var entry = catalog.Find(guid);
-                string? problem = null;
-
-                if (entry is null)
-                {
-                    problem = $"{role} {guid}: unresolved ({catalog.Check(guid)})";
-                }
-                else if (entry.Kind != kind)
-                {
-                    problem = $"{role} {guid}: kind {entry.Kind}";
-                }
-                else if (string.IsNullOrEmpty(entry.EnglishName) || string.IsNullOrEmpty(entry.GermanName))
-                {
-                    problem = $"{role} {guid}: name missing ({catalog.Check(guid)})";
-                }
-                else if (kind == GameCatalogKind.Region)
-                {
-                    var count = entry.RegionTypes?.Count ?? 0;
-
-                    TestContext.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Region {guid}: region asset {entry.RegionGuid}, {count} region types"));
-
-                    if (count != 1)
-                    {
-                        problem = $"{role} {guid}: region asset {entry.RegionGuid} has {count} region types";
-                    }
-                }
+                var problem = PipeGuidProblem(catalog, role, kind, guid);
 
                 if (problem is not null)
                 {
@@ -3026,6 +3001,47 @@ public sealed class GameCatalogReaderTests
         }
 
         Assert.IsEmpty(problems, $"Every GUID should resolve to an entry of its kind with both names: {string.Join("; ", problems)}");
+    }
+
+    /// <summary>
+    /// Checks one GUID of the pipe fixture: it resolves to an entry of its kind with a non-empty English and German name,
+    /// and a region carries exactly one region type; writes per region its GUID, its region asset GUID and its number of
+    /// region types, never a name.
+    /// </summary>
+    /// <param name="catalog">The catalog</param>
+    /// <param name="role">The role of the GUID in the fixture</param>
+    /// <param name="kind">The kind the GUID's entry must have</param>
+    /// <param name="guid">The GUID</param>
+    /// <returns>The problem found, or <see langword="null"/></returns>
+    private string? PipeGuidProblem(GameCatalog catalog, string role, GameCatalogKind kind, int guid)
+    {
+        var entry = catalog.Find(guid);
+
+        if (entry is null)
+        {
+            return $"{role} {guid}: unresolved ({catalog.Check(guid)})";
+        }
+
+        if (entry.Kind != kind)
+        {
+            return $"{role} {guid}: kind {entry.Kind}";
+        }
+
+        if (string.IsNullOrEmpty(entry.EnglishName) || string.IsNullOrEmpty(entry.GermanName))
+        {
+            return $"{role} {guid}: name missing ({catalog.Check(guid)})";
+        }
+
+        if (kind != GameCatalogKind.Region)
+        {
+            return null;
+        }
+
+        var count = entry.RegionTypes?.Count ?? 0;
+
+        TestContext.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Region {guid}: region asset {entry.RegionGuid}, {count} region types"));
+
+        return count == 1 ? null : $"{role} {guid}: region asset {entry.RegionGuid} has {count} region types";
     }
 
     /// <summary>
