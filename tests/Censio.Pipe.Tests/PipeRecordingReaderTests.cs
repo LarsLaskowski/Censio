@@ -156,7 +156,7 @@ public sealed class PipeRecordingReaderTests
                                 "End no problem"
                             ];
 
-        Assert.AreSequenceEqual(expected, lines.Select(Describe).ToArray(), "The reader should give both frame lines with their numbers, times and frames, then the end");
+        Assert.AreSequenceEqual(expected, [.. lines.Select(Describe)], "The reader should give both frame lines with their numbers, times and frames, then the end");
         Assert.AreEqual(TimeSpan.Zero, lines[0].ReceiveTime.Offset, "The receive time should be in UTC");
     }
 
@@ -205,7 +205,7 @@ public sealed class PipeRecordingReaderTests
                                 "End no problem"
                             ];
 
-        Assert.AreSequenceEqual(expected, lines.Select(Describe).ToArray(), $"Both frames and then the end should be read ({description})");
+        Assert.AreSequenceEqual(expected, [.. lines.Select(Describe)], $"Both frames and then the end should be read ({description})");
     }
 
     /// <summary>
@@ -313,7 +313,7 @@ public sealed class PipeRecordingReaderTests
                                 string.Create(CultureInfo.InvariantCulture, $"Problem InvalidLine {expectedLine}")
                             ];
 
-        Assert.AreSequenceEqual(expected, lines.Select(Describe).ToArray(), $"The frames before the invalid line and then its problem should be read ({description})");
+        Assert.AreSequenceEqual(expected, [.. lines.Select(Describe)], $"The frames before the invalid line and then its problem should be read ({description})");
     }
 
     /// <summary>

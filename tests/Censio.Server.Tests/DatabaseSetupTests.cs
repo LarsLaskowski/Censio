@@ -204,7 +204,7 @@ public sealed class DatabaseSetupTests
         // Assert
         Assert.IsNotNull(database, "The start should go on with a database in memory");
         Assert.IsNull(database.DatabaseFile, "The database should have no file");
-        Assert.AreSequenceEqual(workingDirectoryBefore, Directory.GetFileSystemEntries(Environment.CurrentDirectory).Order(StringComparer.Ordinal).ToList(), "No file should be written to the working directory");
+        Assert.AreSequenceEqual(workingDirectoryBefore, [.. Directory.GetFileSystemEntries(Environment.CurrentDirectory).Order(StringComparer.Ordinal)], "No file should be written to the working directory");
         AssertSingleEntry(logger, LogLevel.Warning, InMemoryText);
     }
 

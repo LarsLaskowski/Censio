@@ -88,11 +88,12 @@ public static class RdaInstallationSurvey
                           AttributesToSkip = FileAttributes.ReparsePoint
                       };
 
-        return Directory.EnumerateFiles(mainData, "*", options)
-                        .Where(file => file.EndsWith(".rda", StringComparison.OrdinalIgnoreCase))
-                        .Select(file => Path.GetRelativePath(mainData, file))
-                        .Order(StringComparer.OrdinalIgnoreCase)
-                        .ToList();
+        return [
+                   .. Directory.EnumerateFiles(mainData, "*", options)
+                               .Where(file => file.EndsWith(".rda", StringComparison.OrdinalIgnoreCase))
+                               .Select(file => Path.GetRelativePath(mainData, file))
+                               .Order(StringComparer.OrdinalIgnoreCase)
+               ];
     }
 
     /// <summary>

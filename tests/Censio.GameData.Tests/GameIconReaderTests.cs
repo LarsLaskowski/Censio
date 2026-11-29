@@ -976,9 +976,9 @@ public sealed class GameIconReaderTests
     {
         var rests = Enumerable.Range(0, TotalBoundPaths).Select(index => string.Create(CultureInfo.InvariantCulture, $"shared/n{index}")).ToArray();
 
-        WriteBytes("ui.rda", SharedArchive(rests.Select(Inner).ToArray(), DdsFileBuilder.Build(8, 8, DdsFileBuilder.DxgiBc7Srgb, 1)));
+        WriteBytes("ui.rda", SharedArchive([.. rests.Select(Inner)], DdsFileBuilder.Build(8, 8, DdsFileBuilder.DxgiBc7Srgb, 1)));
 
-        return CatalogOf(rests.Select((rest, index) => Entry(index + 1, GameCatalogKind.Good, Asset(rest))).ToArray());
+        return CatalogOf([.. rests.Select((rest, index) => Entry(index + 1, GameCatalogKind.Good, Asset(rest)))]);
     }
 
     /// <summary>
@@ -1002,12 +1002,13 @@ public sealed class GameIconReaderTests
     /// <returns>The lines</returns>
     private List<string> Snapshot()
     {
-        return Directory.EnumerateFileSystemEntries(_root, "*", SearchOption.AllDirectories)
-                        .Order(StringComparer.Ordinal)
-                        .Select(path => File.Exists(path)
-                                            ? string.Create(CultureInfo.InvariantCulture, $"{path} {new FileInfo(path).Length} {File.GetLastWriteTimeUtc(path).Ticks}")
-                                            : path)
-                        .ToList();
+        return [
+                   .. Directory.EnumerateFileSystemEntries(_root, "*", SearchOption.AllDirectories)
+                               .Order(StringComparer.Ordinal)
+                               .Select(path => File.Exists(path)
+                                                   ? string.Create(CultureInfo.InvariantCulture, $"{path} {new FileInfo(path).Length} {File.GetLastWriteTimeUtc(path).Ticks}")
+                                                   : path)
+               ];
     }
 
     /// <summary>

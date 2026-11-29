@@ -531,7 +531,7 @@ public sealed class CatalogDocumentWriterTests
     /// <returns>The document</returns>
     private static CatalogDocument BuildCountsDocument(int entries, int names, int regionTypes)
     {
-        var first = Entry(1, CatalogEntryKind.Region, Enumerable.Range(0, names).ToDictionary(index => new string([(char)('a' + (index / 26)), (char)('a' + (index % 26))]), _ => "x"), 1, Enumerable.Range(0, regionTypes).Select(index => "T" + index).ToArray(), null);
+        var first = Entry(1, CatalogEntryKind.Region, Enumerable.Range(0, names).ToDictionary(index => new string([(char)('a' + (index / 26)), (char)('a' + (index % 26))]), _ => "x"), 1, [.. Enumerable.Range(0, regionTypes).Select(index => "T" + index)], null);
         var others = Enumerable.Range(2, Math.Max(0, entries - 1)).Select(guid => Entry(guid, CatalogEntryKind.Good, Names(("en", "x"))));
 
         return Document(null, [first, .. others]);
@@ -585,7 +585,7 @@ public sealed class CatalogDocumentWriterTests
 
             if (want.RegionTypes is not null)
             {
-                Assert.AreSequenceEqual(want.RegionTypes.ToArray(), got.RegionTypes!.ToArray(), $"The region types of entry {index} should be equal and in order: {context}");
+                Assert.AreSequenceEqual([.. want.RegionTypes], [.. got.RegionTypes!], $"The region types of entry {index} should be equal and in order: {context}");
             }
         }
     }

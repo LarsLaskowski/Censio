@@ -334,7 +334,7 @@ public sealed class ServerStoreTests : IDisposable
 
         // Assert
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The profile should be stored");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, ProfileName) }, DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "The profile should be listed with its identity and name");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, ProfileName)], DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "The profile should be listed with its identity and name");
     }
 
     /// <summary>
@@ -356,7 +356,7 @@ public sealed class ServerStoreTests : IDisposable
 
         // Assert
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The new name should be stored");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, OtherProfileName) }, DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "One profile with the new name should be listed");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, OtherProfileName)], DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "One profile with the new name should be listed");
     }
 
     /// <summary>
@@ -378,7 +378,7 @@ public sealed class ServerStoreTests : IDisposable
 
         // Assert
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "A tick of an unknown profile should be stored");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, null) }, DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "The profile should be created without a name");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, null)], DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "The profile should be created without a name");
         Assert.IsNotNull(await store.ReadTickAsync(tick.Id, TestContext.CancellationToken), "The tick should read back");
     }
 
@@ -401,7 +401,7 @@ public sealed class ServerStoreTests : IDisposable
 
         // Assert
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The name should be stored");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, ProfileName) }, DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "The profile the tick created should take the name");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, ProfileName)], DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "The profile the tick created should take the name");
     }
 
     /// <summary>
@@ -480,8 +480,8 @@ public sealed class ServerStoreTests : IDisposable
         // Assert
         Assert.AreEqual(ServerStoreOutcome.AlreadyStored, result.Outcome, "A known tick identity should be reported as already stored");
         Assert.AreSequenceEqual(DescribeTick(first), DescribeTick(await store.ReadTickAsync(first.Id, TestContext.CancellationToken)), "The stored tick should stay as it was");
-        Assert.AreSequenceEqual(new[] { "1/1/0 " + IslandName }, DescribeIslands(await store.ListIslandsAsync(profileId, TestContext.CancellationToken)), "The island name should stay as it was");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, null) }, DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "The resend's profile should not be created");
+        Assert.AreSequenceEqual(["1/1/0 " + IslandName], DescribeIslands(await store.ListIslandsAsync(profileId, TestContext.CancellationToken)), "The island name should stay as it was");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, null)], DescribeProfiles(await store.ListProfilesAsync(TestContext.CancellationToken)), "The resend's profile should not be created");
     }
 
     /// <summary>
@@ -649,7 +649,7 @@ public sealed class ServerStoreTests : IDisposable
         var missing = await store.FindMissingIconsAsync(asked, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(references.Except(stored).Order(StringComparer.Ordinal).ToList(), missing.ToList(), "Exactly the references not stored should be returned, distinct and ordinally sorted");
+        Assert.AreSequenceEqual(references.Except(stored).Order(StringComparer.Ordinal).ToList(), [.. missing], "Exactly the references not stored should be returned, distinct and ordinally sorted");
     }
 
     /// <summary>
@@ -901,7 +901,7 @@ public sealed class ServerStoreTests : IDisposable
         Assert.IsNotNull(state, "The state of a stored profile should be read");
         Assert.AreEqual(DescribeProfile(profileId, ProfileName), DescribeProfile(state.Profile.Id, state.Profile.Name), "The name should be the one before the write");
         Assert.AreSequenceEqual(DescribeTick(latest), DescribeTick(state.LatestTick), "The latest tick should be the one before the write");
-        Assert.AreSequenceEqual(new[] { "1/1/0 " + LatestIslandName, "2/2/0 " + OlderIslandName }, DescribeIslands(state.Islands), "The island names should be the ones before the write");
+        Assert.AreSequenceEqual(["1/1/0 " + LatestIslandName, "2/2/0 " + OlderIslandName], DescribeIslands(state.Islands), "The island names should be the ones before the write");
     }
 
     /// <summary>
@@ -1050,10 +1050,10 @@ public sealed class ServerStoreTests : IDisposable
         var state = await store.ReadProfileStateAsync(keptId, cancellationToken);
         var catalog = await store.ReadCatalogAsync(cancellationToken);
 
-        Assert.AreSequenceEqual(new[] { DescribeProfile(keptId, OtherProfileName) }, DescribeProfiles(await store.ListProfilesAsync(cancellationToken)), "Only the other profile should be listed, with its name");
+        Assert.AreSequenceEqual([DescribeProfile(keptId, OtherProfileName)], DescribeProfiles(await store.ListProfilesAsync(cancellationToken)), "Only the other profile should be listed, with its name");
         Assert.IsNotNull(state, "The other profile's state should be read");
         Assert.AreSequenceEqual(DescribeTick(kept), DescribeTick(state.LatestTick), "The other profile's latest tick should read back unchanged");
-        Assert.AreSequenceEqual(new[] { "2/2/0 " + OtherIslandName }, DescribeIslands(state.Islands), "The other profile's islands should read back unchanged");
+        Assert.AreSequenceEqual(["2/2/0 " + OtherIslandName], DescribeIslands(state.Islands), "The other profile's islands should read back unchanged");
         Assert.AreEqual(upload.ComputeIdentity(), catalog?.Identity, "The catalog should read back unchanged");
         Assert.AreSequenceEqual(upload.Document.ToArray(), catalog?.Document.ToArray() ?? [], "The catalog document should read back byte for byte");
         Assert.AreSequenceEqual(icon.Png.ToArray(), await store.ReadIconAsync(icon.Reference, cancellationToken) ?? [], "The icon should read back unchanged");
@@ -1082,7 +1082,7 @@ public sealed class ServerStoreTests : IDisposable
 
         // Assert
         Assert.AreEqual(HistoryOutcome.NothingToDo, result.Outcome, "Deleting an unknown profile should report nothing to do");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, ProfileName) }, DescribeProfiles(await store.ListProfilesAsync(cancellationToken)), "The stored profile should stay listed");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, ProfileName)], DescribeProfiles(await store.ListProfilesAsync(cancellationToken)), "The stored profile should stay listed");
         Assert.AreSequenceEqual(DescribeTick(tick), DescribeTick(await store.ReadTickAsync(tick.Id, cancellationToken)), "The stored tick should read back unchanged");
         Assert.AreEqual("1 1 1 2", CountTickRows(databaseFile), "No row of the stored tick should be touched");
         Assert.AreEqual("0", CountDeletedProfiles(databaseFile), "No tombstone should be written");
@@ -1114,8 +1114,8 @@ public sealed class ServerStoreTests : IDisposable
         // Assert
         Assert.AreEqual(HistoryOutcome.Failed, result.Outcome, "A failing deletion should be reported as failed");
         Assert.IsInstanceOfType<SqliteException>(result.Failure, "The SQLite exception behind the failure should be attached");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, ProfileName) }, DescribeProfiles(await store.ListProfilesAsync(cancellationToken)), "The profile should stay listed with its name");
-        Assert.AreSequenceEqual(new[] { "1/1/0 " + IslandName }, DescribeIslands(await store.ListIslandsAsync(profileId, cancellationToken)), "The profile's island should stay");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, ProfileName)], DescribeProfiles(await store.ListProfilesAsync(cancellationToken)), "The profile should stay listed with its name");
+        Assert.AreSequenceEqual(["1/1/0 " + IslandName], DescribeIslands(await store.ListIslandsAsync(profileId, cancellationToken)), "The profile's island should stay");
         Assert.AreSequenceEqual(DescribeTick(tick), DescribeTick(await store.ReadTickAsync(tick.Id, cancellationToken)), "The profile's tick should read back unchanged");
         Assert.AreEqual("0", CountDeletedProfiles(databaseFile), "No tombstone should be written");
     }
@@ -1327,7 +1327,7 @@ public sealed class ServerStoreTests : IDisposable
 
         // Assert
         Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The set should be stored");
-        Assert.AreSequenceEqual(new[] { DescribeProfile(profileId, null) }, DescribeProfiles(await store.ListProfilesAsync(cancellationToken)), "The profile should be listed again, without a name");
+        Assert.AreSequenceEqual([DescribeProfile(profileId, null)], DescribeProfiles(await store.ListProfilesAsync(cancellationToken)), "The profile should be listed again, without a name");
         Assert.AreSequenceEqual(DescribeTradeRoutes(routes), DescribeTradeRoutes((await store.ReadProfileStateAsync(profileId, cancellationToken))?.LatestTradeRoutes), "The recreated profile's state should hold the set");
     }
 
@@ -1637,7 +1637,7 @@ public sealed class ServerStoreTests : IDisposable
                                                       AreaIndex = (byte)(island % 3),
                                                       SessionId = (byte)(island % 7),
                                                       Name = new string('€', 255),
-                                                      Entries = Enumerable.Range(0, BoundEntriesPerIsland).Select(entry => CreateBoundEntry(island, entry)).ToList()
+                                                      Entries = [.. Enumerable.Range(0, BoundEntriesPerIsland).Select(entry => CreateBoundEntry(island, entry))]
                                                   })
                                 .ToList();
 
@@ -1735,7 +1735,7 @@ public sealed class ServerStoreTests : IDisposable
 
         var head = $"tick {tick.Id} profile {tick.ProfileId} receive {tick.ReceiveTime.UtcTicks} game {tick.GameTime}";
 
-        return tick.Islands.SelectMany(DescribeIsland).Prepend(head).ToList();
+        return [.. tick.Islands.SelectMany(DescribeIsland).Prepend(head)];
     }
 
     /// <summary>
@@ -1810,7 +1810,7 @@ public sealed class ServerStoreTests : IDisposable
     /// <returns>The lines</returns>
     private static List<string> DescribeProfiles(IReadOnlyList<StoredProfile> profiles)
     {
-        return profiles.Select(profile => DescribeProfile(profile.Id, profile.Name)).Order(StringComparer.Ordinal).ToList();
+        return [.. profiles.Select(profile => DescribeProfile(profile.Id, profile.Name)).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -1820,7 +1820,7 @@ public sealed class ServerStoreTests : IDisposable
     /// <returns>The lines</returns>
     private static List<string> DescribeIslands(IReadOnlyList<StoredIsland> islands)
     {
-        return islands.Select(island => $"{island.SessionGuid}/{island.IslandId}/{island.AreaIndex} {island.Name}").Order(StringComparer.Ordinal).ToList();
+        return [.. islands.Select(island => $"{island.SessionGuid}/{island.IslandId}/{island.AreaIndex} {island.Name}").Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -1855,7 +1855,7 @@ public sealed class ServerStoreTests : IDisposable
     /// <returns>The lines that hold a text</returns>
     private static List<string> FindLinesHolding(List<string> lines, List<string> texts)
     {
-        return lines.Where(line => texts.Any(text => line.Contains(text, StringComparison.OrdinalIgnoreCase))).ToList();
+        return [.. lines.Where(line => texts.Any(text => line.Contains(text, StringComparison.OrdinalIgnoreCase)))];
     }
 
     /// <summary>
@@ -1977,7 +1977,7 @@ public sealed class ServerStoreTests : IDisposable
     {
         var letters = profiles.ToDictionary(pair => pair.Value, pair => pair.Key);
 
-        return profileIds.Select(profileId => letters.GetValueOrDefault(profileId, profileId.ToString())).ToList();
+        return [.. profileIds.Select(profileId => letters.GetValueOrDefault(profileId, profileId.ToString()))];
     }
 
     /// <summary>

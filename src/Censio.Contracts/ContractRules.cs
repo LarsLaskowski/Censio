@@ -407,7 +407,7 @@ internal sealed class ContractRules
     {
         _tooLarge |= icons.Count > ContractReader.MaxMissingIcons;
 
-        var ordered = _forWrite ? icons.Order(StringComparer.Ordinal).ToList() : icons;
+        var ordered = _forWrite ? [.. icons.Order(StringComparer.Ordinal)] : icons;
 
         for (var index = 0; index < ordered.Count; index++)
         {

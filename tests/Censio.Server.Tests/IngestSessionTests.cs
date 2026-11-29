@@ -1209,7 +1209,7 @@ public sealed class IngestSessionTests : IDisposable
         AssertAcknowledgement(replies[1], Id4, null, null, []);
         AssertAcknowledgement(replies[2], Id5, null, null, [missing]);
         AssertAcknowledgement(replies[3], Id6, null, null, []);
-        Assert.AreSequenceEqual(new[] { $"Profile {OtherProfile}" }, notices.ToList(), "No follower should be told of the resends, only of the later tick");
+        Assert.AreSequenceEqual([$"Profile {OtherProfile}"], notices.ToList(), "No follower should be told of the resends, only of the later tick");
     }
 
     /// <summary>
@@ -1235,10 +1235,10 @@ public sealed class IngestSessionTests : IDisposable
 
         var helloProfile = Guid.Parse(IngestClient.Profile);
 
-        Assert.AreSequenceEqual(new[] { $"{helloProfile} {HelloProfileName}" }, DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), helloProfile), "The hello's profile should stay listed as the hello stored it");
+        Assert.AreSequenceEqual([$"{helloProfile} {HelloProfileName}"], DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), helloProfile), "The hello's profile should stay listed as the hello stored it");
         Assert.IsNull(await _store.ReadLatestTickAsync(helloProfile, TestContext.CancellationToken), "The session events should store no tick");
-        Assert.AreSequenceEqual(new[] { Guid.Parse(OtherProfile) }, (await _store.ListLatestProfilesAsync(10, TestContext.CancellationToken)).ToList(), "Only the later tick's profile should have a tick");
-        Assert.AreSequenceEqual(new[] { "Companion <no profile>", $"Profile {OtherProfile}" }, notices.Order(StringComparer.Ordinal).ToList(), "The followers should be told only of the status's pipe state and of the later tick, not of a profile change for the session events or the status");
+        Assert.AreSequenceEqual([Guid.Parse(OtherProfile)], (await _store.ListLatestProfilesAsync(10, TestContext.CancellationToken)).ToList(), "Only the later tick's profile should have a tick");
+        Assert.AreSequenceEqual(["Companion <no profile>", $"Profile {OtherProfile}"], notices.Order(StringComparer.Ordinal).ToList(), "The followers should be told only of the status's pipe state and of the later tick, not of a profile change for the session events or the status");
     }
 
     /// <summary>
@@ -1270,7 +1270,7 @@ public sealed class IngestSessionTests : IDisposable
         Assert.IsNull(await _store.ReadTickAsync(Guid.Parse(Id1), TestContext.CancellationToken), "The refused tick should not be stored");
         Assert.IsNull(await _store.ReadCatalogAsync(TestContext.CancellationToken), "The refused catalog should not be stored");
         Assert.AreEqual(completeBefore, _state.CompleteCatalogIdentity, "The complete catalog should not change");
-        Assert.AreSequenceEqual(new[] { $"Profile {OtherProfile}" }, notices.ToList(), "No follower should be told of the refused messages, only of the later tick");
+        Assert.AreSequenceEqual([$"Profile {OtherProfile}"], notices.ToList(), "No follower should be told of the refused messages, only of the later tick");
     }
 
     /// <summary>
@@ -1303,7 +1303,7 @@ public sealed class IngestSessionTests : IDisposable
         // Assert
         AssertAcknowledgement(reply, Id1, null, null, []);
         Assert.AreSequenceEqual(ExpectedClientTradeRoutes(Id1), DescribeTradeRoutes(await _store.ReadTradeRoutesAsync(Guid.Parse(IngestClient.Profile), TestContext.CancellationToken)), "The trade routes should be stored with every value");
-        Assert.AreSequenceEqual(new[] { $"TradeRoutes {IngestClient.Profile}" }, toldNotices, "The followers should be told that the profile's trade routes changed");
+        Assert.AreSequenceEqual([$"TradeRoutes {IngestClient.Profile}"], toldNotices, "The followers should be told that the profile's trade routes changed");
         Assert.Contains("Companion disconnected; 1 messages accepted, 0 refused.", LogMessages(), "The trade routes should be counted as accepted");
         AssertNoMarkerInLog();
     }
@@ -1403,7 +1403,7 @@ public sealed class IngestSessionTests : IDisposable
         AssertAcknowledgement(replies[1], Id2, null, null, []);
         Assert.IsNull(await _store.ReadTradeRoutesAsync(Guid.Parse(IngestClient.Profile), TestContext.CancellationToken), $"No trade routes should be stored for the hello's profile: {label}");
         Assert.IsNull(await _store.ReadTradeRoutesAsync(Guid.Empty, TestContext.CancellationToken), $"No trade routes should be stored for the all-zero profile: {label}");
-        Assert.AreSequenceEqual(new[] { $"Profile {OtherProfile}" }, notices.ToList(), $"No follower should be told of the refused trade routes, only of the later tick: {label}");
+        Assert.AreSequenceEqual([$"Profile {OtherProfile}"], notices.ToList(), $"No follower should be told of the refused trade routes, only of the later tick: {label}");
     }
 
     /// <summary>
@@ -1488,7 +1488,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         Assert.IsInstanceOfType<ContractHelloAccepted>(reply, "The hello should be accepted");
-        Assert.AreSequenceEqual(new[] { $"{IngestClient.Profile} Roma" }, DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The known profile should take the hello's name");
+        Assert.AreSequenceEqual([$"{IngestClient.Profile} Roma"], DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The known profile should take the hello's name");
     }
 
     /// <summary>
@@ -1514,7 +1514,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
-        Assert.AreSequenceEqual(new[] { $"{IngestClient.Profile} {HelloProfileName}" }, DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The refused hello should not rename the connected profile");
+        Assert.AreSequenceEqual([$"{IngestClient.Profile} {HelloProfileName}"], DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The refused hello should not rename the connected profile");
     }
 
     /// <summary>
@@ -1577,7 +1577,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         Assert.IsNull(beforeCatalog.CatalogIdentity, "No catalog should be named before one is stored");
-        AssertAcknowledgement(firstReplies[0], Id1, null, null, new[] { firstReference, secondReference }.Order(StringComparer.Ordinal).ToArray());
+        AssertAcknowledgement(firstReplies[0], Id1, null, null, [.. new[] { firstReference, secondReference }.Order(StringComparer.Ordinal)]);
         Assert.IsNull(afterOneIcon.CatalogIdentity, "No catalog should be named while one of its icons is missing");
         AssertAcknowledgement(secondReplies[0], Id3, null, null, [secondReference]);
         Assert.AreEqual(Convert.ToHexStringLower(SHA256.HashData(document)), Assert.IsInstanceOfType<ContractHelloAccepted>(reply, "The hello should be accepted").CatalogIdentity, "The catalog should be named once all its icons are stored");
@@ -1663,7 +1663,7 @@ public sealed class IngestSessionTests : IDisposable
         AssertAcknowledgement(replies[1], Id2, null, null, []);
         Assert.AreSequenceEqual(expectedProfiles, DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The store should no longer list the deleted profile, only the hello's");
         Assert.AreSequenceEqual(expectedProfiles, DescribeProfiles(_state.Profiles, null), "The state should no longer list the deleted profile, only the hello's");
-        Assert.AreSequenceEqual(new[] { HistoryDeletedLine }, _stateLogger.Entries.Select(entry => entry.Message).ToList(), "The deletion should log the retention's line once, as the pages' deletion does");
+        Assert.AreSequenceEqual([HistoryDeletedLine], _stateLogger.Entries.Select(entry => entry.Message).ToList(), "The deletion should log the retention's line once, as the pages' deletion does");
         Assert.Contains("Companion disconnected; 2 messages accepted, 0 refused.", LogMessages(), "The deletion should be counted as accepted");
         AssertNoMarkerInLog();
     }
@@ -1726,7 +1726,7 @@ public sealed class IngestSessionTests : IDisposable
         Assert.IsEmpty(messages, "The failed deletion should not be acknowledged");
         Assert.AreEqual(WebSocketCloseStatus.InternalServerError, closeStatus, "The connection should be closed with 1011");
         Assert.AreEqual(string.Empty, closeDescription, "The close should carry an empty reason");
-        Assert.AreSequenceEqual(new[] { HistoryDeleteFailedLine }, _stateLogger.Entries.Where(entry => entry.Level >= LogLevel.Warning).Select(entry => entry.Message).ToList(), "The retention should log its warning once");
+        Assert.AreSequenceEqual([HistoryDeleteFailedLine], _stateLogger.Entries.Where(entry => entry.Level >= LogLevel.Warning).Select(entry => entry.Message).ToList(), "The retention should log its warning once");
         Assert.IsEmpty(_logger.Entries.Where(entry => entry.Level >= LogLevel.Error).ToList(), "The session should log no error of its own");
         Assert.Contains("Companion disconnected; 1 messages accepted, 1 refused.", LogMessages(), "The deletion should be counted as refused");
         Assert.Contains($"{OtherProfile} <no name>", DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The profile should stay stored");
@@ -1757,7 +1757,7 @@ public sealed class IngestSessionTests : IDisposable
         Assert.AreSequenceEqual(expectedProfiles, DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The store should list only the target, under the hello's name");
         Assert.AreSequenceEqual(expectedProfiles, DescribeProfiles(_state.Profiles, null), "The state should list only the target, under the hello's name");
         Assert.AreEqual(Guid.Parse(IngestClient.Profile), moved?.ProfileId, "The merged profile's tick should be read under the target");
-        Assert.AreSequenceEqual(new[] { HistoryMergedLine }, _stateLogger.Entries.Select(entry => entry.Message).ToList(), "The merge should log the retention's line once");
+        Assert.AreSequenceEqual([HistoryMergedLine], _stateLogger.Entries.Select(entry => entry.Message).ToList(), "The merge should log the retention's line once");
         Assert.Contains("Companion disconnected; 2 messages accepted, 0 refused.", LogMessages(), "The merge should be counted as accepted");
         AssertNoMarkerInLog();
     }
@@ -1820,7 +1820,7 @@ public sealed class IngestSessionTests : IDisposable
         Assert.IsEmpty(messages, "The failed merge should not be acknowledged");
         Assert.AreEqual(WebSocketCloseStatus.InternalServerError, closeStatus, "The connection should be closed with 1011");
         Assert.AreEqual(string.Empty, closeDescription, "The close should carry an empty reason");
-        Assert.AreSequenceEqual(new[] { HistoryMergeFailedLine }, _stateLogger.Entries.Where(entry => entry.Level >= LogLevel.Warning).Select(entry => entry.Message).ToList(), "The retention should log its warning once");
+        Assert.AreSequenceEqual([HistoryMergeFailedLine], _stateLogger.Entries.Where(entry => entry.Level >= LogLevel.Warning).Select(entry => entry.Message).ToList(), "The retention should log its warning once");
         Assert.IsEmpty(_logger.Entries.Where(entry => entry.Level >= LogLevel.Error).ToList(), "The session should log no error of its own");
         Assert.Contains("Companion disconnected; 1 messages accepted, 1 refused.", LogMessages(), "The merge should be counted as refused");
         Assert.Contains($"{OtherProfile} <no name>", DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The source should stay stored");
@@ -2452,7 +2452,7 @@ public sealed class IngestSessionTests : IDisposable
 
         Assert.AreEqual(reason, refused.Reason, "The refusal should carry its reason");
         Assert.AreEqual(receivedVersion, refused.ReceivedVersion, "The refusal should carry the received version");
-        Assert.AreSequenceEqual(_supportedVersions, refused.SupportedVersions.ToArray(), "The refusal should name version 3 as the only supported one");
+        Assert.AreSequenceEqual(_supportedVersions, [.. refused.SupportedVersions], "The refusal should name version 3 as the only supported one");
     }
 
     /// <summary>
@@ -2470,7 +2470,7 @@ public sealed class IngestSessionTests : IDisposable
         Assert.AreEqual(Guid.Parse(id), acknowledgement.Id, $"The acknowledgement should name the message's id {id}");
         Assert.AreEqual(refusal, acknowledgement.Refusal, $"The acknowledgement should carry the refusal of {id}");
         Assert.AreEqual(refusedVersion, acknowledgement.RefusedVersion, $"The acknowledgement should carry the refused version of {id}");
-        Assert.AreSequenceEqual(missingIcons, acknowledgement.MissingIcons.ToArray(), $"The acknowledgement should list the missing icons of {id}");
+        Assert.AreSequenceEqual(missingIcons, [.. acknowledgement.MissingIcons], $"The acknowledgement should list the missing icons of {id}");
     }
 
     /// <summary>
@@ -2731,7 +2731,7 @@ public sealed class IngestSessionTests : IDisposable
     {
         var errors = _logger.Entries.Where(entry => entry.Level == LogLevel.Error).ToList();
 
-        Assert.AreSequenceEqual(new[] { StoreFailureLine }, errors.Select(entry => entry.Message).ToList(), "The failed store should be logged once as an error");
+        Assert.AreSequenceEqual([StoreFailureLine], errors.Select(entry => entry.Message).ToList(), "The failed store should be logged once as an error");
         Assert.IsInstanceOfType<SqliteException>(errors[0].Exception, "The error should carry the SQLite exception");
     }
 

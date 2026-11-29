@@ -820,7 +820,7 @@ public sealed class LogFileLoggerProviderTests
     /// <returns>The names</returns>
     private static string[] FileNames(string folder)
     {
-        return Directory.GetFiles(folder).Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal).ToArray();
+        return [.. Directory.GetFiles(folder).Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>

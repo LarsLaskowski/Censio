@@ -265,7 +265,7 @@ public sealed class HistoryRetentionTests
         await retention.RunAsync(TestContext.CancellationToken).WaitAsync(_waitBound, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { Describe(LogLevel.Information, ReducedLine(3, 4), null) }, DescribeEntries(), "The run should log the reduced line once, with three profile hours from four ticks");
+        Assert.AreSequenceEqual([Describe(LogLevel.Information, ReducedLine(3, 4), null)], DescribeEntries(), "The run should log the reduced line once, with three profile hours from four ticks");
         Assert.AreEqual("2 4 3 0", CountRows(databaseFile), "Only the two latest ticks should be left unfolded");
     }
 
@@ -543,11 +543,11 @@ public sealed class HistoryRetentionTests
         // Assert
         var reduced = Describe(LogLevel.Information, ReducedLine(1, 1), null);
 
-        Assert.AreSequenceEqual(new[] { reduced }, afterFirstRun, "The run at the start should fold the one hour old enough and log it");
+        Assert.AreSequenceEqual([reduced], afterFirstRun, "The run at the start should fold the one hour old enough and log it");
         Assert.AreEqual("2 1 1 0", rowsAfterFirstRun, "The run at the start should fold only the hour old enough at the start");
-        Assert.AreSequenceEqual(new[] { reduced, reduced }, DescribeEntries(), "The run an hour later should fold the hour that became old enough");
+        Assert.AreSequenceEqual([reduced, reduced], DescribeEntries(), "The run an hour later should fold the hour that became old enough");
         Assert.AreEqual("1 2 2 0", CountRows(databaseFile), "After the second run only the latest tick should be unfolded");
-        Assert.AreSequenceEqual(new[] { HistoryRetention.RunInterval, HistoryRetention.RunInterval }, clock.Delays, "After each run the job should wait one hour");
+        Assert.AreSequenceEqual([HistoryRetention.RunInterval, HistoryRetention.RunInterval], clock.Delays, "After each run the job should wait one hour");
     }
 
     /// <summary>
@@ -678,9 +678,9 @@ public sealed class HistoryRetentionTests
         // Assert
         var deleted = Describe(LogLevel.Information, DeletedLine, null);
 
-        Assert.AreSequenceEqual(new[] { deleted }, afterFirstRun, "The run should log no cleared line while the deleted rows remain");
+        Assert.AreSequenceEqual([deleted], afterFirstRun, "The run should log no cleared line while the deleted rows remain");
         Assert.AreEqual("2 0 0 1", rowsAfterFirstRun, "The deleted profile's ticks and tombstone should still be there after the first run");
-        Assert.AreSequenceEqual(new[] { deleted, Describe(LogLevel.Information, ClearedLine, null) }, DescribeEntries(), "The next run should sweep and then log the cleared line");
+        Assert.AreSequenceEqual([deleted, Describe(LogLevel.Information, ClearedLine, null)], DescribeEntries(), "The next run should sweep and then log the cleared line");
         Assert.AreEqual("0 0 0 0", CountRows(databaseFile), "No row of the deleted profile should be left");
         Assert.IsEmpty(FindNamesInFiles(databaseFile, DeletedProfileName, DeletedIslandName), "No name only the deleted profile held should be left in the database files");
     }
@@ -795,7 +795,7 @@ public sealed class HistoryRetentionTests
 
         // Assert
         Assert.AreEqual(HistoryOutcome.Failed, outcome, "The failed deletion should be reported as failed");
-        Assert.AreSequenceEqual(new[] { Describe(LogLevel.Warning, DeleteFailedLine, typeof(SqliteException)) }, DescribeEntries(), "The failed deletion should log the warning with its exception and no name");
+        Assert.AreSequenceEqual([Describe(LogLevel.Warning, DeleteFailedLine, typeof(SqliteException))], DescribeEntries(), "The failed deletion should log the warning with its exception and no name");
         Assert.Contains(profileId, state.Profiles.Select(profile => profile.Id).ToList(), "The profile should stay listed");
     }
 
@@ -825,8 +825,8 @@ public sealed class HistoryRetentionTests
 
         // Assert
         Assert.AreEqual(HistoryOutcome.Done, outcome, "The merge should be done");
-        Assert.AreSequenceEqual(new[] { Describe(LogLevel.Information, MergedLine, null) }, DescribeEntries(), "The merge should log its line once, without a name, an identity or an exception");
-        Assert.AreSequenceEqual(new[] { targetId }, state.Profiles.Select(profile => profile.Id).ToList(), "Only the target should be listed");
+        Assert.AreSequenceEqual([Describe(LogLevel.Information, MergedLine, null)], DescribeEntries(), "The merge should log its line once, without a name, an identity or an exception");
+        Assert.AreSequenceEqual([targetId], state.Profiles.Select(profile => profile.Id).ToList(), "Only the target should be listed");
     }
 
     /// <summary>
@@ -856,8 +856,8 @@ public sealed class HistoryRetentionTests
 
         // Assert
         Assert.AreEqual(HistoryOutcome.Failed, outcome, "The failed merge should be reported as failed");
-        Assert.AreSequenceEqual(new[] { Describe(LogLevel.Warning, MergeFailedLine, typeof(SqliteException)) }, DescribeEntries(), "The failed merge should log the warning with its exception and no name");
-        Assert.AreSequenceEqual(new[] { sourceId, targetId }.Order().ToList(), state.Profiles.Select(profile => profile.Id).Order().ToList(), "Both profiles should stay listed");
+        Assert.AreSequenceEqual([Describe(LogLevel.Warning, MergeFailedLine, typeof(SqliteException))], DescribeEntries(), "The failed merge should log the warning with its exception and no name");
+        Assert.AreSequenceEqual(new[] { sourceId, targetId }.Order().ToList(), [.. state.Profiles.Select(profile => profile.Id).Order()], "Both profiles should stay listed");
     }
 
     /// <summary>
@@ -1051,7 +1051,7 @@ public sealed class HistoryRetentionTests
     {
         var files = new[] { databaseFile, databaseFile + "-wal", databaseFile + "-shm" }.Select(ReadSharedBytes).ToList();
 
-        return names.Where(name => files.Any(bytes => bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0)).ToList();
+        return [.. names.Where(name => files.Any(bytes => bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0))];
     }
 
     /// <summary>
@@ -1060,7 +1060,7 @@ public sealed class HistoryRetentionTests
     /// <returns>The lines</returns>
     private List<string> DescribeEntries()
     {
-        return _logger.Entries.Select(entry => Describe(entry.Level, entry.Message, entry.Exception?.GetType())).ToList();
+        return [.. _logger.Entries.Select(entry => Describe(entry.Level, entry.Message, entry.Exception?.GetType()))];
     }
 
     /// <summary>

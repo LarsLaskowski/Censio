@@ -848,7 +848,7 @@ public sealed partial class App : Application, IDisposable
         {
             try
             {
-                _ = Task.WaitAll(tasks.ToArray(), TimeSpan.FromSeconds(1));
+                _ = Task.WaitAll([.. tasks], TimeSpan.FromSeconds(1));
             }
             catch (AggregateException)
             {

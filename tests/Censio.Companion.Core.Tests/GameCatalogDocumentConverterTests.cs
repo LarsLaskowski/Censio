@@ -46,8 +46,8 @@ public sealed class GameCatalogDocumentConverterTests
         Assert.AreEqual(1, document.SchemaVersion, "The document should be of schema version 1");
         Assert.AreEqual("1.2.3.4", document.GameVersion, "The game version should be the build");
         Assert.HasCount(5, document.Entries, "Every entry should be converted");
-        Assert.AreSequenceEqual(new[] { -10, 20, 30, 40, 50 }, document.Entries.Select(entry => entry.AssetGuid).ToArray(), "The entries should keep the catalog order");
-        Assert.AreSequenceEqual(new[] { CatalogEntryKind.Region, CatalogEntryKind.Good, CatalogEntryKind.Workforce, CatalogEntryKind.Building, CatalogEntryKind.Building }, document.Entries.Select(entry => entry.Kind).ToArray(), "The kinds should be mapped");
+        Assert.AreSequenceEqual([-10, 20, 30, 40, 50], [.. document.Entries.Select(entry => entry.AssetGuid)], "The entries should keep the catalog order");
+        Assert.AreSequenceEqual([CatalogEntryKind.Region, CatalogEntryKind.Good, CatalogEntryKind.Workforce, CatalogEntryKind.Building, CatalogEntryKind.Building], [.. document.Entries.Select(entry => entry.Kind)], "The kinds should be mapped");
 
         Assert.HasCount(2, document.Entries[0].Names, "A region with two names should have both");
         Assert.AreEqual("Wood", document.Entries[0].Names["en"], "The English name should be under en");
@@ -56,7 +56,7 @@ public sealed class GameCatalogDocumentConverterTests
 
         string[] expectedTypes = ["Coast", "Land"];
 
-        Assert.AreSequenceEqual(expectedTypes, document.Entries[0].RegionTypes!.ToArray(), "The region types should keep their order");
+        Assert.AreSequenceEqual(expectedTypes, [.. document.Entries[0].RegionTypes!], "The region types should keep their order");
         Assert.AreEqual(Hash(regionPng), document.Entries[0].IconReference, "The icon reference should be the lowercase hex SHA-256 of the PNG");
 
         Assert.HasCount(1, document.Entries[1].Names, "A good with one name should have that one");
@@ -97,7 +97,7 @@ public sealed class GameCatalogDocumentConverterTests
         // Assert
         string[] expectedType = ["Coast"];
 
-        Assert.AreSequenceEqual(expectedType, document.Entries[0].RegionTypes!.ToArray(), "A later change of the catalog's list should not reach the document");
+        Assert.AreSequenceEqual(expectedType, [.. document.Entries[0].RegionTypes!], "A later change of the catalog's list should not reach the document");
     }
 
     /// <summary>
@@ -158,7 +158,7 @@ public sealed class GameCatalogDocumentConverterTests
         // Assert
         int[] expectedSeven = [7];
 
-        Assert.AreSequenceEqual(expectedSeven, document.Entries.Select(entry => entry.AssetGuid).ToArray(), "Only the entry of GUID 7 should be converted");
+        Assert.AreSequenceEqual(expectedSeven, [.. document.Entries.Select(entry => entry.AssetGuid)], "Only the entry of GUID 7 should be converted");
     }
 
     /// <summary>
@@ -180,7 +180,7 @@ public sealed class GameCatalogDocumentConverterTests
         // Assert
         int[] expectedOrder = [1, 5, 2];
 
-        Assert.AreSequenceEqual(expectedOrder, document.Entries.Select(entry => entry.AssetGuid).ToArray(), "The repeated GUID should appear once, at the first place");
+        Assert.AreSequenceEqual(expectedOrder, [.. document.Entries.Select(entry => entry.AssetGuid)], "The repeated GUID should appear once, at the first place");
         Assert.AreEqual("First", document.Entries[1].Names["en"], "The first entry of the GUID should be kept");
         Assert.AreEqual(CatalogEntryKind.Good, document.Entries[1].Kind, "The kind of the first entry should be kept");
     }
@@ -201,7 +201,7 @@ public sealed class GameCatalogDocumentConverterTests
         // Assert
         int[] expectedUnambiguous = [78];
 
-        Assert.AreSequenceEqual(expectedUnambiguous, document.Entries.Select(entry => entry.AssetGuid).ToArray(), "Only the entry of the unambiguous GUID should be converted");
+        Assert.AreSequenceEqual(expectedUnambiguous, [.. document.Entries.Select(entry => entry.AssetGuid)], "Only the entry of the unambiguous GUID should be converted");
     }
 
     /// <summary>
@@ -259,9 +259,7 @@ public sealed class GameCatalogDocumentConverterTests
         Assert.IsNull(loaded.Error, "The fixture catalog should be built");
 
         var catalog = loaded.Catalog!;
-        var icons = IconsOf(catalog.Entries.Where(entry => entry.Kind is GameCatalogKind.Good or GameCatalogKind.Region)
-                                           .Select(entry => (entry.AssetGuid, Icon([(byte)(entry.AssetGuid & 0xFF), (byte)((entry.AssetGuid >> 8) & 0xFF), 42, 7])))
-                                           .ToArray());
+        var icons = IconsOf([.. catalog.Entries.Where(entry => entry.Kind is GameCatalogKind.Good or GameCatalogKind.Region).Select(entry => (entry.AssetGuid, Icon([(byte)(entry.AssetGuid & 0xFF), (byte)((entry.AssetGuid >> 8) & 0xFF), 42, 7])))]);
         var document = GameCatalogDocumentConverter.ToDocument(catalog, icons, "1.2.3.4");
 
         // Act
@@ -401,7 +399,7 @@ public sealed class GameCatalogDocumentConverterTests
 
             if (want.RegionTypes is not null)
             {
-                Assert.AreSequenceEqual(want.RegionTypes.ToArray(), got.RegionTypes!.ToArray(), $"The region types of entry {index} should be equal");
+                Assert.AreSequenceEqual([.. want.RegionTypes], [.. got.RegionTypes!], $"The region types of entry {index} should be equal");
             }
         }
     }

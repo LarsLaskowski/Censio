@@ -52,7 +52,7 @@ public sealed class TrayStatusUpdaterTests
 
         // Assert
         Assert.AreEqual(1, _postCount, "1,000 notifications before the post runs should give one post");
-        Assert.AreSequenceEqual(new[] { Mismatch(1000) }, _shown, "The one post should show the latest status");
+        Assert.AreSequenceEqual([Mismatch(1000)], _shown, "The one post should show the latest status");
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public sealed class TrayStatusUpdaterTests
 
         // Assert
         Assert.AreEqual(2, _postCount, "A change during the show should post again");
-        Assert.AreSequenceEqual(new[] { Mismatch(0), Mismatch(1) }, _shown, "The second post should show the new status");
+        Assert.AreSequenceEqual([Mismatch(0), Mismatch(1)], _shown, "The second post should show the new status");
     }
 
     /// <summary>

@@ -162,7 +162,7 @@ public sealed class FixtureDenyListTests
         // Assert
         string[] expected = ["a.jsonl: line 3: figure name is denied", "a.jsonl: line 4: island name is denied"];
 
-        Assert.AreSequenceEqual(expected, report.Findings.ToArray(), "Both names should be denied, ignoring case");
+        Assert.AreSequenceEqual(expected, [.. report.Findings], "Both names should be denied, ignoring case");
     }
 
     /// <summary>
@@ -191,7 +191,7 @@ public sealed class FixtureDenyListTests
         var report = await FixtureDenyList.Empty.CheckAsync(FixturesFolder, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { $"a.jsonl: line 3: {kind} name is not an invented name" }, report.Findings.ToArray(), "The name should not pass as invented");
+        Assert.AreSequenceEqual([$"a.jsonl: line 3: {kind} name is not an invented name"], [.. report.Findings], "The name should not pass as invented");
     }
 
     /// <summary>
@@ -216,7 +216,7 @@ public sealed class FixtureDenyListTests
         // Assert
         string[] fields = ["Generation", "Consumption", "Delta", "PerfectGeneration", "PerfectConsumption", "Maintenance", "Income", "Profit", "SummedProductivity", "AverageProductivity", "WorkforceAmounts"];
 
-        Assert.AreSequenceEqual(fields.Select(field => $"a.jsonl: line 4: entry 1: {field} equals the original").ToArray(), report.Findings.ToArray(), "Every unchanged non-zero value should fail, by field name only");
+        Assert.AreSequenceEqual([.. fields.Select(field => $"a.jsonl: line 4: entry 1: {field} equals the original")], [.. report.Findings], "Every unchanged non-zero value should fail, by field name only");
         Assert.AreEqual(11L, report.ComparedValueCount, "The zero workforce amount should not be compared");
     }
 
@@ -245,7 +245,7 @@ public sealed class FixtureDenyListTests
         // Assert
         string[] expected = ["a.jsonl: the original is missing or unreadable"];
 
-        Assert.AreSequenceEqual(expected, report.Findings.ToArray(), "The fixture with the missing or unreadable original should be named");
+        Assert.AreSequenceEqual(expected, [.. report.Findings], "The fixture with the missing or unreadable original should be named");
     }
 
     /// <summary>
@@ -307,7 +307,7 @@ public sealed class FixtureDenyListTests
         var report = await FixtureDenyList.Empty.CheckAsync(FixturesFolder, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { $"a.jsonl: line 3: route 2: {kind} name is not an invented name" }, report.Findings.ToArray(), "The name should not pass as invented");
+        Assert.AreSequenceEqual([$"a.jsonl: line 3: route 2: {kind} name is not an invented name"], [.. report.Findings], "The name should not pass as invented");
         Assert.AreEqual(3L, report.NameCount, "The three non-empty route and folder names should be checked");
     }
 
@@ -340,7 +340,7 @@ public sealed class FixtureDenyListTests
                                 "a.jsonl: line 3: route 1: station 1: good 1: Amount equals the original"
                             ];
 
-        Assert.AreSequenceEqual(expected, report.Findings.ToArray(), "Every unchanged non-zero amount should fail, by field name only");
+        Assert.AreSequenceEqual(expected, [.. report.Findings], "Every unchanged non-zero amount should fail, by field name only");
         Assert.AreEqual(5L, report.ComparedValueCount, "The zero and negative values should not be compared");
     }
 
@@ -423,7 +423,7 @@ public sealed class FixtureDenyListTests
         // Assert
         string[] expected = ["a.jsonl: original line 3: frame has bytes after its last field", "a.jsonl: original line 4: frame has bytes after its last field"];
 
-        Assert.AreSequenceEqual(expected, report.Findings.ToArray(), "Both frames with trailing bytes should be reported by line");
+        Assert.AreSequenceEqual(expected, [.. report.Findings], "Both frames with trailing bytes should be reported by line");
         Assert.AreEqual(4L, report.TradeFrameCount, "Every trade-route and item-offer frame should be checked");
     }
 
@@ -456,7 +456,7 @@ public sealed class FixtureDenyListTests
         // Assert
         string[] expected = ["a.jsonl: original line 3: route 2: route name holds U+FFFD", "a.jsonl: original line 3: route 2: folder name holds U+FFFD"];
 
-        Assert.AreSequenceEqual(expected, report.Findings.ToArray(), "Both names with a replacement character should be reported by route and field");
+        Assert.AreSequenceEqual(expected, [.. report.Findings], "Both names with a replacement character should be reported by route and field");
     }
 
     /// <summary>
@@ -478,7 +478,7 @@ public sealed class FixtureDenyListTests
         // Assert
         string[] expected = ["a.jsonl: original line 3: frame does not decode", "a.jsonl: original line 5: frame does not decode"];
 
-        Assert.AreSequenceEqual(expected, report.Findings.ToArray(), "Both malformed frames should be reported by line");
+        Assert.AreSequenceEqual(expected, [.. report.Findings], "Both malformed frames should be reported by line");
         Assert.AreEqual(2L, report.TradeFrameCount, "Only the trade-route and item-offer frames should be checked");
     }
 
@@ -502,7 +502,7 @@ public sealed class FixtureDenyListTests
         var report = await list.CheckOriginalTradeFramesAsync(FixtureName, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { expected }, report.Findings.ToArray(), "The fixture should be named without its original");
+        Assert.AreSequenceEqual([expected], [.. report.Findings], "The fixture should be named without its original");
     }
 
     /// <summary>

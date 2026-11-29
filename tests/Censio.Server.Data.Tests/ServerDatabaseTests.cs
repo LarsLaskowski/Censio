@@ -208,7 +208,7 @@ public sealed class ServerDatabaseTests : IDisposable
         Assert.AreEqual(ServerDatabaseOpenKind.Opened, result.Kind, "A database at the current schema should be reported as opened");
         Assert.IsNotNull(result.Database, "An opened database should be handed out");
         Assert.AreSequenceEqual(schemaBefore, ReadSchema(databaseFile), "Opening should not change the schema");
-        Assert.AreSequenceEqual(new[] { KeptProfileName }, ReadProfileNames(databaseFile), "The stored profile should be kept");
+        Assert.AreSequenceEqual([KeptProfileName], ReadProfileNames(databaseFile), "The stored profile should be kept");
     }
 
     /// <summary>
@@ -230,7 +230,7 @@ public sealed class ServerDatabaseTests : IDisposable
         Assert.IsNotNull(result.Database, "An updated database should be handed out");
         Assert.AreSequenceEqual(ExtendedMigrationsAssembly.RealMigrationIds.Append(AddedTableTestMigration.Id).ToList(), ReadHistory(databaseFile), "Each version applied should be recorded");
         Assert.Contains(AddedTableTestMigration.TableName, ReadUserTables(databaseFile), "The later step should have been applied");
-        Assert.AreSequenceEqual(new[] { KeptProfileName }, ReadProfileNames(databaseFile), "The stored profile should be kept across the update");
+        Assert.AreSequenceEqual([KeptProfileName], ReadProfileNames(databaseFile), "The stored profile should be kept across the update");
     }
 
     /// <summary>
@@ -390,7 +390,7 @@ public sealed class ServerDatabaseTests : IDisposable
         Assert.IsNull(result.Database, "No database should be handed out");
         Assert.IsNotNull(result.Failure, "The exception behind the failure should be attached");
         Assert.AreEqual(0L, new FileInfo(databaseFile).Length, "The empty file should stay empty");
-        Assert.AreSequenceEqual(new[] { databaseFile }, Directory.GetFiles(folder), "No other file should appear in the folder");
+        Assert.AreSequenceEqual([databaseFile], Directory.GetFiles(folder), "No other file should appear in the folder");
     }
 
     /// <summary>
@@ -517,7 +517,7 @@ public sealed class ServerDatabaseTests : IDisposable
         Assert.IsNotNull(result.Failure, "The exception behind the failure should be attached");
         Assert.AreSequenceEqual(schemaBefore, ReadSchema(databaseFile), "The schema of before the start should be kept, without the first step's table");
         Assert.AreSequenceEqual(ExtendedMigrationsAssembly.RealMigrationIds.ToList(), ReadHistory(databaseFile), "No step of the failed update should be recorded");
-        Assert.AreSequenceEqual(new[] { KeptProfileName }, ReadProfileNames(databaseFile), "The stored profile should be kept");
+        Assert.AreSequenceEqual([KeptProfileName], ReadProfileNames(databaseFile), "The stored profile should be kept");
     }
 
     /// <summary>
@@ -540,7 +540,7 @@ public sealed class ServerDatabaseTests : IDisposable
         Assert.IsNull(result.Database, "No database should be handed out after a refused update");
         Assert.AreSequenceEqual(schemaBefore, ReadSchema(databaseFile), "Nothing of the refused step should have run");
         Assert.AreSequenceEqual(ExtendedMigrationsAssembly.RealMigrationIds.ToList(), ReadHistory(databaseFile), "No step of the refused update should be recorded");
-        Assert.AreSequenceEqual(new[] { KeptProfileName }, ReadProfileNames(databaseFile), "The stored profile should be kept");
+        Assert.AreSequenceEqual([KeptProfileName], ReadProfileNames(databaseFile), "The stored profile should be kept");
     }
 
     /// <summary>
@@ -609,7 +609,7 @@ public sealed class ServerDatabaseTests : IDisposable
         // Assert
         Assert.AreEqual(ServerDatabaseOpenKind.Updated, result.Kind, "A database with a stale lock row should be updated within the bound");
         Assert.AreSequenceEqual(ExtendedMigrationsAssembly.RealMigrationIds.Append(AddedTableTestMigration.Id).ToList(), ReadHistory(databaseFile), "Each version applied should be recorded");
-        Assert.AreSequenceEqual(new[] { KeptProfileName }, ReadProfileNames(databaseFile), "The stored profile should be kept across the update");
+        Assert.AreSequenceEqual([KeptProfileName], ReadProfileNames(databaseFile), "The stored profile should be kept across the update");
     }
 
     /// <summary>

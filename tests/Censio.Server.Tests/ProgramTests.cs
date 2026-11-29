@@ -500,7 +500,7 @@ public sealed class ProgramTests
 
         Assert.AreEqual(HttpStatusCode.OK, status, "The start page should answer 200");
         Assert.IsNotNull(ParseHtml(body).QuerySelector(".mud-appbar"), "The start page should be shown in the frame");
-        Assert.AreSequenceEqual(new[] { expectedVersion }, versions, "The release check's expression should find the product version on exactly one line");
+        Assert.AreSequenceEqual([expectedVersion], versions, "The release check's expression should find the product version on exactly one line");
     }
 
     /// <summary>
@@ -966,7 +966,7 @@ public sealed class ProgramTests
         var links = document.QuerySelectorAll("link[href]").Select(element => element.GetAttribute("href"));
         var sources = document.QuerySelectorAll("script[src], img[src]").Select(element => element.GetAttribute("src"));
 
-        return links.Concat(sources).OfType<string>().ToList();
+        return [.. links.Concat(sources).OfType<string>()];
     }
 
     /// <summary>

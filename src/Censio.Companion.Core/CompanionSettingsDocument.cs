@@ -262,7 +262,7 @@ public sealed class CompanionSettingsDocument
                           .Select(property => new KeyValuePair<string, JsonElement>(property.Name, property.Value.Clone()))
                           .ToList();
 
-        return new CompanionSettingsDocument(path, values, null, problems.OrderBy(problem => problem.Field).ToList(), hash, unknown);
+        return new CompanionSettingsDocument(path, values, null, [.. problems.OrderBy(problem => problem.Field)], hash, unknown);
     }
 
     /// <summary>

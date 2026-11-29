@@ -154,7 +154,7 @@ public sealed class GameArchiveStateReaderTests
         // Assert
         List<string> expectedPaths = ["real.rda"];
 
-        Assert.AreSequenceEqual(expectedPaths, archives.Select(archive => archive.Path).ToList(), "A linked folder should not be followed");
+        Assert.AreSequenceEqual(expectedPaths, [.. archives.Select(archive => archive.Path)], "A linked folder should not be followed");
     }
 
     /// <summary>

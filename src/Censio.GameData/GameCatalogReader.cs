@@ -265,7 +265,7 @@ public static class GameCatalogReader
 
             using var archive = opened.Archive;
 
-            return wanted.Where(path => archive.Entries.Any(entry => string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase))).ToHashSet();
+            return [.. wanted.Where(path => archive.Entries.Any(entry => string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)))];
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {

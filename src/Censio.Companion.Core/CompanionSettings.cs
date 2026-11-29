@@ -176,10 +176,11 @@ public static class CompanionSettings
     /// <returns>The values of the properties</returns>
     internal static List<JsonElement> FindProperties(JsonElement root, string key)
     {
-        return root.EnumerateObject()
-                   .Where(property => string.Equals(property.Name, key, StringComparison.OrdinalIgnoreCase))
-                   .Select(property => property.Value)
-                   .ToList();
+        return [
+                   .. root.EnumerateObject()
+                          .Where(property => string.Equals(property.Name, key, StringComparison.OrdinalIgnoreCase))
+                          .Select(property => property.Value)
+               ];
     }
 
     /// <summary>

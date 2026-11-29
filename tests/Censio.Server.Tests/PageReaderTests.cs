@@ -109,7 +109,7 @@ public sealed class PageReaderTests : IDisposable
         // Assert
         Assert.AreEqual(1, readsWhileFirstInFlight, "No read should start while the first is in flight");
         Assert.AreEqual(1, source.MaxActive, "At most one read should be in flight at a time");
-        Assert.AreSequenceEqual(new[] { first, second, first }, reads.Select(read => read.View?.ProfileId ?? Guid.Empty).ToList(), "Every page should get the view of its profile");
+        Assert.AreSequenceEqual([first, second, first], reads.Select(read => read.View?.ProfileId ?? Guid.Empty).ToList(), "Every page should get the view of its profile");
     }
 
     /// <summary>
@@ -146,7 +146,7 @@ public sealed class PageReaderTests : IDisposable
 
         // Assert
         Assert.AreEqual(1, readsWhileFirstInFlight, "The evicted profile's read should wait for the read in flight");
-        Assert.AreSequenceEqual(new[] { first, evicted }, source.Reads.ToList(), "The evicted profile should be read after the first");
+        Assert.AreSequenceEqual([first, evicted], source.Reads.ToList(), "The evicted profile should be read after the first");
         Assert.AreEqual(1, source.MaxActive, "At most one read should be in flight at a time");
         Assert.AreEqual(evicted, reads[1].View?.ProfileId, "The page should get the view of the evicted profile");
     }
@@ -180,7 +180,7 @@ public sealed class PageReaderTests : IDisposable
         await firstRead.WaitAsync(_waitBound, TestContext.CancellationToken);
 
         Assert.AreEqual(held, heldRead.View?.ProfileId, "The held profile's view should be built while another read is in flight");
-        Assert.AreSequenceEqual(new[] { first }, source.Reads.ToList(), "The held profile should cause no source read");
+        Assert.AreSequenceEqual([first], source.Reads.ToList(), "The held profile should cause no source read");
     }
 
     /// <summary>
@@ -223,7 +223,7 @@ public sealed class PageReaderTests : IDisposable
         var laterRead = await reader.ReadAsync(later, null, TestContext.CancellationToken).WaitAsync(_waitBound, TestContext.CancellationToken);
 
         Assert.AreEqual(later, laterRead.View?.ProfileId, "A later page should read once the read in flight ended");
-        Assert.AreSequenceEqual(new[] { first, later }, source.Reads.ToList(), "The cancelled page should cause no read");
+        Assert.AreSequenceEqual([first, later], source.Reads.ToList(), "The cancelled page should cause no read");
     }
 
     /// <summary>

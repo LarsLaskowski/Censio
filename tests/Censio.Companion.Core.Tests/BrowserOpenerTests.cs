@@ -47,7 +47,7 @@ public sealed class BrowserOpenerTests
         opener.Open(_address);
 
         // Assert
-        Assert.AreSequenceEqual(new[] { _address }, _launched, "The address should be launched once as given");
+        Assert.AreSequenceEqual([_address], _launched, "The address should be launched once as given");
         Assert.IsEmpty(_logger.Entries, "Nothing should be logged when the browser opens");
     }
 

@@ -185,7 +185,7 @@ public sealed class SettingsViewTests
         var targets = view.MergeTargets(new Guid(selected)).Select(profile => profile.Id).ToArray();
 
         // Assert
-        Assert.AreSequenceEqual(expected.Select(id => new Guid(id)).ToArray(), targets, $"The targets of {selected} should be every other profile in list order");
+        Assert.AreSequenceEqual([.. expected.Select(id => new Guid(id))], targets, $"The targets of {selected} should be every other profile in list order");
     }
 
     /// <summary>

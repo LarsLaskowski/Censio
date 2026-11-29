@@ -109,9 +109,9 @@ public sealed class TrayMenuTests
                                       });
 
         // Assert
-        Assert.AreSequenceEqual(expectedKinds, entries.Select(entry => entry.Kind).ToArray(), "The entries should be in the order of the menu");
-        Assert.AreSequenceEqual(expectedTexts, entries.Select(entry => entry.Text).ToArray(), "The entries should carry the status, the last tick, the game, the catalog, settings, open diagnostics, the toggle, the folders, the version and Exit");
-        Assert.AreSequenceEqual(expectedEnabled, entries.Select(entry => entry.IsEnabled).ToArray(), "Status, last tick, game, catalog, version and separators should be greyed out, the rest enabled");
+        Assert.AreSequenceEqual(expectedKinds, [.. entries.Select(entry => entry.Kind)], "The entries should be in the order of the menu");
+        Assert.AreSequenceEqual(expectedTexts, [.. entries.Select(entry => entry.Text)], "The entries should carry the status, the last tick, the game, the catalog, settings, open diagnostics, the toggle, the folders, the version and Exit");
+        Assert.AreSequenceEqual(expectedEnabled, [.. entries.Select(entry => entry.IsEnabled)], "Status, last tick, game, catalog, version and separators should be greyed out, the rest enabled");
     }
 
     /// <summary>
@@ -252,8 +252,8 @@ public sealed class TrayMenuTests
         var german = TrayMenu.Create(CompanionTexts.German, germanState);
 
         // Assert
-        Assert.AreSequenceEqual(english.Select(entry => entry.Kind).ToArray(), german.Select(entry => entry.Kind).ToArray(), $"The language should not change the entries or their order: {serverMode}");
-        Assert.AreSequenceEqual(english.Select(entry => entry.IsEnabled).ToArray(), german.Select(entry => entry.IsEnabled).ToArray(), $"The language should not change which entries are enabled: {serverMode}");
+        Assert.AreSequenceEqual([.. english.Select(entry => entry.Kind)], [.. german.Select(entry => entry.Kind)], $"The language should not change the entries or their order: {serverMode}");
+        Assert.AreSequenceEqual([.. english.Select(entry => entry.IsEnabled)], [.. german.Select(entry => entry.IsEnabled)], $"The language should not change which entries are enabled: {serverMode}");
         Assert.Contains(TrayMenuEntryKind.OpenSettings, german.Select(entry => entry.Kind).ToList(), $"The German menu should hold the settings entry: {serverMode}");
         Assert.IsEmpty(SameTexts(english, german), $"Every German entry but the version should differ from the English one: {serverMode}");
     }
@@ -1543,7 +1543,7 @@ public sealed class TrayMenuTests
         // Assert
         var openCensio = entries.Single(entry => entry.Kind == TrayMenuEntryKind.OpenCensio);
 
-        Assert.AreSequenceEqual(expectedKinds, entries.Select(entry => entry.Kind).ToArray(), "Open Censio should be directly above Settings…, Settings… directly above Open diagnostics and the server line below the catalog");
+        Assert.AreSequenceEqual(expectedKinds, [.. entries.Select(entry => entry.Kind)], "Open Censio should be directly above Settings…, Settings… directly above Open diagnostics and the server line below the catalog");
         Assert.AreEqual("Open Censio", openCensio.Text, "The entry should read Open Censio");
         Assert.AreEqual(CompanionTexts.English.OpenCensioText, openCensio.Text, "The entry should carry the text of the constant");
     }
@@ -1718,7 +1718,7 @@ public sealed class TrayMenuTests
         // Assert
         var serverLine = entries.Single(entry => entry.Kind == TrayMenuEntryKind.ServerConnection);
 
-        Assert.AreSequenceEqual(expectedKinds, entries.Select(entry => entry.Kind).ToArray(), "The server line should be below the catalog, without the local server line or Open Censio");
+        Assert.AreSequenceEqual(expectedKinds, [.. entries.Select(entry => entry.Kind)], "The server line should be below the catalog, without the local server line or Open Censio");
         Assert.AreEqual("Server: connected", serverLine.Text, "The server line should show the text of the live status");
         Assert.IsFalse(serverLine.IsEnabled, "The server line should be greyed out");
     }
@@ -2566,9 +2566,7 @@ public sealed class TrayMenuTests
                               .Concat(others)
                               .Select(status => TraySnapshot.ForReplay(texts, status, tick));
 
-        return connections.Concat(replays)
-                          .Append(TraySnapshot.ForInvalidCommandLine(texts))
-                          .ToList();
+        return [.. connections, .. replays, TraySnapshot.ForInvalidCommandLine(texts)];
     }
 
     /// <summary>
@@ -2600,11 +2598,12 @@ public sealed class TrayMenuTests
     /// <returns>The English texts that the German menu repeats</returns>
     private static List<string> SameTexts(IReadOnlyList<TrayMenuEntry> english, IReadOnlyList<TrayMenuEntry> german)
     {
-        return english.Zip(german)
-                      .Where(pair => pair.First.Kind is not (TrayMenuEntryKind.Separator or TrayMenuEntryKind.Version))
-                      .Where(pair => pair.First.Text == pair.Second.Text)
-                      .Select(pair => pair.First.Text)
-                      .ToList();
+        return [
+                   .. english.Zip(german)
+                             .Where(pair => pair.First.Kind is not (TrayMenuEntryKind.Separator or TrayMenuEntryKind.Version))
+                             .Where(pair => pair.First.Text == pair.Second.Text)
+                             .Select(pair => pair.First.Text)
+               ];
     }
 
     /// <summary>

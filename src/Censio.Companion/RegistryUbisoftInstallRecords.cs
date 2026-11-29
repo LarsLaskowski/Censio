@@ -65,13 +65,14 @@ internal sealed class RegistryUbisoftInstallRecords : IUbisoftInstallRecords
                 return [];
             }
 
-            return installs.GetSubKeyNames()
-                           .Select(name => new UbisoftInstallRecord
-                                           {
-                                               Name = name,
-                                               InstallDir = ReadInstallDir(installs, name)
-                                           })
-                           .ToList();
+            return [
+                       .. installs.GetSubKeyNames()
+                                  .Select(name => new UbisoftInstallRecord
+                                                  {
+                                                      Name = name,
+                                                      InstallDir = ReadInstallDir(installs, name)
+                                                  })
+                   ];
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
         {

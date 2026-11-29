@@ -175,7 +175,7 @@ public sealed class RdaArchiveBuilder
     /// <returns>The directory</returns>
     public static byte[] DirectoryOf(params string[] paths)
     {
-        return paths.SelectMany(path => DirectoryEntry(path, 0, 0, 0)).ToArray();
+        return [.. paths.SelectMany(path => DirectoryEntry(path, 0, 0, 0))];
     }
 
     /// <summary>

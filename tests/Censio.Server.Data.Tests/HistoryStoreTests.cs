@@ -280,7 +280,7 @@ public sealed class HistoryStoreTests
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The tick of an hour ending exactly 7 days back should be folded");
         Assert.AreEqual(_hour, result.Hour, "The step should name the hour it folded into");
         Assert.IsNull(await store.ReadTickAsync(old.Id, TestContext.CancellationToken), "The folded tick should no longer be stored as a tick");
-        Assert.AreSequenceEqual(new[] { HourlyHead(_hour, 1, 1_000, 1_000, IslandName) + EntryBody(entry), TickLine(latest, IslandName, latest.Islands[0].Entries[0]) },
+        Assert.AreSequenceEqual([HourlyHead(_hour, 1, 1_000, 1_000, IslandName) + EntryBody(entry), TickLine(latest, IslandName, latest.Islands[0].Entries[0])],
                                 await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(3)),
                                 "The series should give the hourly point of the folded hour and the younger tick");
     }
@@ -310,7 +310,7 @@ public sealed class HistoryStoreTests
         // Assert
         Assert.AreEqual(HistoryOutcome.NothingToDo, result.Outcome, "No tick of an hour ending less than 7 days back should be folded");
         Assert.IsNotNull(await store.ReadTickAsync(old.Id, TestContext.CancellationToken), "The tick should stay stored");
-        Assert.AreSequenceEqual(new[] { TickLine(old, IslandName, old.Islands[0].Entries[0]), TickLine(latest, IslandName, latest.Islands[0].Entries[0]) },
+        Assert.AreSequenceEqual([TickLine(old, IslandName, old.Islands[0].Entries[0]), TickLine(latest, IslandName, latest.Islands[0].Entries[0])],
                                 await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(3)),
                                 "The series should give both ticks unchanged");
     }
@@ -338,7 +338,7 @@ public sealed class HistoryStoreTests
 
         // Assert
         Assert.AreEqual(HistoryOutcome.NothingToDo, result.Outcome, "No tick of the hour of the profile's latest tick should be folded");
-        Assert.AreSequenceEqual(new[] { TickLine(first, IslandName, first.Islands[0].Entries[0]), TickLine(second, IslandName, second.Islands[0].Entries[0]) },
+        Assert.AreSequenceEqual([TickLine(first, IslandName, first.Islands[0].Entries[0]), TickLine(second, IslandName, second.Islands[0].Entries[0])],
                                 await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(1)),
                                 "Both ticks of the latest hour should stay");
     }
@@ -398,7 +398,7 @@ public sealed class HistoryStoreTests
         // Assert
         var expected = HourlyHead(_hour, 3, 100, 300, IslandName) + Body([1.5, 4, 0.5, 0.25, 2, 20, 0.75, 1, 5d / 3, 61d / 3, -7d / 3], [(100, 6)], [(200, 2)]);
 
-        Assert.AreSequenceEqual(new[] { expected }, series, "Each mean should be the sum over the number of ticks that carried the value, integers unrounded");
+        Assert.AreSequenceEqual([expected], series, "Each mean should be the sum over the number of ticks that carried the value, integers unrounded");
     }
 
     /// <summary>
@@ -427,7 +427,7 @@ public sealed class HistoryStoreTests
         // Assert
         var expected = HourlyHead(_hour, 2, 100, 200, IslandName) + Body([null, 3, 1, 1, 1, null, 1, 1, 1, 1, 1], [(100, 1)], [(200, 1)]);
 
-        Assert.AreSequenceEqual(new[] { expected }, series, "Generation and Income, carried by no tick, should have no mean");
+        Assert.AreSequenceEqual([expected], series, "Generation and Income, carried by no tick, should have no mean");
     }
 
     /// <summary>
@@ -458,7 +458,7 @@ public sealed class HistoryStoreTests
         // Assert
         var expected = HourlyHead(_hour, 4, 100, 400, IslandName) + Body(PlainValues(), [(100, 3), (101, 3)], [(200, 4), (201, 1)]);
 
-        Assert.AreSequenceEqual(new[] { expected }, series, "An absent GUID should count as 0 over the three ticks that carried the entry");
+        Assert.AreSequenceEqual([expected], series, "An absent GUID should count as 0 over the three ticks that carried the entry");
     }
 
     /// <summary>
@@ -488,7 +488,7 @@ public sealed class HistoryStoreTests
         // Assert
         var expected = HourlyHead(_hour, 3, 5_000, 7_000, "Latest name of the hour") + EntryBody(PlainEntry(ProductGuid));
 
-        Assert.AreSequenceEqual(new[] { expected }, series, "The point should carry the hour start, the game time range, the tick count and the latest name");
+        Assert.AreSequenceEqual([expected], series, "The point should carry the hour start, the game time range, the tick count and the latest name");
     }
 
     /// <summary>
@@ -533,7 +533,7 @@ public sealed class HistoryStoreTests
 
         Assert.AreEqual(1, folded, "The next run should fold the late tick");
         Assert.HasCount(1, allSeries, "Folding all at once should give one hourly point, or the comparison below would prove nothing");
-        Assert.AreSequenceEqual(allSeries.Select(DescribeWithoutGeneration).ToList(), lateSeries.Select(DescribeWithoutGeneration).ToList(), "Counts, integer sums, game times, the name and the exact float sums should equal folding all at once");
+        Assert.AreSequenceEqual(allSeries.Select(DescribeWithoutGeneration).ToList(), [.. lateSeries.Select(DescribeWithoutGeneration)], "Counts, integer sums, game times, the name and the exact float sums should equal folding all at once");
         Assert.AreEqual(allSeries[0].Generation ?? double.NaN, lateSeries[0].Generation ?? double.NaN, meanBound, "The cancelling float sum should differ at most by the rounding of the order of additions");
     }
 
@@ -569,8 +569,8 @@ public sealed class HistoryStoreTests
 
         // Assert
         Assert.AreEqual(ServerStoreOutcome.AlreadyStored, result.Outcome, "A folded tick identity should be reported as already stored");
-        Assert.AreSequenceEqual(new[] { HourlyHead(_hour, 1, 1_000, 1_000, IslandName) + EntryBody(entry) }, await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(1)), "The hourly point should stay as it was");
-        Assert.AreSequenceEqual(new[] { profileId }, (await store.ListProfilesAsync(TestContext.CancellationToken)).Select(profile => profile.Id).ToList(), "The resend's profile should not be created");
+        Assert.AreSequenceEqual([HourlyHead(_hour, 1, 1_000, 1_000, IslandName) + EntryBody(entry)], await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(1)), "The hourly point should stay as it was");
+        Assert.AreSequenceEqual([profileId], (await store.ListProfilesAsync(TestContext.CancellationToken)).Select(profile => profile.Id).ToList(), "The resend's profile should not be created");
     }
 
     /// <summary>
@@ -860,7 +860,7 @@ public sealed class HistoryStoreTests
         Assert.AreEqual(HistoryOutcome.Failed, result.Outcome, "A failing fold step should be reported as failed");
         Assert.IsNotNull(result.Failure, "The exception behind the failure should be attached");
         Assert.AreEqual("2 2 2 4 0 0 0 0 0 0 1 1", CountRows(databaseFile), "The tick should stay whole and no hourly row or identity should be written");
-        Assert.AreSequenceEqual(new[] { TickLine(old, IslandName, old.Islands[0].Entries[0]) }, await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(1)), "The tick should still read as a tick");
+        Assert.AreSequenceEqual([TickLine(old, IslandName, old.Islands[0].Entries[0])], await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(1)), "The tick should still read as a tick");
     }
 
     /// <summary>
@@ -916,7 +916,7 @@ public sealed class HistoryStoreTests
         // Assert
         Assert.AreEqual("1 1 1 2 0 0 0 0 0 0 1 1", CountRows(databaseFile), "Only the new tick, its island and the recreated profile should remain");
         Assert.AreEqual(recreating.Id, (await store.ReadLatestTickAsync(profileId, TestContext.CancellationToken))?.Id, "The new tick should be the profile's latest");
-        Assert.AreSequenceEqual(new[] { TickLine(recreating, IslandName, recreating.Islands[0].Entries[0]) }, await ReadSeriesAsync(history, profileId, _hour.AddDays(-1), _hour.AddDays(1)), "The series should hold only the new tick");
+        Assert.AreSequenceEqual([TickLine(recreating, IslandName, recreating.Islands[0].Entries[0])], await ReadSeriesAsync(history, profileId, _hour.AddDays(-1), _hour.AddDays(1)), "The series should hold only the new tick");
     }
 
     /// <summary>
@@ -1078,7 +1078,7 @@ public sealed class HistoryStoreTests
         var found = FindNamesInFiles(databaseFile, DeletedProfileName, DeletedProfileRename, DeletedIslandName, DeletedIslandRename, KeptProfileName, KeptIslandName);
 
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The clean-up should be done");
-        Assert.AreSequenceEqual(new[] { KeptProfileName, KeptIslandName }, found, "Only the kept profile's names should occur in the database files");
+        Assert.AreSequenceEqual([KeptProfileName, KeptIslandName], found, "Only the kept profile's names should occur in the database files");
     }
 
     /// <summary>
@@ -1116,7 +1116,7 @@ public sealed class HistoryStoreTests
         var found = FindNamesInFiles(databaseFile, DeletedReplacedRouteName, DeletedReplacedFolderName, DeletedRouteName, DeletedFolderName, KeptRouteName, KeptFolderName);
 
         Assert.AreEqual(HistoryOutcome.Done, result.Outcome, "The clean-up should be done");
-        Assert.AreSequenceEqual(new[] { KeptRouteName, KeptFolderName }, found, "Only the kept profile's route and folder names should occur in the database files");
+        Assert.AreSequenceEqual([KeptRouteName, KeptFolderName], found, "Only the kept profile's route and folder names should occur in the database files");
     }
 
     /// <summary>
@@ -1222,7 +1222,7 @@ public sealed class HistoryStoreTests
         var series = await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(1));
 
         // Assert
-        Assert.AreSequenceEqual(new[] { TickLine(tick, IslandName, first) }, series, "The tick should be read by the first entry of the good");
+        Assert.AreSequenceEqual([TickLine(tick, IslandName, first)], series, "The tick should be read by the first entry of the good");
     }
 
     /// <summary>
@@ -1250,7 +1250,7 @@ public sealed class HistoryStoreTests
         // Assert
         var expected = HourlyHead(_hour, 2, 10 * Minute, 20 * Minute, IslandName) + Body([2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3], [(100, 6)], [(200, 4)]);
 
-        Assert.AreSequenceEqual(new[] { expected }, await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(1)), "The hourly point should hold the means of the first entries only");
+        Assert.AreSequenceEqual([expected], await ReadSeriesAsync(history, profileId, _hour, _hour.AddHours(1)), "The hourly point should hold the means of the first entries only");
     }
 
     /// <summary>
@@ -1436,7 +1436,7 @@ public sealed class HistoryStoreTests
         var trend = await history.ReadGoodTrendAsync(query, TestContext.CancellationToken);
 
         // Assert
-        Assert.AreSequenceEqual(new double?[] { 12, 13, 14, 15 }, trend.Points.Select(point => point.Generation), "The newest points should be returned, oldest first");
+        Assert.AreSequenceEqual([12, 13, 14, 15], trend.Points.Select(point => point.Generation), "The newest points should be returned, oldest first");
         Assert.AreEqual(6, trend.TotalCount, "The count should hold the hourly point and the five ticks of the range");
     }
 
@@ -1455,7 +1455,7 @@ public sealed class HistoryStoreTests
         var count = (2 * HistoryStore.TrendPartSize) + 30;
         var maxPoints = count - 5;
 
-        await StoreAsync(store, Enumerable.Range(1, count).Select(index => GoodTick(profileId, index * 5, index)).ToArray());
+        await StoreAsync(store, [.. Enumerable.Range(1, count).Select(index => GoodTick(profileId, index * 5, index))]);
 
         var query = GoodQuery(profileId, [TrendIsland(IslandKey)], _hour, _hour.AddHours(2), maxPoints);
 
@@ -1508,7 +1508,7 @@ public sealed class HistoryStoreTests
 
         // Assert
         Assert.IsFalse(completedWhileHeld, "The read should wait while the trend gate is held");
-        Assert.AreSequenceEqual(new double?[] { 1 }, trend.Points.Select(point => point.Generation), "The read should give its point once the gate is free");
+        Assert.AreSequenceEqual([1], trend.Points.Select(point => point.Generation), "The read should give its point once the gate is free");
     }
 
     /// <summary>
@@ -1689,7 +1689,7 @@ public sealed class HistoryStoreTests
         var profileId = Guid.NewGuid();
         var count = HistoryStore.TrendPartSize + 20;
 
-        await StoreAsync(store, Enumerable.Range(1, count).Select(index => GoodTick(profileId, index * 10, index)).ToArray());
+        await StoreAsync(store, [.. Enumerable.Range(1, count).Select(index => GoodTick(profileId, index * 10, index))]);
         await StoreAsync(store, GoodTick(profileId, Hour + Minute, 1_000), GoodTick(profileId, Hour + (2 * Minute), 2_000), GoodTick(profileId, Hour + (3 * Minute), 3_000));
 
         var query = GoodQuery(profileId, [TrendIsland(IslandKey)], _hour, _hour.AddHours(2), 100, HistoryTrendResolution.Hours);
@@ -1705,7 +1705,7 @@ public sealed class HistoryStoreTests
                        };
 
         Assert.AreSequenceEqual(expected, trend.Points.Select(DescribeGoodPoint), "The ticks of the long hour should all count once in its mean, whatever part they were read in");
-        Assert.AreSequenceEqual(new[] { $"hourly 10 {count * 10} False", $"hourly {Hour + Minute} {Hour + (3 * Minute)} False" }, trend.Points.Select(DescribeGoodGameTimes), "The hours should carry the smallest and largest game time of all their ticks");
+        Assert.AreSequenceEqual([$"hourly 10 {count * 10} False", $"hourly {Hour + Minute} {Hour + (3 * Minute)} False"], trend.Points.Select(DescribeGoodGameTimes), "The hours should carry the smallest and largest game time of all their ticks");
         Assert.AreEqual(2, trend.TotalCount, "The count should be the hours that hold a tick");
     }
 
@@ -1955,7 +1955,7 @@ public sealed class HistoryStoreTests
         var maxPoints = HistoryStore.TrendPartSize;
         var count = maxPoints + 10;
 
-        await StoreAsync(store, Enumerable.Range(1, count).Select(index => Tick(profileId, index * 5, index, Island(IslandKey, IslandName, TrendEntry(ProductGuid, 0f, 0f, index, 1)))).ToArray());
+        await StoreAsync(store, [.. Enumerable.Range(1, count).Select(index => Tick(profileId, index * 5, index, Island(IslandKey, IslandName, TrendEntry(ProductGuid, 0f, 0f, index, 1))))]);
 
         var query = GoodsQuery(profileId, TrendIsland(IslandKey), [ProductGuid], _hour, _hour.AddHours(1), maxPoints);
 
@@ -2078,7 +2078,7 @@ public sealed class HistoryStoreTests
         var figuresHourly = figures.Points.Where(point => point.IsHourly).Select(point => point.Buildings).ToList();
 
         Assert.AreEqual(3, folded, "The three ticks of the first hour should have been folded");
-        Assert.AreSequenceEqual(new long?[] { 18 }, figuresHourly, "The figures should add in GUID order and round the doubles' sum 18.499999999999996 to 18");
+        Assert.AreSequenceEqual([18], figuresHourly, "The figures should add in GUID order and round the doubles' sum 18.499999999999996 to 18");
         Assert.AreSequenceEqual(figuresHourly, islandsHourly, "The islands read should give the folded hour the buildings of the island's figures");
     }
 
@@ -2151,7 +2151,7 @@ public sealed class HistoryStoreTests
 
         // Assert
         Assert.IsFalse(completedWhileHeld, "The read should wait while the trend gate is held");
-        Assert.AreSequenceEqual(new[] { $"tick {FormatTime(_hour.AddSeconds(10 * Minute))} {{1=3}}" }, trend.Points.Select(DescribeIslandsPoint), "The read should give its point once the gate is free");
+        Assert.AreSequenceEqual([$"tick {FormatTime(_hour.AddSeconds(10 * Minute))} {{1=3}}"], trend.Points.Select(DescribeIslandsPoint), "The read should give its point once the gate is free");
     }
 
     /// <summary>
@@ -2575,7 +2575,7 @@ public sealed class HistoryStoreTests
     /// <returns>The entry</returns>
     private static ContractTickEntry UniformEntry(int productGuid, float floatValue, int integerValue, Dictionary<int, int> workforce, Dictionary<int, int> buildings)
     {
-        return Entry(productGuid, Enumerable.Repeat<float?>(floatValue, 8).ToArray(), [integerValue, integerValue, integerValue], workforce, buildings);
+        return Entry(productGuid, [.. Enumerable.Repeat<float?>(floatValue, 8)], [integerValue, integerValue, integerValue], workforce, buildings);
     }
 
     /// <summary>
@@ -3006,7 +3006,7 @@ public sealed class HistoryStoreTests
     {
         var files = new[] { databaseFile, databaseFile + "-wal", databaseFile + "-shm" }.Select(ReadSharedBytes).ToList();
 
-        return names.Where(name => files.Any(bytes => bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0)).ToList();
+        return [.. names.Where(name => files.Any(bytes => bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0))];
     }
 
     /// <summary>
@@ -3131,7 +3131,7 @@ public sealed class HistoryStoreTests
     {
         var series = await history.ReadSeriesAsync(Query(profileId, rangeStart, rangeEnd), TestContext.CancellationToken);
 
-        return series.Select(DescribePoint).ToList();
+        return [.. series.Select(DescribePoint)];
     }
 
     /// <summary>

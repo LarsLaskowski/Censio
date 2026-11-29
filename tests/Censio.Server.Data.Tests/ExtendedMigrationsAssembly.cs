@@ -59,9 +59,7 @@ public sealed class ExtendedMigrationsAssembly : IMigrationsAssembly
     /// <summary>
     /// Gets the identifiers of the real migrations, in the order they are applied.
     /// </summary>
-    public static IReadOnlyList<string> RealMigrationIds => FindMigrations(RealAssembly).Select(ReadMigrationId)
-                                                                                        .Order(StringComparer.Ordinal)
-                                                                                        .ToList();
+    public static IReadOnlyList<string> RealMigrationIds => [.. FindMigrations(RealAssembly).Select(ReadMigrationId).Order(StringComparer.Ordinal)];
 
     #endregion // Properties
 

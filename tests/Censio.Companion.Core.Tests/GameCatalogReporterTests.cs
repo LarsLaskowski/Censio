@@ -128,7 +128,7 @@ public sealed class GameCatalogReporterTests
 
         // Assert
         Assert.AreSequenceEqual(_oncePerRole,
-                                Messages().Order(StringComparer.Ordinal).ToArray(),
+                                [.. Messages().Order(StringComparer.Ordinal)],
                                 "Each role of the GUID should be reported once");
     }
 
@@ -269,7 +269,7 @@ public sealed class GameCatalogReporterTests
 
         var reporter = CreateReporter();
 
-        reporter.Report(Tick(1, [Entry(1, buildings: Enumerable.Range(1, GameCatalogReporter.MaxReports + 50).ToArray())]));
+        reporter.Report(Tick(1, [Entry(1, buildings: [.. Enumerable.Range(1, GameCatalogReporter.MaxReports + 50)])]));
 
         var before = _logger.Entries.Count;
 

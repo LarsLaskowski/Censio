@@ -146,7 +146,7 @@ public sealed class AnonymiserCommandTests
         Assert.AreEqual(AnonymiserCommand.SuccessCode, run.Code, "A successful run should exit with 0");
         Assert.AreEqual($"Anonymised 3 frames to {output}{Environment.NewLine}", run.Output, "Only the frame count and the output as typed should be printed");
         Assert.AreEqual(string.Empty, run.Error, "Nothing should be printed on standard error");
-        Assert.AreSequenceEqual(new[] { OutputName, InputName }, FolderEntries(), "Only the output should be added, no temporary file left");
+        Assert.AreSequenceEqual([OutputName, InputName], FolderEntries(), "Only the output should be added, no temporary file left");
         Assert.StartsWith($"{{\"format\":\"{PipeRecordingFormat.FormatName}\"", await File.ReadAllTextAsync(output, TestContext.CancellationToken), "The output should be a recording");
     }
 
@@ -173,7 +173,7 @@ public sealed class AnonymiserCommandTests
         Assert.AreEqual(AnonymiserCommand.SuccessCode, run.Code, "A failing standard output should not fail the run");
         Assert.AreEqual(string.Empty, run.Error, "Nothing should be printed on standard error");
         Assert.AreEqual(1, standardOutput.WriteCount, "The success line should have been tried once");
-        Assert.AreSequenceEqual(new[] { OutputName, InputName }, FolderEntries(), "The output should stay and no temporary file should be left");
+        Assert.AreSequenceEqual([OutputName, InputName], FolderEntries(), "The output should stay and no temporary file should be left");
         Assert.HasCount(4, lines, "The output should hold the header and the three frame lines");
         Assert.IsNull(PipeRecordingFormat.CheckHeader(Encoding.UTF8.GetBytes(lines[0])), "The output should start with a valid header");
         Assert.AreEqual(3, lines.Skip(1).Count(line => PipeRecordingFormat.TryParseFrameLine(Encoding.UTF8.GetBytes(line), out _, out _)), "Every frame line of the output should be valid");
@@ -240,7 +240,7 @@ public sealed class AnonymiserCommandTests
 
         // Assert
         AssertError(run, reason, description);
-        Assert.AreSequenceEqual(new[] { InputName }, FolderEntries(), $"No output and no temporary file should be left ({description})");
+        Assert.AreSequenceEqual([InputName], FolderEntries(), $"No output and no temporary file should be left ({description})");
     }
 
     /// <summary>
@@ -263,7 +263,7 @@ public sealed class AnonymiserCommandTests
 
         // Assert
         AssertError(run, $"frame cannot be anonymised in line {line}", description);
-        Assert.AreSequenceEqual(new[] { InputName }, FolderEntries(), $"No output and no temporary file should be left ({description})");
+        Assert.AreSequenceEqual([InputName], FolderEntries(), $"No output and no temporary file should be left ({description})");
     }
 
     /// <summary>
@@ -289,7 +289,7 @@ public sealed class AnonymiserCommandTests
 
         // Assert
         AssertError(run, "output file exists");
-        Assert.AreSequenceEqual(new[] { OutputName, InputName }, FolderEntries(), "No temporary file should be left");
+        Assert.AreSequenceEqual([OutputName, InputName], FolderEntries(), "No temporary file should be left");
         Assert.AreEqual(expected, DescribeExisting(output), "The existing output should be unchanged");
     }
 
@@ -311,7 +311,7 @@ public sealed class AnonymiserCommandTests
         // Assert
         AssertError(run, "output is the input");
         Assert.AreSequenceEqual(content, await File.ReadAllBytesAsync(input, TestContext.CancellationToken), "The input should be unchanged");
-        Assert.AreSequenceEqual(new[] { InputName }, FolderEntries(), "No temporary file should be left");
+        Assert.AreSequenceEqual([InputName], FolderEntries(), "No temporary file should be left");
     }
 
     /// <summary>
@@ -330,7 +330,7 @@ public sealed class AnonymiserCommandTests
 
         // Assert
         AssertError(run, "write failed");
-        Assert.AreSequenceEqual(new[] { InputName }, FolderEntries(), "No folder and no file should be created");
+        Assert.AreSequenceEqual([InputName], FolderEntries(), "No folder and no file should be created");
     }
 
     /// <summary>
@@ -360,7 +360,7 @@ public sealed class AnonymiserCommandTests
 
         // Assert
         AssertError(run, "read failed");
-        Assert.AreSequenceEqual(new[] { InputName }, FolderEntries(), "No output and no temporary file should exist");
+        Assert.AreSequenceEqual([InputName], FolderEntries(), "No output and no temporary file should exist");
     }
 
     /// <summary>
@@ -429,7 +429,7 @@ public sealed class AnonymiserCommandTests
 
         // Assert
         AssertError(run, "cancelled");
-        Assert.AreSequenceEqual(new[] { InputName }, FolderEntries(), "No output and no temporary file should be left");
+        Assert.AreSequenceEqual([InputName], FolderEntries(), "No output and no temporary file should be left");
     }
 
     /// <summary>
@@ -536,7 +536,7 @@ public sealed class AnonymiserCommandTests
     /// <returns>The names</returns>
     private string[] FolderEntries()
     {
-        return Directory.GetFileSystemEntries(_root).Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal).ToArray();
+        return [.. Directory.GetFileSystemEntries(_root).Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>

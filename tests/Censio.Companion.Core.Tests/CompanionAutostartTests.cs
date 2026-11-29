@@ -81,7 +81,7 @@ public sealed class CompanionAutostartTests
         // Assert
         Assert.IsTrue(isEnabled, "An entry with the quoted path of this executable should be on");
         Assert.IsTrue(autostart.IsEnabled, "IsEnabled should keep the state of the refresh");
-        Assert.AreSequenceEqual(new[] { EntryName }, _store.Reads.ToArray(), "The refresh should read the entry Censio Companion once");
+        Assert.AreSequenceEqual([EntryName], [.. _store.Reads], "The refresh should read the entry Censio Companion once");
     }
 
     /// <summary>
@@ -219,7 +219,7 @@ public sealed class CompanionAutostartTests
         autostart.Toggle();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { (EntryName, _command) }, _store.Writes.ToArray(), "The click should write the quoted path once under Censio Companion");
+        Assert.AreSequenceEqual([(EntryName, _command)], _store.Writes.ToArray(), "The click should write the quoted path once under Censio Companion");
         Assert.AreEqual('"', _command[0], "The command should start with a double quote");
         Assert.AreEqual('"', _command[^1], "The command should end with a double quote");
         Assert.AreEqual(_exePath.Length + 2, _command.Length, "The command should hold the path and the two quotes only");
@@ -264,7 +264,7 @@ public sealed class CompanionAutostartTests
         autostart.Toggle();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { EntryName }, _store.Removals.ToArray(), "The click should remove Censio Companion once");
+        Assert.AreSequenceEqual([EntryName], [.. _store.Removals], "The click should remove Censio Companion once");
         Assert.IsNull(_store.GetCommand(EntryName), "The entry should be gone");
         Assert.IsEmpty(_store.Writes, "Turning off should write nothing");
     }
@@ -390,7 +390,7 @@ public sealed class CompanionAutostartTests
         // Assert
         Assert.IsEmpty(_store.Writes, "A refused path should write nothing");
         Assert.IsEmpty(_store.Removals, "A refused path should remove nothing");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Warning, ChangeFailedMessage, (Exception?)null) }, _logger.Entries.ToArray(), "A refused path should log the change warning without an exception");
+        Assert.AreSequenceEqual([(LogLevel.Warning, ChangeFailedMessage, (Exception?)null)], _logger.Entries.ToArray(), "A refused path should log the change warning without an exception");
     }
 
     /// <summary>
@@ -448,7 +448,7 @@ public sealed class CompanionAutostartTests
         // Assert
         Assert.IsFalse(isEnabled, "A failed read should show off");
         Assert.IsFalse(autostart.IsEnabled, "IsEnabled should be off after a failed read");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Warning, ReadFailedMessage, (Exception?)exception) }, _logger.Entries.ToArray(), "A failed read should log the read warning with the exception");
+        Assert.AreSequenceEqual([(LogLevel.Warning, ReadFailedMessage, (Exception?)exception)], _logger.Entries.ToArray(), "A failed read should log the read warning with the exception");
     }
 
     /// <summary>
@@ -472,7 +472,7 @@ public sealed class CompanionAutostartTests
         // Assert
         Assert.IsFalse(isEnabled, "A failed read should show off");
         Assert.HasCount(2, _store.Reads, "Every refresh should try to read");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Warning, ReadFailedMessage, (Exception?)exception) }, _logger.Entries.ToArray(), "A repeated failure should log the warning once");
+        Assert.AreSequenceEqual([(LogLevel.Warning, ReadFailedMessage, (Exception?)exception)], _logger.Entries.ToArray(), "A repeated failure should log the warning once");
     }
 
     /// <summary>
@@ -496,7 +496,7 @@ public sealed class CompanionAutostartTests
         autostart.Refresh();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { (LogLevel.Warning, ReadFailedMessage, (Exception?)first), (LogLevel.Warning, ReadFailedMessage, (Exception?)second) }, _logger.Entries.ToArray(), "A failure after a successful read should log again");
+        Assert.AreSequenceEqual([(LogLevel.Warning, ReadFailedMessage, (Exception?)first), (LogLevel.Warning, ReadFailedMessage, (Exception?)second)], _logger.Entries.ToArray(), "A failure after a successful read should log again");
     }
 
     /// <summary>
@@ -519,7 +519,7 @@ public sealed class CompanionAutostartTests
 
         // Assert
         Assert.HasCount(1, _store.Writes, "The click should have tried to write once");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Warning, ChangeFailedMessage, (Exception?)exception) }, _logger.Entries.ToArray(), "A failed write should log the change warning with the exception only");
+        Assert.AreSequenceEqual([(LogLevel.Warning, ChangeFailedMessage, (Exception?)exception)], _logger.Entries.ToArray(), "A failed write should log the change warning with the exception only");
     }
 
     /// <summary>
@@ -544,7 +544,7 @@ public sealed class CompanionAutostartTests
         // Assert
         Assert.HasCount(1, _store.Removals, "The click should have tried to remove once");
         Assert.AreEqual(_command, _store.GetCommand(EntryName), "The entry should stay after a failed removal");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Warning, ChangeFailedMessage, (Exception?)exception) }, _logger.Entries.ToArray(), "A failed removal should log the change warning with the exception only");
+        Assert.AreSequenceEqual([(LogLevel.Warning, ChangeFailedMessage, (Exception?)exception)], _logger.Entries.ToArray(), "A failed removal should log the change warning with the exception only");
     }
 
     /// <summary>
@@ -564,7 +564,7 @@ public sealed class CompanionAutostartTests
         // Assert
         Assert.IsEmpty(_store.Writes, "Without an executable path nothing should be written");
         Assert.IsEmpty(_store.Removals, "Without an executable path nothing should be removed");
-        Assert.AreSequenceEqual(new[] { (LogLevel.Warning, ChangeFailedMessage, (Exception?)null) }, _logger.Entries.ToArray(), "Without an executable path the change warning should be logged without an exception");
+        Assert.AreSequenceEqual([(LogLevel.Warning, ChangeFailedMessage, (Exception?)null)], _logger.Entries.ToArray(), "Without an executable path the change warning should be logged without an exception");
     }
 
     /// <summary>
@@ -582,7 +582,7 @@ public sealed class CompanionAutostartTests
         autostart.Toggle();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { (LogLevel.Information, "Autostart enabled", (Exception?)null) }, _logger.Entries.ToArray(), "Turning on should log Autostart enabled only");
+        Assert.AreSequenceEqual([(LogLevel.Information, "Autostart enabled", (Exception?)null)], _logger.Entries.ToArray(), "Turning on should log Autostart enabled only");
         Assert.DoesNotContain(_exePath, _logger.Entries[0].Message, "The line should not hold the executable path");
     }
 
@@ -603,7 +603,7 @@ public sealed class CompanionAutostartTests
         autostart.Toggle();
 
         // Assert
-        Assert.AreSequenceEqual(new[] { (LogLevel.Information, "Autostart disabled", (Exception?)null) }, _logger.Entries.ToArray(), "Turning off should log Autostart disabled only");
+        Assert.AreSequenceEqual([(LogLevel.Information, "Autostart disabled", (Exception?)null)], _logger.Entries.ToArray(), "Turning off should log Autostart disabled only");
         Assert.DoesNotContain(_exePath, _logger.Entries[0].Message, "The line should not hold the executable path");
     }
 
@@ -631,7 +631,7 @@ public sealed class CompanionAutostartTests
         // Assert
         var touched = _store.Writes.Select(write => write.Name).Concat(_store.Removals).ToArray();
 
-        Assert.AreSequenceEqual(new[] { EntryName }, touched, "The click should write or remove the entry Censio Companion only");
+        Assert.AreSequenceEqual([EntryName], touched, "The click should write or remove the entry Censio Companion only");
         Assert.AreEqual($"\"{_otherPath}\" /background", _store.GetCommand("OneDrive"), "Another program's entry should stay");
         Assert.AreEqual(_command, _store.GetCommand("Censio Companion (old)"), "An entry of another name should stay");
     }

@@ -94,7 +94,7 @@ public sealed class PipeFrameReaderTests
     public async Task PipeFrameReaderStreamEndsInPrefixReturnsTruncated(int prefixBytes)
     {
         // Arrange
-        using var stream = new ChunkedStream(PipeFrameBuilder.RawLength(8).Take(prefixBytes).ToArray());
+        using var stream = new ChunkedStream([.. PipeFrameBuilder.RawLength(8).Take(prefixBytes)]);
         var reader = new PipeFrameReader(stream);
 
         // Act

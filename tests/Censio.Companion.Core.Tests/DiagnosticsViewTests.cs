@@ -103,7 +103,7 @@ public sealed class DiagnosticsViewTests
         var columns = DiagnosticsView.Columns;
 
         // Assert
-        Assert.AreSequenceEqual(expected, columns.ToArray(), "The columns should be the ones of the window, in order");
+        Assert.AreSequenceEqual(expected, [.. columns], "The columns should be the ones of the window, in order");
     }
 
     /// <summary>
@@ -125,7 +125,7 @@ public sealed class DiagnosticsViewTests
         var view = DiagnosticsView.Create("Receiving", tick, CreateClock());
 
         // Assert
-        Assert.AreSequenceEqual(new[] { "Status: Receiving", "Last tick: 17:09:04, 2 islands", expected }, view.HeaderLines.ToArray(), "The header should hold the status, the last tick and the game time");
+        Assert.AreSequenceEqual(["Status: Receiving", "Last tick: 17:09:04, 2 islands", expected], [.. view.HeaderLines], "The header should hold the status, the last tick and the game time");
         Assert.AreSame(tick, view.Tick, "The view should show the given tick");
     }
 
@@ -146,7 +146,7 @@ public sealed class DiagnosticsViewTests
         // Assert
         string[] expected = ["Status: Receiving", "Last tick: 17:09:04, 2 islands", "Game time: 100 (no data yet)"];
 
-        Assert.AreSequenceEqual(expected, view.HeaderLines.ToArray(), "The game time should carry the no-data marker");
+        Assert.AreSequenceEqual(expected, [.. view.HeaderLines], "The game time should carry the no-data marker");
     }
 
     /// <summary>
@@ -176,7 +176,7 @@ public sealed class DiagnosticsViewTests
 
         int[] indexes = [0, 1, 2];
 
-        Assert.AreSequenceEqual(indexes, Enumerable.Range(0, view.Count).Select(index => view[index].Index).ToArray(), "Each row should carry its index");
+        Assert.AreSequenceEqual(indexes, [.. Enumerable.Range(0, view.Count).Select(index => view[index].Index)], "Each row should carry its index");
     }
 
     /// <summary>
@@ -198,7 +198,7 @@ public sealed class DiagnosticsViewTests
 
         // Assert
         Assert.HasCount(3, view, "The island without entries should have one row");
-        Assert.AreSequenceEqual(expected, view[1].Cells.ToArray(), "The row should hold the key columns, (no entries) and empty values");
+        Assert.AreSequenceEqual(expected, [.. view[1].Cells], "The row should hold the key columns, (no entries) and empty values");
         Assert.AreEqual("(no entries)", DiagnosticsView.NoEntriesText, "The text of the good column should be (no entries)");
     }
 
@@ -229,7 +229,7 @@ public sealed class DiagnosticsViewTests
 
         // Assert
         Assert.AreEqual(isNegative, float.IsNegative(input), "The input should keep its sign bit");
-        Assert.AreSequenceEqual(Enumerable.Repeat(expected, _floatColumns.Length).ToArray(), _floatColumns.Select(column => row.Cells[column]).ToArray(), "Every float column should show the shortest invariant text");
+        Assert.AreSequenceEqual([.. Enumerable.Repeat(expected, _floatColumns.Length)], [.. _floatColumns.Select(column => row.Cells[column])], "Every float column should show the shortest invariant text");
     }
 
     /// <summary>
@@ -248,7 +248,7 @@ public sealed class DiagnosticsViewTests
         // Assert
         string[] expected = ["-77", "-123", "-1", "-2000", "-2147483648"];
 
-        Assert.AreSequenceEqual(expected, new[] { row.Cells[0], row.Cells[5], row.Cells[11], row.Cells[12], row.Cells[14] }, "Region, good, buildings, maintenance and profit should show their negative values");
+        Assert.AreSequenceEqual(expected, [row.Cells[0], row.Cells[5], row.Cells[11], row.Cells[12], row.Cells[14]], "Region, good, buildings, maintenance and profit should show their negative values");
     }
 
     /// <summary>
@@ -291,7 +291,7 @@ public sealed class DiagnosticsViewTests
 
         string[] expected = ["1234567", "1234567", "-2.5", "1234567", "1234567", "-2.5", "1234567"];
 
-        Assert.AreSequenceEqual(expected, new[] { cells[0], cells[5], cells[6], cells[11], cells[12], cells[13], cells[14] }, "The cells should use the decimal point and no digit grouping");
+        Assert.AreSequenceEqual(expected, [cells[0], cells[5], cells[6], cells[11], cells[12], cells[13], cells[14]], "The cells should use the decimal point and no digit grouping");
     }
 
     /// <summary>
@@ -316,7 +316,7 @@ public sealed class DiagnosticsViewTests
         string[] expected = ["Last tick: 17:09:04, 3 islands", "Game time: 500"];
 
         Assert.IsTrue(parsed, "The speed should be valid");
-        Assert.AreSequenceEqual(expected, view.HeaderLines.Skip(1).ToArray(), "The header should carry the receive time and the game time of the last tick");
+        Assert.AreSequenceEqual(expected, [.. view.HeaderLines.Skip(1)], "The header should carry the receive time and the game time of the last tick");
         Assert.AreSequenceEqual(ExpectedRows(), RowTexts(view), "The table should hold the GUIDs and values of the last tick's frames");
     }
 
@@ -338,7 +338,7 @@ public sealed class DiagnosticsViewTests
         var replayView = DiagnosticsView.Create("Replay finished", replay.LatestTick, clock);
 
         // Assert
-        Assert.AreSequenceEqual(replayView.HeaderLines.Skip(1).ToArray(), liveView.HeaderLines.Skip(1).ToArray(), "The live header should equal the replayed one, the status aside");
+        Assert.AreSequenceEqual([.. replayView.HeaderLines.Skip(1)], [.. liveView.HeaderLines.Skip(1)], "The live header should equal the replayed one, the status aside");
         Assert.AreSequenceEqual(RowTexts(replayView), RowTexts(liveView), "The live table should equal the replayed one");
         Assert.AreSequenceEqual(ExpectedRows(), RowTexts(liveView), "The live table should hold the values of the frames");
     }
@@ -358,7 +358,7 @@ public sealed class DiagnosticsViewTests
         // Assert
         string[] expected = ["Status: Receiving", "Last tick: none"];
 
-        Assert.AreSequenceEqual(expected, view.HeaderLines.ToArray(), "The header should hold the status and Last tick: none only");
+        Assert.AreSequenceEqual(expected, [.. view.HeaderLines], "The header should hold the status and Last tick: none only");
         Assert.IsEmpty(view, "The table should be empty");
         Assert.IsNull(view.Tick, "The view should show no tick");
     }
@@ -378,7 +378,7 @@ public sealed class DiagnosticsViewTests
         // Assert
         string[] expected = ["Status: Invalid command line", "Last tick: none"];
 
-        Assert.AreSequenceEqual(expected, view.HeaderLines.ToArray(), "The header should name the invalid command line and show no last tick");
+        Assert.AreSequenceEqual(expected, [.. view.HeaderLines], "The header should name the invalid command line and show no last tick");
         Assert.IsEmpty(view, "The table should be empty");
     }
 
@@ -571,7 +571,7 @@ public sealed class DiagnosticsViewTests
 
         Assert.IsNotNull(row, "The item should be a row");
         Assert.AreEqual(2, row.Index, "The row should carry its index");
-        Assert.AreSequenceEqual(view[2].Cells.ToArray(), row.Cells.ToArray(), "The row should have the cells of the typed indexer");
+        Assert.AreSequenceEqual([.. view[2].Cells], [.. row.Cells], "The row should have the cells of the typed indexer");
     }
 
     /// <summary>
@@ -675,10 +675,10 @@ public sealed class DiagnosticsViewTests
         string[] expected = ["30", "10", "20"];
         int[] indexes = [0, 1, 2];
 
-        Assert.AreSequenceEqual(indexes, typedRows.Select(row => row.Index).ToArray(), "The typed enumeration should yield the rows in order");
-        Assert.AreSequenceEqual(expected, typedRows.Select(row => row.Cells[5]).ToArray(), "The typed enumeration should yield the cells of each row");
-        Assert.AreSequenceEqual(indexes, untypedRows.Select(row => row.Index).ToArray(), "The untyped enumeration should yield the rows in order");
-        Assert.AreSequenceEqual(expected, untypedRows.Select(row => row.Cells[5]).ToArray(), "The untyped enumeration should yield the cells of each row");
+        Assert.AreSequenceEqual(indexes, [.. typedRows.Select(row => row.Index)], "The typed enumeration should yield the rows in order");
+        Assert.AreSequenceEqual(expected, [.. typedRows.Select(row => row.Cells[5])], "The typed enumeration should yield the cells of each row");
+        Assert.AreSequenceEqual(indexes, [.. untypedRows.Select(row => row.Index)], "The untyped enumeration should yield the rows in order");
+        Assert.AreSequenceEqual(expected, [.. untypedRows.Select(row => row.Cells[5])], "The untyped enumeration should yield the cells of each row");
     }
 
     /// <summary>
@@ -700,7 +700,7 @@ public sealed class DiagnosticsViewTests
 
         Assert.IsNull(array[0], "The slot before the index should stay empty");
         Assert.IsNull(array[4], "The slot after the rows should stay empty");
-        Assert.AreSequenceEqual(expected, array.Skip(1).Take(3).Cast<DiagnosticsRow>().Select(row => row.Cells[5]).ToArray(), "The rows should be copied in order from the index on");
+        Assert.AreSequenceEqual(expected, [.. array.Skip(1).Take(3).Cast<DiagnosticsRow>().Select(row => row.Cells[5])], "The rows should be copied in order from the index on");
     }
 
     /// <summary>

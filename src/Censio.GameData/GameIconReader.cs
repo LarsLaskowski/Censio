@@ -236,7 +236,7 @@ public static class GameIconReader
             failure = new GameIconError(GameIconErrorKind.ArchiveMissing, UiArchiveName);
         }
 
-        return ranked.OrderBy(item => item.Rank).Select(item => item.Path).ToList();
+        return [.. ranked.OrderBy(item => item.Rank).Select(item => item.Path)];
     }
 
     /// <summary>

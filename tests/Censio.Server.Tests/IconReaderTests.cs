@@ -103,7 +103,7 @@ public sealed class IconReaderTests
         // Assert
         Assert.AreEqual(1, callsWhileFirstInFlight, "The read function should be called once while the first read is in flight");
         Assert.IsFalse(secondCompletedWhileFirstInFlight, "The second read should wait while the first read is in flight");
-        Assert.AreSequenceEqual(new[] { FirstReference, SecondReference }, _references.ToList(), "The read function should be called twice, the second read after the first");
+        Assert.AreSequenceEqual([FirstReference, SecondReference], _references.ToList(), "The read function should be called twice, the second read after the first");
         Assert.AreSequenceEqual(Encoding.UTF8.GetBytes(FirstReference), icons[0], "The first reader should get the bytes of its reference");
         Assert.AreSequenceEqual(Encoding.UTF8.GetBytes(SecondReference), icons[1], "The second reader should get the bytes of its reference");
     }
@@ -139,7 +139,7 @@ public sealed class IconReaderTests
         var laterIcon = await reader.ReadAsync(LaterReference, TestContext.CancellationToken).WaitAsync(_waitBound, TestContext.CancellationToken);
 
         Assert.AreSequenceEqual(Encoding.UTF8.GetBytes(LaterReference), laterIcon, "A later read should run once the read in flight ended");
-        Assert.AreSequenceEqual(new[] { FirstReference, LaterReference }, _references.ToList(), "The cancelled caller should cause no call of the read function");
+        Assert.AreSequenceEqual([FirstReference, LaterReference], _references.ToList(), "The cancelled caller should cause no call of the read function");
     }
 
     /// <summary>

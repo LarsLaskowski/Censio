@@ -3116,12 +3116,13 @@ public sealed class GameCatalogReaderTests
     /// <returns>The lines</returns>
     private List<string> Snapshot()
     {
-        return Directory.EnumerateFileSystemEntries(_root, "*", SearchOption.AllDirectories)
-                        .Order(StringComparer.Ordinal)
-                        .Select(path => File.Exists(path)
-                                            ? string.Create(CultureInfo.InvariantCulture, $"{path} {new FileInfo(path).Length} {File.GetLastWriteTimeUtc(path).Ticks}")
-                                            : path)
-                        .ToList();
+        return [
+                   .. Directory.EnumerateFileSystemEntries(_root, "*", SearchOption.AllDirectories)
+                               .Order(StringComparer.Ordinal)
+                               .Select(path => File.Exists(path)
+                                                   ? string.Create(CultureInfo.InvariantCulture, $"{path} {new FileInfo(path).Length} {File.GetLastWriteTimeUtc(path).Ticks}")
+                                                   : path)
+               ];
     }
 
     #endregion // Helpers

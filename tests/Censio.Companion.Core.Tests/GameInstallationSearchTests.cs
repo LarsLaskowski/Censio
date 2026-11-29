@@ -365,10 +365,12 @@ public sealed class GameInstallationSearchTests
         CreateInstallations(installed);
 
         var sample = new RegExportUbisoftInstallRecords(Path.Combine(AppContext.BaseDirectory, "Fixtures", "GameInstallation", "ubisoft-connect-installs.reg")).Read();
-        var records = new FakeUbisoftInstallRecords(sample.Select(record => record with
-                                                                                   {
-                                                                                       InstallDir = Path.Combine(_root, record.Name) + "/"
-                                                                                   }).ToArray());
+        var records = new FakeUbisoftInstallRecords([
+                                                        .. sample.Select(record => record with
+                                                                                          {
+                                                                                              InstallDir = Path.Combine(_root, record.Name) + "/"
+                                                                                          })
+                                                    ]);
         var search = CreateSearch(records, MissingFolder());
 
         // Act
@@ -899,10 +901,11 @@ public sealed class GameInstallationSearchTests
     /// <returns>The descriptions</returns>
     private string[] Snapshot()
     {
-        return Directory.GetFileSystemEntries(_root, "*", SearchOption.AllDirectories)
-                        .Order(StringComparer.Ordinal)
-                        .Select(Describe)
-                        .ToArray();
+        return [
+                   .. Directory.GetFileSystemEntries(_root, "*", SearchOption.AllDirectories)
+                               .Order(StringComparer.Ordinal)
+                               .Select(Describe)
+               ];
     }
 
     #endregion // Methods

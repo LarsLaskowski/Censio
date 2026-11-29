@@ -32,7 +32,7 @@ public sealed class CompanionIdentityTests
         var parts = identity.Split(';');
 
         Assert.HasCount(2, parts, "The identity should hold two parts");
-        Assert.AreSequenceEqual(expected.Order(StringComparer.Ordinal).ToList(), parts.Order(StringComparer.Ordinal).ToList(), "The parts should be the module version ids of the game data and the Companion core");
+        Assert.AreSequenceEqual(expected.Order(StringComparer.Ordinal).ToList(), [.. parts.Order(StringComparer.Ordinal)], "The parts should be the module version ids of the game data and the Companion core");
         Assert.AreEqual(identity, CompanionIdentity.Current, "The identity should be the same at every request");
     }
 

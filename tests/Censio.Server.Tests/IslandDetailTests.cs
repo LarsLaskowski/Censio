@@ -242,7 +242,7 @@ public sealed class IslandDetailTests
         // Assert
         await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count > 0, PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(expected, PageTestHost.Rows(page).Select(cells => cells[1]).ToList(), "The first 500 entries of the tick should be shown ordered by name");
+        Assert.AreSequenceEqual(expected, [.. PageTestHost.Rows(page).Select(cells => cells[1])], "The first 500 entries of the tick should be shown ordered by name");
         Assert.Contains("Showing 500 of 501 goods.", PageTestHost.Text(page), "The page should say how many goods it shows");
     }
 
@@ -419,7 +419,7 @@ public sealed class IslandDetailTests
 
         var rows = page.FindAll("tbody tr");
 
-        Assert.AreSequenceEqual(PageTestHost.Expect("|Clay", "|Wood"), PageTestHost.Rows(page).Select(cells => string.Join('|', cells.Take(2))).ToList(), "The goods should be named from the catalog and ordered by name");
+        Assert.AreSequenceEqual(PageTestHost.Expect("|Clay", "|Wood"), [.. PageTestHost.Rows(page).Select(cells => string.Join('|', cells.Take(2)))], "The goods should be named from the catalog and ordered by name");
         Assert.IsEmpty(rows[0].QuerySelectorAll("img"), "A good whose icon is not stored should show no icon");
         Assert.AreEqual($"/icons/{IconReference(1)}", rows[1].QuerySelector("td img")?.GetAttribute("src"), "A good whose icon is stored should show it from the server");
         Assert.AreEqual(string.Empty, rows[1].QuerySelector("td img")?.GetAttribute("alt"), "The icon should carry an empty alternative text");
@@ -803,8 +803,8 @@ public sealed class IslandDetailTests
         var links = page.FindAll("tbody tr").Select(row => row.QuerySelectorAll("td")[1].QuerySelector("a")).ToList();
         var island = new IslandKey(Session, 1, 0);
 
-        Assert.AreSequenceEqual(PageTestHost.Expect("Good -7", "Good 1001"), links.Select(link => link?.TextContent.Trim() ?? string.Empty).ToList(), "Each good name should be a link, ordered by name");
-        Assert.AreSequenceEqual(PageTestHost.Expect(PageAddress.GoodLink(_profile, island, -7), PageAddress.GoodLink(_profile, island, 1001)), links.Select(link => link?.GetAttribute("href") ?? string.Empty).ToList(), "Each link should lead to the good's page on the island");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Good -7", "Good 1001"), [.. links.Select(link => link?.TextContent.Trim() ?? string.Empty)], "Each good name should be a link, ordered by name");
+        Assert.AreSequenceEqual(PageTestHost.Expect(PageAddress.GoodLink(_profile, island, -7), PageAddress.GoodLink(_profile, island, 1001)), [.. links.Select(link => link?.GetAttribute("href") ?? string.Empty)], "Each link should lead to the good's page on the island");
     }
 
     /// <summary>
@@ -931,7 +931,7 @@ public sealed class IslandDetailTests
         Assert.HasCount(1, fake.GoodsQueries, "The trends of the table should be one read");
         Assert.AreEqual(_profile, query.ProfileId, "The read should be of the page's profile");
         Assert.AreEqual(new HistoryIslandKey(Session, 1, 0), query.Island, "The read should be of the page's island");
-        Assert.AreSequenceEqual(Goods(1001, 1002), query.ProductGuids.Order().ToList(), "The read should ask for the shown goods");
+        Assert.AreSequenceEqual(Goods(1001, 1002), [.. query.ProductGuids.Order()], "The read should ask for the shown goods");
         Assert.AreEqual("2026-11-13T08:00:00.0000000Z", query.RangeStart.UtcDateTime.ToString("O", CultureInfo.InvariantCulture), "The window should start at the hour four hours before the latest tick");
         Assert.AreEqual(_latestTick.AddTicks(1), query.RangeEnd, "The window should end just after the latest tick");
         Assert.AreEqual(TrendRange.SparklineMaxPoints, query.MaxPoints, "The read should ask for the newest 240 points at most");
@@ -966,7 +966,7 @@ public sealed class IslandDetailTests
         await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(SparklineSelector), "Only one row of the good should get a sparkline"), PageTestHost.WaitBound);
 
         Assert.AreSequenceEqual(PageTestHost.Expect("|Good 1001|1.00|1.00|+3.00|↑|1|100%", $"|Good 1001|5.00|1.00|-1.00|{Dash}|1|100%"), PageTestHost.Describe(page), "The row of the first entry should get the trend and the other row a dash");
-        Assert.AreSequenceEqual(Goods(1001), fake.GoodsQueries[0].ProductGuids.ToList(), "The read should ask for the good once");
+        Assert.AreSequenceEqual(Goods(1001), [.. fake.GoodsQueries[0].ProductGuids], "The read should ask for the good once");
     }
 
     /// <summary>
@@ -990,7 +990,7 @@ public sealed class IslandDetailTests
         // Assert
         await fake.WaitForRowTrendCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
 
-        Assert.AreSequenceEqual(Enumerable.Range(1, 500).ToList(), fake.GoodsQueries[0].ProductGuids.Order().ToList(), "The read should ask for the shown goods only");
+        Assert.AreSequenceEqual(Enumerable.Range(1, 500).ToList(), [.. fake.GoodsQueries[0].ProductGuids.Order()], "The read should ask for the shown goods only");
         Assert.HasCount(500, page.FindAll("tbody tr"), "The table should show 500 goods");
     }
 
@@ -1116,7 +1116,7 @@ public sealed class IslandDetailTests
         await fake.WaitForRowTrendCallsAsync(2, PageTestHost.WaitBound, TestContext.CancellationToken);
         await page.WaitForAssertionAsync(() => Assert.AreEqual("Isle B", page.Find("h1").TextContent.Trim(), "The page should show the other island"), PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(Goods(1002), fake.GoodsQueries[1].ProductGuids.ToList(), "The new read should ask for the goods of the new island");
+        Assert.AreSequenceEqual(Goods(1002), [.. fake.GoodsQueries[1].ProductGuids], "The new read should ask for the goods of the new island");
         Assert.AreSequenceEqual(PageTestHost.Expect(string.Empty), TrendTexts(page), "The cancelled read should show nothing in the new island's trend cell");
         Assert.DoesNotContain("The trends cannot be read right now. Reload the page to try again.", PageTestHost.Text(page), "A cancelled read should show no failure");
         Assert.IsEmpty(provider.Logger.Entries, "A cancelled read should log nothing");

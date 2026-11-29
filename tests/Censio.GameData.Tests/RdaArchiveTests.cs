@@ -37,9 +37,9 @@ public sealed class RdaArchiveTests
         using var archive = OpenArchive(built.Bytes);
 
         // Assert
-        Assert.AreSequenceEqual(["data/a.xml", "data/b.txt", "data/c.dds"], archive.Entries.Select(entry => entry.Path).ToArray(), "The entries should be listed with their paths in archive order");
+        Assert.AreSequenceEqual(["data/a.xml", "data/b.txt", "data/c.dds"], [.. archive.Entries.Select(entry => entry.Path)], "The entries should be listed with their paths in archive order");
         Assert.AreSequenceEqual([5, 9, 60], archive.Entries.Select(entry => entry.Size).ToArray(), "The entries should be listed with their decompressed sizes");
-        Assert.AreSequenceEqual([RdaBlockAttributes.None, RdaBlockAttributes.None, RdaBlockAttributes.Compressed], archive.Entries.Select(entry => entry.Flags).ToArray(), "The entries should carry the flags of their block");
+        Assert.AreSequenceEqual([RdaBlockAttributes.None, RdaBlockAttributes.None, RdaBlockAttributes.Compressed], [.. archive.Entries.Select(entry => entry.Flags)], "The entries should carry the flags of their block");
         Assert.AreEqual(0, archive.EncryptedBlockCount, "No block is encrypted");
     }
 
@@ -169,7 +169,7 @@ public sealed class RdaArchiveTests
         using var archive = OpenArchive(built.Bytes);
 
         // Assert
-        Assert.AreSequenceEqual(["data/a.txt", "data/b.txt"], archive.Entries.Select(entry => entry.Path).ToArray(), "The entries of a deleted block should not be listed");
+        Assert.AreSequenceEqual(["data/a.txt", "data/b.txt"], [.. archive.Entries.Select(entry => entry.Path)], "The entries of a deleted block should not be listed");
         Assert.AreEqual(0, archive.EncryptedBlockCount, "A deleted block is not an encrypted one");
     }
 
@@ -191,7 +191,7 @@ public sealed class RdaArchiveTests
         using var archive = OpenArchive(built.Bytes);
 
         // Assert
-        Assert.AreSequenceEqual(["data/a.txt", "data/b.txt"], archive.Entries.Select(entry => entry.Path).ToArray(), "Only the entries of the blocks with files should be listed");
+        Assert.AreSequenceEqual(["data/a.txt", "data/b.txt"], [.. archive.Entries.Select(entry => entry.Path)], "Only the entries of the blocks with files should be listed");
     }
 
     /// <summary>
@@ -489,7 +489,7 @@ public sealed class RdaArchiveTests
     {
         // Arrange
         var compressed = RdaArchiveBuilder.Deflate(RdaArchiveBuilder.DirectoryOf("data/a.txt", "data/b.txt"));
-        var bytes = new RdaArchiveBuilder().AddBlockWithDirectory(RdaArchiveBuilder.Compressed, compressed.Take(compressed.Length / 2).ToArray(), ("data/a.txt", Text("alpha")), ("data/b.txt", Text("beta")))
+        var bytes = new RdaArchiveBuilder().AddBlockWithDirectory(RdaArchiveBuilder.Compressed, [.. compressed.Take(compressed.Length / 2)], ("data/a.txt", Text("alpha")), ("data/b.txt", Text("beta")))
                                            .Build()
                                            .Bytes;
 
@@ -508,7 +508,7 @@ public sealed class RdaArchiveTests
     public void RdaArchiveOpenCorruptCompressedDirectoryReturnsCorruptArchive()
     {
         // Arrange
-        var bytes = new RdaArchiveBuilder().AddBlockWithDirectory(RdaArchiveBuilder.Compressed, Enumerable.Repeat((byte)0xFF, 24).ToArray(), ("data/a.txt", Text("alpha")))
+        var bytes = new RdaArchiveBuilder().AddBlockWithDirectory(RdaArchiveBuilder.Compressed, [.. Enumerable.Repeat((byte)0xFF, 24)], ("data/a.txt", Text("alpha")))
                                            .Build()
                                            .Bytes;
 
@@ -568,7 +568,7 @@ public sealed class RdaArchiveTests
 
         // Assert
         Assert.AreEqual(1, archive.EncryptedBlockCount, "The encrypted block should be counted");
-        Assert.AreSequenceEqual(["data/open.txt"], archive.Entries.Select(entry => entry.Path).ToArray(), "The encrypted block should add no entries");
+        Assert.AreSequenceEqual(["data/open.txt"], [.. archive.Entries.Select(entry => entry.Path)], "The encrypted block should add no entries");
         AssertContent(Text("open"), result);
     }
 

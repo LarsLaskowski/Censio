@@ -206,7 +206,7 @@ public sealed class TrendReaderTests
         Assert.AreEqual(new DateTimeOffset(2026, 6, 10, 23, 0, 0, TimeSpan.Zero).UtcDateTime, points[1].Time.UtcDateTime, "The second hourly point should be the hour 23:00 UTC");
         Assert.AreEqual(Mean(fixture.Ticks.Take(4), good), points[0].Values[0]!.Value, 1e-6, "The first hourly point should be the mean over the ticks of 22:00 that carry the value");
         Assert.AreEqual(Mean(fixture.Ticks.Skip(4).Take(21), good), points[1].Values[0]!.Value, 1e-6, "The second hourly point should be the mean over the ticks of 23:00, the pause included");
-        Assert.AreSequenceEqual(fixture.Ticks.Skip(25).Select(tick => tick.ReceiveTime.UtcDateTime).ToList(), points.Skip(2).Select(point => point.Time.UtcDateTime).ToList(), "The ticks from 00:00 should follow at their receive times");
+        Assert.AreSequenceEqual(fixture.Ticks.Skip(25).Select(tick => tick.ReceiveTime.UtcDateTime).ToList(), [.. points.Skip(2).Select(point => point.Time.UtcDateTime)], "The ticks from 00:00 should follow at their receive times");
         Assert.DoesNotContain(true, Enumerable.Range(0, points.Count - 1).Select(index => TrendSeriesBuilder.BreaksBefore(points[index], points[index + 1])).ToList(), "The hourly points and the ticks should be joined");
     }
 
@@ -253,7 +253,7 @@ public sealed class TrendReaderTests
         Assert.AreEqual(range.End.UtcDateTime, fake.GoodQueries[0].RangeEnd.UtcDateTime, "A read should end at the range of the latest tick");
         Assert.AreEqual(profileId, fake.GoodQueries[0].ProfileId, "A read should ask for the profile");
         Assert.AreEqual(2077, fake.GoodQueries[0].ProductGuid, "A read should ask for the good");
-        Assert.AreSequenceEqual(new[] { new HistoryIslandKey(3245, 1, 0), new HistoryIslandKey(3245, 2, 1) }, fake.GoodQueries[0].Islands.ToList(), "A read should ask for the islands given");
+        Assert.AreSequenceEqual([new HistoryIslandKey(3245, 1, 0), new HistoryIslandKey(3245, 2, 1)], fake.GoodQueries[0].Islands.ToList(), "A read should ask for the islands given");
         Assert.AreEqual(TrendRange.MaxPoints, fake.FiguresQueries[0].MaxPoints, "A figures read should ask for at most 2,880 points");
         Assert.AreEqual(new HistoryIslandKey(3245, 1, 0), fake.FiguresQueries[0].Island, "A figures read should ask for the island given");
     }
@@ -546,7 +546,7 @@ public sealed class TrendReaderTests
 
         Assert.AreEqual(profileId, query.ProfileId, "The read should ask for the profile");
         Assert.AreEqual(new HistoryIslandKey(3245, 33, 1), query.Island, "The read should ask for the island");
-        Assert.AreSequenceEqual(expected.Keys.Order().ToList(), query.ProductGuids.ToList(), "The read should ask for the shown goods");
+        Assert.AreSequenceEqual(expected.Keys.Order().ToList(), [.. query.ProductGuids], "The read should ask for the shown goods");
         Assert.AreEqual(range.Start.UtcDateTime, query.RangeStart.UtcDateTime, "The read should start at the start of the sparklines' window");
         Assert.AreEqual(range.End.UtcDateTime, query.RangeEnd.UtcDateTime, "The read should end right after the latest tick");
         Assert.AreEqual(TrendRange.SparklineMaxPoints, query.MaxPoints, "The read should ask for at most 240 points");
@@ -739,7 +739,7 @@ public sealed class TrendReaderTests
         Assert.AreEqual(range.Start.UtcDateTime, query.RangeStart.UtcDateTime, "A changed set of islands should read the whole window");
         Assert.AreEqual(range.End.UtcDateTime, query.RangeEnd.UtcDateTime, "The read should end right after the latest tick");
         Assert.AreEqual(TrendRange.SparklineMaxPoints, query.MaxPoints, "The read should ask for at most 240 points");
-        Assert.AreSequenceEqual(new[] { new HistoryIslandKey(3245, 1, 0), new HistoryIslandKey(3245, 2, 0) }, query.Islands.ToList(), "The read should ask for the islands given");
+        Assert.AreSequenceEqual([new HistoryIslandKey(3245, 1, 0), new HistoryIslandKey(3245, 2, 0)], query.Islands.ToList(), "The read should ask for the islands given");
         Assert.AreSequenceEqual(DescribeSamples(expected), DescribeSamples(read.Samples), "The samples should be the read's only, without the held ones");
         Assert.AreSequenceEqual(DescribeLines(expected, range, 0), DescribeLines(read.Lines), "Every island should get the line the builder draws of its samples with no decimals");
     }

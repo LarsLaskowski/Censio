@@ -189,7 +189,7 @@ public sealed class MainLayoutTests
         var invocations = context.JSInterop.Invocations[StorePreference];
 
         Assert.HasCount(1, invocations, "The theme switch should store the choice once");
-        Assert.AreSequenceEqual(new object[] { UiPreferences.ThemeCookieName, expectedValue }, invocations[0].Arguments.ToArray(), "The theme switch should store the theme cookie with the theme shown");
+        Assert.AreSequenceEqual([UiPreferences.ThemeCookieName, expectedValue], invocations[0].Arguments.ToArray(), "The theme switch should store the theme cookie with the theme shown");
     }
 
     /// <summary>
@@ -260,7 +260,7 @@ public sealed class MainLayoutTests
         Assert.HasCount(1, layout.FindAll(ByLabel(expected.SwitchToDarkTheme)), $"The theme switch should be named '{expected.SwitchToDarkTheme}'");
         Assert.HasCount(1, layout.FindAll(ByLabel(expected.LanguageSwitch)), $"The language switch should be named '{expected.LanguageSwitch}'");
         Assert.HasCount(1, documentLanguage, "The document language should be set once");
-        Assert.AreSequenceEqual(new object[] { expectedTag }, documentLanguage[0].Arguments.ToArray(), "The document language should name the chosen language");
+        Assert.AreSequenceEqual([expectedTag], documentLanguage[0].Arguments.ToArray(), "The document language should name the chosen language");
         Assert.IsEmpty(context.Services.GetRequiredService<BunitNavigationManager>().History, "The language switch should not navigate or reload");
     }
 
@@ -291,7 +291,7 @@ public sealed class MainLayoutTests
         var invocations = context.JSInterop.Invocations[StorePreference];
 
         Assert.HasCount(1, invocations, "The language switch should store the choice once");
-        Assert.AreSequenceEqual(new object[] { UiPreferences.LanguageCookieName, expectedValue }, invocations[0].Arguments.ToArray(), "The language switch should store the language cookie with the language chosen");
+        Assert.AreSequenceEqual([UiPreferences.LanguageCookieName, expectedValue], invocations[0].Arguments.ToArray(), "The language switch should store the language cookie with the language chosen");
     }
 
     /// <summary>

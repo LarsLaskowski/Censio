@@ -619,7 +619,7 @@ public sealed class CatalogDocumentReaderTests
         Assert.AreEqual("Holz", entry.Names["de"], "The German name should be read");
         Assert.AreEqual(7, entry.RegionGuid, "The region GUID should be read");
         Assert.IsNotNull(entry.RegionTypes, "The region types should be read");
-        Assert.AreSequenceEqual(_expectedTypes, entry.RegionTypes.ToArray(), "The region types should keep their order");
+        Assert.AreSequenceEqual(_expectedTypes, [.. entry.RegionTypes], "The region types should keep their order");
         Assert.AreEqual(Icon, entry.IconReference, "The icon reference should be read");
     }
 
