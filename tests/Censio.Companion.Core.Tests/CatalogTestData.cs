@@ -102,12 +102,11 @@ internal static class CatalogTestData
     /// <returns>The English and German names of every entry</returns>
     public static string[] NamesOf(string name, int iconCount)
     {
-        return
-        [
-            $"Region {name}",
-            $"Region {name} DE",
-            .. Enumerable.Range(1, iconCount).SelectMany(index => new[] { $"Good {name} {index}", $"Ware {name} {index}" })
-        ];
+        return [
+                   $"Region {name}",
+                   $"Region {name} DE",
+                   .. Enumerable.Range(1, iconCount).SelectMany(index => new[] { $"Good {name} {index}", $"Ware {name} {index}" })
+               ];
     }
 
     /// <summary>

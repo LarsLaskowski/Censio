@@ -451,9 +451,7 @@ public sealed class HistoryStore : IHistoryTrends
         return StoreAccess.ReadAsync<IReadOnlyList<HistoryPoint>>(_database,
                                                                   async connection =>
                                                                   {
-#pragma warning disable S6966 // The async overload has no deferred form and begins an immediate (write) transaction
-                                                                      using var transaction = connection.BeginTransaction(true);
-#pragma warning restore S6966
+                                                                      using var transaction = await ReadTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
 
                                                                       var hourly = await ReadHourlyPointsAsync(connection, query, cancellationToken).ConfigureAwait(false);
                                                                       var ticks = await ReadTickPointsAsync(connection, query, cancellationToken).ConfigureAwait(false);
@@ -1674,9 +1672,7 @@ public sealed class HistoryStore : IHistoryTrends
             return await StoreAccess.ReadAsync(_database,
                                                async connection =>
                                                {
-#pragma warning disable S6966 // The async overload has no deferred form and begins an immediate (write) transaction
-                                                   using var transaction = connection.BeginTransaction(true);
-#pragma warning restore S6966
+                                                   using var transaction = await ReadTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
 
                                                    return await read(connection).ConfigureAwait(false);
                                                },

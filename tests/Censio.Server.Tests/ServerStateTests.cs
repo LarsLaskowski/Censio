@@ -2577,11 +2577,10 @@ public sealed class ServerStateTests
             return ["<no trade routes>"];
         }
 
-        return
-        [
-            $"{routes.Id} {routes.ProfileId} {routes.ReceiveTime.UtcTicks} {routes.ReceiveTime.Offset}",
-            .. routes.Routes.Select(route => $"{route.Id} {route.Name.Length}:{route.Name} {route.Folder.Length}:{route.Folder} {route.MajorProblems} {route.MinorProblems} {route.Ships} {route.LostShips} [{string.Join(" ", route.Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}"))}]")
-        ];
+        return [
+                   $"{routes.Id} {routes.ProfileId} {routes.ReceiveTime.UtcTicks} {routes.ReceiveTime.Offset}",
+                   .. routes.Routes.Select(route => $"{route.Id} {route.Name.Length}:{route.Name} {route.Folder.Length}:{route.Folder} {route.MajorProblems} {route.MinorProblems} {route.Ships} {route.LostShips} [{string.Join(" ", route.Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}"))}]")
+               ];
     }
 
     /// <summary>

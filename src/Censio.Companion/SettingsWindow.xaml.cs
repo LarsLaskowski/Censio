@@ -274,17 +274,16 @@ internal sealed partial class SettingsWindow : Window, ISettingsWindow
     /// <returns>The fields with their messages</returns>
     private IEnumerable<(SettingsField Field, TextBlock Message)> GetMessages()
     {
-        return
-        [
-            (SettingsField.Mode, ModeMessage),
-            (SettingsField.LocalPort, PortMessage),
-            (SettingsField.ServerAddress, AddressMessage),
-            (SettingsField.ServerToken, TokenMessage),
-            (SettingsField.BufferHours, HoursMessage),
-            (SettingsField.BufferMegabytes, MegabytesMessage),
-            (SettingsField.GameFolder, FolderMessage),
-            (SettingsField.ProfileName, NewProfileMessage)
-        ];
+        return [
+                   (SettingsField.Mode, ModeMessage),
+                   (SettingsField.LocalPort, PortMessage),
+                   (SettingsField.ServerAddress, AddressMessage),
+                   (SettingsField.ServerToken, TokenMessage),
+                   (SettingsField.BufferHours, HoursMessage),
+                   (SettingsField.BufferMegabytes, MegabytesMessage),
+                   (SettingsField.GameFolder, FolderMessage),
+                   (SettingsField.ProfileName, NewProfileMessage)
+               ];
     }
 
     /// <summary>

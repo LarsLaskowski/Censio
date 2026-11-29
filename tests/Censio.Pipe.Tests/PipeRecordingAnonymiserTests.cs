@@ -1582,17 +1582,16 @@ public sealed class PipeRecordingAnonymiserTests
     /// <returns>The frames</returns>
     private static byte[][] ReplayScenario()
     {
-        return
-        [
-            _version2,
-            _sessionEnd,
-            _sessionEnd,
-            SessionStart("Alice"),
-            StandardIsland(1, "Ostia", 100),
-            StandardIsland(2, "Roma", 100),
-            StandardIsland(1, "Ostia Nova", 200),
-            StandardIsland(2, "Roma", 200)
-        ];
+        return [
+                   _version2,
+                   _sessionEnd,
+                   _sessionEnd,
+                   SessionStart("Alice"),
+                   StandardIsland(1, "Ostia", 100),
+                   StandardIsland(2, "Roma", 100),
+                   StandardIsland(1, "Ostia Nova", 200),
+                   StandardIsland(2, "Roma", 200)
+               ];
     }
 
     /// <summary>
@@ -1869,15 +1868,14 @@ public sealed class PipeRecordingAnonymiserTests
     /// <returns>The ratios of generation, consumption, perfect generation, perfect consumption, income and summed productivity</returns>
     private static double[] MultipliedRatios(ProductionEntry original, ProductionEntry anonymised)
     {
-        return
-        [
-            (double)anonymised.Generation / original.Generation,
-            (double)anonymised.Consumption / original.Consumption,
-            (double)anonymised.PerfectGeneration / original.PerfectGeneration,
-            (double)anonymised.PerfectConsumption / original.PerfectConsumption,
-            (double)anonymised.Income / original.Income,
-            (double)anonymised.SummedProductivity / original.SummedProductivity
-        ];
+        return [
+                   (double)anonymised.Generation / original.Generation,
+                   (double)anonymised.Consumption / original.Consumption,
+                   (double)anonymised.PerfectGeneration / original.PerfectGeneration,
+                   (double)anonymised.PerfectConsumption / original.PerfectConsumption,
+                   (double)anonymised.Income / original.Income,
+                   (double)anonymised.SummedProductivity / original.SummedProductivity
+               ];
     }
 
     /// <summary>

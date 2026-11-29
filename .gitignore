@@ -7,3 +7,4 @@ TestResults/
 publish/
 recording-*.jsonl
 censio-fixture-deny-list*
+/src/Censio.Companion/Properties/launchSettings.json

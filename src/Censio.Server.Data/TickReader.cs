@@ -56,9 +56,7 @@ internal static class TickReader
     /// <returns>The tick, or <see langword="null"/> when none matches</returns>
     public static async Task<ContractTick?> ReadAsync(SqliteConnection connection, string sql, object value, CancellationToken cancellationToken)
     {
-#pragma warning disable S6966 // The async overload has no deferred form and begins an immediate (write) transaction
-        using var transaction = connection.BeginTransaction(true);
-#pragma warning restore S6966
+        using var transaction = await ReadTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
 
         return await ReadInTransactionAsync(connection, sql, value, cancellationToken).ConfigureAwait(false);
     }

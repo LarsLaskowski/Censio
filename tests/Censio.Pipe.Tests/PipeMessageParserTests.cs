@@ -1108,14 +1108,13 @@ public sealed class PipeMessageParserTests
     /// <returns>The routes</returns>
     private static TradeRoute[] ReferenceRoutes()
     {
-        return
-        [
-            CreateRoute(7,
-                        "Route",
-                        "Folder",
-                        CreateStation(11, 200, true, false, true, CreateGood(1010, 5, true), CreateGood(1011, -3, false)),
-                        CreateStation(12, 130, false, true, false, CreateGood(1020, 50, true)))
-        ];
+        return [
+                   CreateRoute(7,
+                               "Route",
+                               "Folder",
+                               CreateStation(11, 200, true, false, true, CreateGood(1010, 5, true), CreateGood(1011, -3, false)),
+                               CreateStation(12, 130, false, true, false, CreateGood(1020, 50, true)))
+               ];
     }
 
     /// <summary>

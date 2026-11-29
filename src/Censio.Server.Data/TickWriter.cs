@@ -177,17 +177,16 @@ internal sealed class TickWriter : IDisposable
     /// <returns>The bit patterns, <see cref="DBNull"/> for a missing value</returns>
     private static object[] ReadFloats(ContractTickEntry entry)
     {
-        return
-        [
-            ToBits(entry.Generation),
-            ToBits(entry.Consumption),
-            ToBits(entry.Delta),
-            ToBits(entry.PerfectGeneration),
-            ToBits(entry.PerfectConsumption),
-            ToBits(entry.Income),
-            ToBits(entry.SummedProductivity),
-            ToBits(entry.AverageProductivity)
-        ];
+        return [
+                   ToBits(entry.Generation),
+                   ToBits(entry.Consumption),
+                   ToBits(entry.Delta),
+                   ToBits(entry.PerfectGeneration),
+                   ToBits(entry.PerfectConsumption),
+                   ToBits(entry.Income),
+                   ToBits(entry.SummedProductivity),
+                   ToBits(entry.AverageProductivity)
+               ];
     }
 
     /// <summary>
