@@ -44,8 +44,11 @@ public static class ReplayTokenFile
 
             bytes = ReadAtMost(stream, MaxFileBytes + 1);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException
-                                                    or NotSupportedException or SecurityException)
+        catch (Exception exception) when (exception is IOException
+                                                    or UnauthorizedAccessException
+                                                    or ArgumentException
+                                                    or NotSupportedException
+                                                    or SecurityException)
         {
             return new ReplayTokenFileResult
                    {

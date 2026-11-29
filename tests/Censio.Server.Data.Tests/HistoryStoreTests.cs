@@ -2818,20 +2818,19 @@ public sealed class HistoryStoreTests
     /// <returns>The eleven values</returns>
     private static double?[] EntryValues(ContractTickEntry entry)
     {
-        return
-        [
-            entry.Generation,
-            entry.Consumption,
-            entry.Delta,
-            entry.PerfectGeneration,
-            entry.PerfectConsumption,
-            entry.Income,
-            entry.SummedProductivity,
-            entry.AverageProductivity,
-            entry.BuildingCount,
-            entry.Maintenance,
-            entry.Profit
-        ];
+        return [
+                   entry.Generation,
+                   entry.Consumption,
+                   entry.Delta,
+                   entry.PerfectGeneration,
+                   entry.PerfectConsumption,
+                   entry.Income,
+                   entry.SummedProductivity,
+                   entry.AverageProductivity,
+                   entry.BuildingCount,
+                   entry.Maintenance,
+                   entry.Profit
+               ];
     }
 
     /// <summary>
@@ -2865,20 +2864,19 @@ public sealed class HistoryStoreTests
     /// <returns>The eleven values</returns>
     private static double?[] PointValues(HistoryPoint point)
     {
-        return
-        [
-            point.Generation,
-            point.Consumption,
-            point.Delta,
-            point.PerfectGeneration,
-            point.PerfectConsumption,
-            point.Income,
-            point.SummedProductivity,
-            point.AverageProductivity,
-            point.BuildingCount,
-            point.Maintenance,
-            point.Profit
-        ];
+        return [
+                   point.Generation,
+                   point.Consumption,
+                   point.Delta,
+                   point.PerfectGeneration,
+                   point.PerfectConsumption,
+                   point.Income,
+                   point.SummedProductivity,
+                   point.AverageProductivity,
+                   point.BuildingCount,
+                   point.Maintenance,
+                   point.Profit
+               ];
     }
 
     /// <summary>

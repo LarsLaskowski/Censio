@@ -1438,11 +1438,10 @@ public sealed class ServerStoreTests : IDisposable
             return ["<none>"];
         }
 
-        return
-        [
-            $"{routes.Id} {routes.ProfileId} {routes.ReceiveTime.UtcTicks} {routes.ReceiveTime.Offset}",
-            .. routes.Routes.Select(route => $"{route.Id} {route.Name.Length}:{route.Name} {route.Folder.Length}:{route.Folder} {route.MajorProblems} {route.MinorProblems} {route.Ships} {route.LostShips} [{string.Join(" ", route.Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}"))}]")
-        ];
+        return [
+                   $"{routes.Id} {routes.ProfileId} {routes.ReceiveTime.UtcTicks} {routes.ReceiveTime.Offset}",
+                   .. routes.Routes.Select(route => $"{route.Id} {route.Name.Length}:{route.Name} {route.Folder.Length}:{route.Folder} {route.MajorProblems} {route.MinorProblems} {route.Ships} {route.LostShips} [{string.Join(" ", route.Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}"))}]")
+               ];
     }
 
     /// <summary>
@@ -1833,20 +1832,19 @@ public sealed class ServerStoreTests : IDisposable
         var markedBits = BitConverter.SingleToInt32Bits(MarkedFloat);
         var png = CreateIcon(IconReference(1), "first").Png.ToArray();
 
-        return
-        [
-            ProfileName,
-            IslandName,
-            CatalogMarker,
-            PngMarker,
-            IconReference(1),
-            MarkedProductGuid.ToString(CultureInfo.InvariantCulture),
-            MarkedBuildingCount.ToString(CultureInfo.InvariantCulture),
-            MarkedFloat.ToString(CultureInfo.InvariantCulture),
-            markedBits.ToString(CultureInfo.InvariantCulture),
-            Convert.ToHexString(png),
-            Convert.ToBase64String(png)
-        ];
+        return [
+                   ProfileName,
+                   IslandName,
+                   CatalogMarker,
+                   PngMarker,
+                   IconReference(1),
+                   MarkedProductGuid.ToString(CultureInfo.InvariantCulture),
+                   MarkedBuildingCount.ToString(CultureInfo.InvariantCulture),
+                   MarkedFloat.ToString(CultureInfo.InvariantCulture),
+                   markedBits.ToString(CultureInfo.InvariantCulture),
+                   Convert.ToHexString(png),
+                   Convert.ToBase64String(png)
+               ];
     }
 
     /// <summary>
@@ -2148,13 +2146,12 @@ public sealed class ServerStoreTests : IDisposable
         var islands = await store.ListIslandsAsync(profileId, cancellationToken);
         var profiles = await store.ListProfilesAsync(cancellationToken);
 
-        return
-        [
-            "tick " + (tick is null ? "<none>" : string.Join(" | ", DescribeTick(tick))),
-            "latest " + (latest is null ? "<none>" : string.Join(" | ", DescribeTick(latest))),
-            "islands " + islands.Count.ToString(CultureInfo.InvariantCulture),
-            "profiles " + profiles.Count.ToString(CultureInfo.InvariantCulture)
-        ];
+        return [
+                   "tick " + (tick is null ? "<none>" : string.Join(" | ", DescribeTick(tick))),
+                   "latest " + (latest is null ? "<none>" : string.Join(" | ", DescribeTick(latest))),
+                   "islands " + islands.Count.ToString(CultureInfo.InvariantCulture),
+                   "profiles " + profiles.Count.ToString(CultureInfo.InvariantCulture)
+               ];
     }
 
     /// <summary>

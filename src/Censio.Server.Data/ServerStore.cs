@@ -255,9 +255,7 @@ public sealed class ServerStore
     {
         return ReadAsync(async connection =>
                          {
-#pragma warning disable S6966 // The async overload has no deferred form and begins an immediate (write) transaction
-                             using var transaction = connection.BeginTransaction(true);
-#pragma warning restore S6966
+                             using var transaction = await ReadTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
 
                              StoredProfile profile;
 
@@ -368,9 +366,7 @@ public sealed class ServerStore
     {
         return ReadAsync(async connection =>
                          {
-#pragma warning disable S6966 // The async overload has no deferred form and begins an immediate (write) transaction
-                             using var transaction = connection.BeginTransaction(true);
-#pragma warning restore S6966
+                             using var transaction = await ReadTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
 
                              return await ReadTradeRoutesAsync(connection, profileId, cancellationToken).ConfigureAwait(false);
                          },

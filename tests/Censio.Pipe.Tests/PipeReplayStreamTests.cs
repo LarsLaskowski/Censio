@@ -1223,21 +1223,20 @@ public sealed class PipeReplayStreamTests
     /// <returns>The frames</returns>
     private static byte[][] Scenario()
     {
-        return
-        [
-            VersionFrame(2),
-            SessionStartFrame("Capital"),
-            IslandFrame(1, 100),
-            IslandFrame(2, 100),
-            [],
-            IslandFrame(3, 200),
-            [9, 1, 2],
-            IslandFrame(3, 200),
-            SessionEndFrame(),
-            SessionEndFrame(),
-            SessionStartFrame("Again"),
-            IslandFrame(1, 300)
-        ];
+        return [
+                   VersionFrame(2),
+                   SessionStartFrame("Capital"),
+                   IslandFrame(1, 100),
+                   IslandFrame(2, 100),
+                   [],
+                   IslandFrame(3, 200),
+                   [9, 1, 2],
+                   IslandFrame(3, 200),
+                   SessionEndFrame(),
+                   SessionEndFrame(),
+                   SessionStartFrame("Again"),
+                   IslandFrame(1, 300)
+               ];
     }
 
     /// <summary>

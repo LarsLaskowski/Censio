@@ -829,13 +829,12 @@ public sealed class PipeMessageReaderTests
                                                .Entry(10, [new(1, 2)], [new(3, 4)])
                                                .BuildWithPrefix();
 
-        return
-        [
-            .. VersionFrame(version),
-            .. new PipeFrameBuilder().Byte(1).StringValue("Head").BuildWithPrefix(),
-            .. statistics,
-            .. SessionEndFrame()
-        ];
+        return [
+                   .. VersionFrame(version),
+                   .. new PipeFrameBuilder().Byte(1).StringValue("Head").BuildWithPrefix(),
+                   .. statistics,
+                   .. SessionEndFrame()
+               ];
     }
 
     /// <summary>
