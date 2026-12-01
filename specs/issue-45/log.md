@@ -10,3 +10,4 @@ are quoted in full.
 | 2026-12-01 20:43 | 2 Challenge skipped | Orchestrator | challenge skipped — tier trivial is never challenged |
 | 2026-12-01 20:43 | 4-5 Skipped | Orchestrator | no production or test code: see *Verification without tests* |
 | 2026-12-01 20:49 | 6 Implement | Dev | RESULT: DONE, README and USER_GUIDE rewritten EN/DE; Companion screenshots dropped by PM, two web screenshots pending (sonnet/medium · 248,679 tokens · 33 tool uses · 338 s · 66 in · 53,678 out · 5,702,923 cache read · 190,422 cache write · 1,076,776 weighted) |
+| 2026-12-01 20:51 | 6 Decide | Lead | RESULT: DONE, Companion screenshots dropped, two web screenshots generated from checkout with synthetic data; record 0121 renamed, caption rule: italic Example data, current development version (opus/medium · 44,062 tokens · 20 tool uses · 97 s · 38 in · 9,242 out · 614,723 cache read · 42,696 cache write · 260,708 weighted) |

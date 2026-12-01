@@ -7,8 +7,8 @@ Plan size: a review of both files in two languages with two dry-run setups needs
 
 ## Problem / root cause
 
-The README (about 7,800 words per language) is no longer record 0013's quick start: neither 1.0 setup is one path,
-its steps spread over four sections; neither file has troubleshooting or an image; many statements say "Not yet tried".
+The README (7,800 words per language) is no record-0013 quick start: each setup spreads over four sections; no
+troubleshooting, no image; many "Not yet tried".
 
 ## Verified facts
 
@@ -46,8 +46,8 @@ its steps spread over four sections; neither file has troubleshooting or an imag
 - AC5: English and German agree in content: same headings in order, fenced blocks equal but for translated `<…>`
   placeholders, every paragraph and row with its counterpart; the DE *Sprache* table is the one deliberate difference.
 - AC6: Every relative link and anchor in both files resolves, and the anchors of facts 7 and 8 are unchanged.
-- AC7: The screenshots of *Approach* are in `docs/images/`, shown in both parts with alt text in the part's
-  language and a caption naming `v0.5.0`, each at most 400 KB, and pass record 0121's privacy check.
+- AC7: *Approach*'s two screenshots are shown in both parts with alt text in the part's language and *Approach*'s
+  caption, each at most 400 KB, passing record 0121's check; the Companion is described in text only.
 - AC8: Each "Not yet tried" statement the dry run covered states its result; the others are unchanged; every
   statement removed from the README stands in the guide in both languages.
 - AC9: The guide has a *Troubleshooting* section (DE *Fehlerbehebung*) as *Approach* says.
@@ -62,7 +62,8 @@ Steps 4, 5 and the *Coverage gate* are not applicable: no production or test cod
 - AC4: check: the Dev against the area documents; `figure-check.py`; the Reviewer samples the tables against the code.
 - AC5: check: the Reviewer, by fact 9's comparison and side-by-side reading.
 - AC6: check: the Reviewer resolves every link and anchor by GitHub's heading slugs.
-- AC7: check: the Reviewer opens each image, checks size and PNG text chunks, and applies record 0121's check.
+- AC7: check: the Reviewer opens each image, checks size, PNG text chunks and captions, and applies record 0121's
+  check.
 - AC8: check: the Dev's report lists each removed README paragraph with its guide section and each changed "Not yet
   tried" with its result; the Reviewer checks the list.
 - AC9: check: the Reviewer.
@@ -78,10 +79,10 @@ Steps 4, 5 and the *Coverage gate* are not applicable: no production or test cod
    SmartScreen note with *Unblock*.
 4. *Choose a setup*: a table — setup, what you need, where the data lives.
 5. *Setup 1: Windows, local mode* — numbered: download, extract, start, the tray icon with the menu list,
-   `Settings…`, `Local`, `Save`, `/pipe`, game, `Open Censio`; the accepted risk; the tray-menu screenshot.
+   `Settings…`, `Local`, `Save`, `/pipe`, game, `Open Censio`; the accepted risk.
 6. *Setup 2: Docker server and Companion in forward mode* — numbered: pull, run (loopback variant), `/health`, the
    token, setup 1's steps 1–4, `Settings…`, `Forward`, address, token, `Save`, `/pipe`, game, `http://<host>:8080/`;
-   the `ws://` and token warnings; updating as one linked sentence; the settings-window screenshot.
+   the `ws://` and token warnings; updating as one linked sentence.
 7. *Adding `/pipe`*: Ubisoft Connect and Steam, the next-start rule.
 8. *Troubleshooting*: table *Symptom | Cause | What to do*, in this order: tooltip stays `Waiting for game`;
    `Game: not found`; `Server: port <port> in use`; `Server: failed`; `Server: settings invalid`; `Server: token
@@ -96,14 +97,14 @@ Steps 4, 5 and the *Coverage gate* are not applicable: no production or test cod
 
 **Guide:** keep its structure. Add `## Troubleshooting` / `## Fehlerbehebung` before *Reporting problems*: one line
 per existing table or list (tooltip states, `Server:` lines, `Game:` texts, replay errors, server start failures)
-linking it, plus the Docker rows of the README table — no copy of the README table. Place the island-goods and
-settings-window screenshots in *Web interface* and *Settings window*. One sentence in EN *Language* points to the
+linking it, plus the Docker rows of the README table — no copy of the README table. Place the island-goods
+screenshot in *Web interface*. One sentence in EN *Language* points to the
 German text table.
 
-**Screenshots** (record 0121), PNG, English UI, light theme, cropped: `docs/images/web-good-charts.png`, `web-island-goods.png`,
-`companion-tray-menu.png` (local mode), `companion-settings-window.png` (`Forward`, `ws://nas:8080/ingest`). The
-orchestrator asks the Product Manager for them after step 2, with the dry-run questions (Steam copy, English Windows,
-Docker host); the Dev copies them in.
+**Screenshots** (record 0121): `docs/images/web-good-charts.png`, `web-island-goods.png`, PNG, English UI, light
+theme, cropped, generated by the orchestrator; the Dev places them. Caption, italic line below each image: EN
+`*Example data, current development version.*`, DE `*Beispieldaten, aktuelle Entwicklungsversion.*`; never a
+release number. No Companion image.
 
 **Dry run** (`7 Manual test`, stamped head, before step 8): the Product Manager follows only the README for both
 setups and reports each differing step, which goes to the Lead (mode `decide`).
@@ -112,8 +113,8 @@ Early draft PR: no
 
 ## Options considered
 
-- Tier `docs`: lost — images, a record and a dry run need a plan.
-- Only correcting the README's layout: lost — fails record 0013 and "only the README".
+- Tier `docs`: lost — images, record, dry run.
+- Only correcting the README: lost — fails record 0013.
 - Screenshots: record 0121.
 
 ## Affected projects and types
@@ -139,12 +140,12 @@ None. A document contradicting code that matches its area document is fixed; oth
 - `README.md` — Dev: as *Approach*, both languages.
 - `docs/USER_GUIDE.md` — Dev: Troubleshooting, screenshots, the *Language* pointer, corrections under AC4/AC5/AC8,
   text moved from the README, both languages.
-- `docs/images/` — Dev: the four PNGs as supplied.
+- `docs/images/` — Dev: the two generated PNGs as supplied.
 - `docs/ARCHITECTURE.md`, area documents, `.squad/project.md`: none.
 
 ## Architecture check
 
-No guarantee changes; the tables `.squad/project.md` names and the release text's anchors stay.
+No guarantee changes; the named tables and anchors stay.
 
 ## Security considerations
 
@@ -155,10 +156,15 @@ The README keeps every security warning (token, `ws://`, local mode's risk, `All
 
 ## Decision records
 
-- `docs/decisions/0121-screenshots-of-one-release-taken-by-the-product-manager.md` (Proposed)
+- `docs/decisions/0121-web-screenshots-generated-from-the-checkout-with-synthetic-data.md` (Proposed)
 
 ## Out of scope / follow-ups
 
-- The bump of *Status* to `v1.0.0`, the SHA-256 and digest checks against a real release text (fact 6): the
-  release-preparation pull request.
-- A German screenshot set; a restructure of the guide beyond *Troubleshooting*.
+- *Status* `v1.0.0` and checks against a real release text (fact 6): the release-preparation PR.
+- German screenshots; a guide restructure beyond *Troubleshooting*.
+
+## Amendments
+
+| Criterion | Change | Reason | Step | Decided by |
+| --------- | ------ | ------ | ---- | ---------- |
+| AC7 | Two generated web images, new caption, no Companion image | record 0121 | 6 | Product Manager |
