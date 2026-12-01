@@ -18,6 +18,12 @@ docker pull networlddev/censio:0.5.0
 
 `docker run` pulls a missing image itself, so this step only fetches it in advance. A failed pull leaves nothing half-installed.
 
+To check the image against the release text, show the digest of the pulled image and compare it with the digest in the section *Downloads and upgrading* of the release (`networlddev/censio@sha256:…`). Not yet tried: this command against a published release:
+
+```text
+docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:0.5.0
+```
+
 #### Run
 
 Start the container with a named volume for the data directory `/config`:
@@ -113,6 +119,7 @@ docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/ce
 - **Updating from `0.2.0`.** That image has no ingest token and no database, so the volume keeps only the key ring: the new container logs the first-start lines (`An ingest token was generated and stored in '/config/ingest-token'.` and `The database '/config/censio.db' was created.`). Read the new token and put it in the token file of a replay (`--token-file`).
 - **Updating from `0.3.0`.** The volume keeps the key ring, the token and the database; the new container logs `The database '/config/censio.db' was updated to the current schema.`, and the profiles and ticks stored by `0.3.0` stay. They become the start of the history: the first retention run after the start folds every whole hour that ended 7 days or more ago into an hourly point, except the hour of a profile's latest tick (*History and deleting a profile*). A Companion of `0.3.0` and this server refuse each other (the Companion of `0.3.0` shows `server does not support contract version 1`), so replay with the Companion of the same release. Not yet tried: this update from the published image `0.3.0`.
 - **Updating from `0.4.0`.** The volume keeps the key ring, the token and the database, and the profiles, ticks and hourly points stored by `0.4.0` stay. A Companion of `0.4.0` and this server refuse each other (the Companion of `0.4.0` shows `server does not support contract version 2`), so update the Companion to the same release. Not yet tried: this update from the published image `0.4.0`.
+- **Updating from `0.5.0`.** The volume keeps the key ring, the token and the database, and everything `0.5.0` stored stays. No schema change was made since `0.5.0`, so the new container logs `The database '/config/censio.db' was opened.`, and the contract version of the Companion's data is the same (3), so a Companion of `0.5.0` still connects; update both to the same release all the same. For the Companion, extract the new ZIP into the same folder, so *Start with Windows* keeps pointing to it: `%LOCALAPPDATA%\Censio` keeps `settings.json`, `profiles.json`, the folder `Buffer` and, in local mode, the database in `Server`, which the hosted server opens like the image. Not yet tried: this update from the published image `0.5.0` and the ZIP of `0.5.0`.
 - **Going back.** An older image refuses a database that a newer one wrote, so going back to an older image on the same volume is not supported.
 - **A volume the user cannot write.** A `--user` that cannot write `/config` stops the start with exit code 1; see *Data directory and NAS hosts*.
 
@@ -188,6 +195,14 @@ A value of `CENSIO__INGEST__REQUIRETOKEN` other than `true` or `false` (any case
 ### Companion
 
 The Companion is the Windows program that reads the statistics of the running game. Download `Censio-<version>-win-x64.zip` from the release page `https://github.com/LarsLaskowski/Censio/releases` (under *Assets* of the release). It needs Windows 10 22H2 or Windows 11, 64-bit; it needs no installed .NET, no installer and no administrator rights. Windows other than these and arm64 are not supported. Local mode (*Local mode* below) is for Windows 11 only. Not yet tried: the ZIP of `v0.5.0` on a machine without .NET.
+
+To check the download, compute the SHA-256 of the ZIP in Windows PowerShell and compare it with the SHA-256 in the section *Downloads and upgrading* of the release text; the command prints `True` when they are equal (`-eq` ignores case). Not yet tried: this command against a published release:
+
+```text
+(Get-FileHash .\Censio-<version>-win-x64.zip -Algorithm SHA256).Hash -eq '<SHA-256 from the release text>'
+```
+
+To update the Companion, close it and extract the new ZIP into the same folder, replacing `Censio.Companion.exe`; *Start with Windows* then keeps pointing to it (*Recreate and update* below, *Updating from `0.5.0`*).
 
 1. Extract the ZIP to a folder of your choice. It holds one file, `Censio.Companion.exe`.
 2. Start `Censio.Companion.exe`. A tray icon appears; its menu shows the status, the last tick, the game installation (`Game: …`, see *Game installation* below), the game catalog (`Catalog: …`, see *Game catalog* below), `Settings…` (*Settings window* below), `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` and `Exit`; in local mode also `Server: …` below the catalog line and `Open Censio` above `Settings…` (*Local mode* below), in forward mode `Server: …` below the catalog line (*Forward mode* below). The menu's texts are English, or German when you choose it (*Language* below).
@@ -685,6 +700,12 @@ docker pull networlddev/censio:0.5.0
 
 `docker run` lädt ein fehlendes Image selbst, dieser Schritt holt es nur vorab. Ein fehlgeschlagener Pull hinterlässt nichts Halbfertiges.
 
+Um das Image mit dem Release-Text zu prüfen, zeigen Sie den Digest des geladenen Images an und vergleichen ihn mit dem Digest im Abschnitt *Downloads and upgrading* des Releases (`networlddev/censio@sha256:…`). Noch nicht ausprobiert: dieser Befehl an einem veröffentlichten Release:
+
+```text
+docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:0.5.0
+```
+
 #### Starten
 
 Den Container mit einem benannten Volume für das Datenverzeichnis `/config` starten:
@@ -780,6 +801,7 @@ docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/ce
 - **Aktualisieren von `0.2.0`.** Dieses Image hat kein Ingest-Token und keine Datenbank, deshalb behält das Volume nur den Schlüsselring: Der neue Container schreibt die Zeilen des ersten Starts ins Log (`An ingest token was generated and stored in '/config/ingest-token'.` und `The database '/config/censio.db' was created.`). Das neue Token lesen und in die Token-Datei eines Abspielens (`--token-file`) schreiben.
 - **Aktualisieren von `0.3.0`.** Das Volume behält den Schlüsselring, das Token und die Datenbank; der neue Container schreibt `The database '/config/censio.db' was updated to the current schema.` ins Log, und die Profile und Ticks, die `0.3.0` gespeichert hat, bleiben erhalten. Sie werden der Anfang des Verlaufs: Der erste Aufbewahrungslauf nach dem Start fasst jede ganze Stunde, die vor 7 Tagen oder früher geendet hat, zu einem Stundenpunkt zusammen, außer der Stunde des letzten Ticks eines Profils (*Verlauf und Löschen eines Profils*). Ein Companion von `0.3.0` und dieser Server lehnen sich ab (der Companion von `0.3.0` zeigt `server does not support contract version 1`), deshalb mit dem Companion desselben Releases abspielen. Noch nicht ausprobiert: dieses Update vom veröffentlichten Image `0.3.0`.
 - **Aktualisieren von `0.4.0`.** Das Volume behält den Schlüsselring, das Token und die Datenbank, und die Profile, Ticks und Stundenpunkte, die `0.4.0` gespeichert hat, bleiben erhalten. Ein Companion von `0.4.0` und dieser Server lehnen sich ab (der Companion von `0.4.0` zeigt `server does not support contract version 2`), deshalb den Companion auf dasselbe Release aktualisieren. Noch nicht ausprobiert: dieses Update vom veröffentlichten Image `0.4.0`.
+- **Aktualisieren von `0.5.0`.** Das Volume behält den Schlüsselring, das Token und die Datenbank, und alles, was `0.5.0` gespeichert hat, bleibt erhalten. Seit `0.5.0` wurde das Schema nicht geändert, deshalb schreibt der neue Container `The database '/config/censio.db' was opened.` ins Log, und die Vertragsversion der Daten des Companions ist dieselbe (3), ein Companion von `0.5.0` verbindet sich also weiter; beide auf dasselbe Release zu aktualisieren ist trotzdem richtig. Beim Companion das neue ZIP in denselben Ordner entpacken, damit *Mit Windows starten* weiter darauf zeigt: `%LOCALAPPDATA%\Censio` behält `settings.json`, `profiles.json`, den Ordner `Buffer` und im lokalen Modus die Datenbank in `Server`, die der gehostete Server wie das Image öffnet. Noch nicht ausprobiert: dieses Update vom veröffentlichten Image `0.5.0` und vom ZIP von `0.5.0`.
 - **Zurückgehen.** Ein älteres Image verweigert eine Datenbank, die ein neueres geschrieben hat; das Zurückgehen auf ein älteres Image mit demselben Volume wird deshalb nicht unterstützt.
 - **Ein Volume, das der Benutzer nicht beschreiben kann.** Ein `--user`, der `/config` nicht beschreiben kann, beendet den Start mit Exit-Code 1; siehe *Datenverzeichnis und NAS-Hosts*.
 
@@ -855,6 +877,14 @@ Ein Wert von `CENSIO__INGEST__REQUIRETOKEN` außer `true` oder `false` (in belie
 ### Companion
 
 Der Companion ist das Windows-Programm, das die Statistik des laufenden Spiels liest. `Censio-<version>-win-x64.zip` von der Release-Seite `https://github.com/LarsLaskowski/Censio/releases` herunterladen (beim Release unter *Assets*). Er braucht Windows 10 22H2 oder Windows 11, 64 Bit; er braucht kein installiertes .NET, keinen Installer und keine Administratorrechte. Anderes Windows und arm64 werden nicht unterstützt. Der lokale Modus (*Lokaler Modus* unten) ist nur für Windows 11. Noch nicht ausprobiert: das ZIP von `v0.5.0` auf einem Rechner ohne .NET.
+
+Um den Download zu prüfen, berechnen Sie die SHA-256 des ZIP in Windows PowerShell und vergleichen sie mit der SHA-256 im Abschnitt *Downloads and upgrading* des Release-Textes; der Befehl gibt `True` aus, wenn beide gleich sind (`-eq` ignoriert die Groß- und Kleinschreibung). Noch nicht ausprobiert: dieser Befehl an einem veröffentlichten Release:
+
+```text
+(Get-FileHash .\Censio-<version>-win-x64.zip -Algorithm SHA256).Hash -eq '<SHA-256 aus dem Release-Text>'
+```
+
+Um den Companion zu aktualisieren, beenden Sie ihn und entpacken das neue ZIP in denselben Ordner, wobei `Censio.Companion.exe` ersetzt wird; *Mit Windows starten* zeigt dann weiter auf sie (*Neu erstellen und aktualisieren* unten, *Aktualisieren von `0.5.0`*).
 
 1. Das ZIP in einen beliebigen Ordner entpacken. Es enthält eine Datei, `Censio.Companion.exe`.
 2. `Censio.Companion.exe` starten. Ein Tray-Symbol erscheint; sein Menü zeigt den Status, den letzten Tick, die Spielinstallation (`Game: …`, siehe *Spielinstallation* unten), den Spielkatalog (`Catalog: …`, siehe *Spielkatalog* unten), `Settings…` (*Einstellungsfenster* unten), `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` und `Exit`; im lokalen Modus zusätzlich `Server: …` unter der Katalogzeile und `Open Censio` über `Settings…` (*Lokaler Modus* unten), im Weiterleitungsmodus `Server: …` unter der Katalogzeile (*Weiterleitungsmodus* unten). Die Texte des Menüs sind englisch, auf Wunsch deutsch (*Sprache* unten); die deutschen Formen stehen in diesem Handbuch.

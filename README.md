@@ -28,7 +28,7 @@ What `v0.5.0` cannot do:
 
 ## Getting Censio
 
-- Releases: once a release exists, it is listed on `https://github.com/LarsLaskowski/Censio/releases` with the Companion ZIP under *Assets*; the Docker image of the same version is published on Docker Hub as `networlddev/censio:<version>`.
+- Releases: once a release exists, it is listed on `https://github.com/LarsLaskowski/Censio/releases` with the Companion ZIP under *Assets*; the Docker image of the same version is published on Docker Hub as `networlddev/censio:<version>`. The text of a release that has the section *Downloads and upgrading* names the SHA-256 of the ZIP, the digest of the image and where the upgrading steps are (*Server (Docker)* and *Companion* below show how to check them).
 - Edge builds: none are offered.
 - The current state of `main`, or any state without a release, is built from source. Get the source with `git clone`, then change into the folder:
 
@@ -50,6 +50,12 @@ The Censio server runs as the Docker image `networlddev/censio` (linux/amd64) on
 
 ```text
 docker pull networlddev/censio:0.5.0
+```
+
+To check the pulled image against the release text, show its digest and compare it with the digest in the section *Downloads and upgrading* (`networlddev/censio@sha256:…`). Not yet tried: this command against a published release:
+
+```text
+docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:0.5.0
 ```
 
 ```text
@@ -113,6 +119,12 @@ Then check `http://localhost:8080/health` (`Healthy`) and `http://localhost:8080
 ## Companion
 
 The Companion is the Windows program that reads the statistics of the running game. Download `Censio-<version>-win-x64.zip` from the release page `https://github.com/LarsLaskowski/Censio/releases` (under *Assets* of the release). It needs Windows 10 22H2 or Windows 11, 64-bit; it needs no installed .NET, no installer and no administrator rights. Not yet tried: the ZIP of `v0.5.0` on a machine without .NET.
+
+To check the download, compute the SHA-256 of the ZIP in Windows PowerShell and compare it with the SHA-256 in the section *Downloads and upgrading* of the release text; the command prints `True` when they are equal (`-eq` ignores case). Not yet tried: this command against a published release:
+
+```text
+(Get-FileHash .\Censio-<version>-win-x64.zip -Algorithm SHA256).Hash -eq '<SHA-256 from the release text>'
+```
 
 1. Extract the ZIP to a folder of your choice. It holds one file, `Censio.Companion.exe`.
 2. Start `Censio.Companion.exe`. A tray icon appears; its menu shows the status, the last tick, the game installation (`Game: build <build> (Ubisoft Connect)`, found without any setting), the game catalog (`Catalog: reading`, then `Catalog: checking`, `Catalog: extracting names`, `Catalog: extracting icons, <n> entries` and `Catalog: <n> entries`, or `Catalog: <n> entries` at once from the cache; `Catalog: no game` or `Catalog: failed` otherwise, see the [user guide](docs/USER_GUIDE.md#game-catalog)), `Settings…` (*Settings window*), `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` and `Exit`; in local mode (*Local mode* below) also `Server: …` and `Open Censio` (above `Settings…`), in forward mode (*Forward mode* below) `Server: …`. The menu's texts are English, or German when you choose it (*Settings window*).
@@ -291,7 +303,7 @@ Das kann `v0.5.0` nicht:
 
 ## Censio beziehen
 
-- Releases: Sobald ein Release existiert, steht es auf `https://github.com/LarsLaskowski/Censio/releases`, mit dem Companion-ZIP unter *Assets*; das Docker-Image derselben Version wird auf Docker Hub als `networlddev/censio:<version>` veröffentlicht.
+- Releases: Sobald ein Release existiert, steht es auf `https://github.com/LarsLaskowski/Censio/releases`, mit dem Companion-ZIP unter *Assets*; das Docker-Image derselben Version wird auf Docker Hub als `networlddev/censio:<version>` veröffentlicht. Der Text eines Releases mit dem Abschnitt *Downloads and upgrading* nennt die SHA-256 des ZIP, den Digest des Images und wo die Schritte zum Aktualisieren stehen (*Server (Docker)* und *Companion* unten zeigen, wie man sie prüft).
 - Edge-Builds: Es werden keine angeboten.
 - Der aktuelle Stand von `main` oder jeder Stand ohne Release wird aus dem Quellcode gebaut. Den Quellcode mit `git clone` holen und dann in den Ordner wechseln:
 
@@ -313,6 +325,12 @@ Der Censio-Server läuft als Docker-Image `networlddev/censio` (linux/amd64) auf
 
 ```text
 docker pull networlddev/censio:0.5.0
+```
+
+Um das geladene Image mit dem Release-Text zu prüfen, zeigen Sie seinen Digest an und vergleichen ihn mit dem Digest im Abschnitt *Downloads and upgrading* (`networlddev/censio@sha256:…`). Noch nicht ausprobiert: dieser Befehl an einem veröffentlichten Release:
+
+```text
+docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:0.5.0
 ```
 
 ```text
@@ -376,6 +394,12 @@ Dann `http://localhost:8080/health` (`Healthy`) und `http://localhost:8080/` wie
 ## Companion
 
 Der Companion ist das Windows-Programm, das die Statistik des laufenden Spiels liest. `Censio-<version>-win-x64.zip` von der Release-Seite `https://github.com/LarsLaskowski/Censio/releases` herunterladen (beim Release unter *Assets*). Er braucht Windows 10 22H2 oder Windows 11, 64 Bit; er braucht kein installiertes .NET, keinen Installer und keine Administratorrechte. Noch nicht ausprobiert: das ZIP von `v0.5.0` auf einem Rechner ohne .NET.
+
+Um den Download zu prüfen, berechnen Sie die SHA-256 des ZIP in Windows PowerShell und vergleichen sie mit der SHA-256 im Abschnitt *Downloads and upgrading* des Release-Textes; der Befehl gibt `True` aus, wenn beide gleich sind (`-eq` ignoriert die Groß- und Kleinschreibung). Noch nicht ausprobiert: dieser Befehl an einem veröffentlichten Release:
+
+```text
+(Get-FileHash .\Censio-<version>-win-x64.zip -Algorithm SHA256).Hash -eq '<SHA-256 aus dem Release-Text>'
+```
 
 1. Das ZIP in einen beliebigen Ordner entpacken. Es enthält eine Datei, `Censio.Companion.exe`.
 2. `Censio.Companion.exe` starten. Ein Tray-Symbol erscheint; sein Menü zeigt den Status, den letzten Tick, die Spielinstallation (`Game: build <build> (Ubisoft Connect)`, ohne jede Einstellung gefunden), den Spielkatalog (`Catalog: reading`, dann `Catalog: checking`, `Catalog: extracting names`, `Catalog: extracting icons, <n> entries` und `Catalog: <n> entries`, oder gleich `Catalog: <n> entries` aus dem Cache; sonst `Catalog: no game` oder `Catalog: failed`, siehe [Benutzerhandbuch](docs/USER_GUIDE.md#spielkatalog)), `Settings…` (*Einstellungsfenster*), `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` und `Exit`; im lokalen Modus (*Lokaler Modus* unten) zusätzlich `Server: …` und `Open Censio` (über `Settings…`), im Weiterleitungsmodus (*Weiterleitungsmodus* unten) `Server: …`. Die Texte des Menüs sind englisch, auf Wunsch deutsch (*Einstellungsfenster*); die deutschen Formen der Menüeinträge stehen dort.
