@@ -101,13 +101,12 @@ internal sealed partial class DiagnosticsWindow : Window, IDiagnosticsWindow
     #region Methods
 
     /// <summary>
-    /// Creates the column of a name that shows an icon before the text.
+    /// Creates the icon of a name column, which is hidden while the row has no icon.
     /// </summary>
-    /// <param name="index">The index of the column</param>
-    /// <returns>The column</returns>
-    private static DataGridTemplateColumn CreateIconColumn(int index)
+    /// <param name="isRegion">Whether the column shows the region, on a disc</param>
+    /// <returns>The factory of the icon</returns>
+    private static FrameworkElementFactory CreateIcon(bool isRegion)
     {
-        var isRegion = index == RegionColumn;
         var image = new FrameworkElementFactory(typeof(Image));
 
         image.SetBinding(Image.SourceProperty,
@@ -169,6 +168,18 @@ internal sealed partial class DiagnosticsWindow : Window, IDiagnosticsWindow
 
             icon = image;
         }
+
+        return icon;
+    }
+
+    /// <summary>
+    /// Creates the column of a name that shows an icon before the text.
+    /// </summary>
+    /// <param name="index">The index of the column</param>
+    /// <returns>The column</returns>
+    private static DataGridTemplateColumn CreateIconColumn(int index)
+    {
+        var icon = CreateIcon(index == RegionColumn);
 
         var text = new FrameworkElementFactory(typeof(TextBlock));
 

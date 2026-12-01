@@ -20,10 +20,13 @@ internal sealed class CensioDbContext : DbContext
 
     #endregion // Constructors
 
-    #region DbContext
+    #region Methods
 
-    /// <inheritdoc/>
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    /// <summary>
+    /// Configures the tables of the profiles, ticks and islands.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder</param>
+    private static void ConfigureTickTables(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ProfileRow>(entity =>
                                         {
@@ -68,7 +71,14 @@ internal sealed class CensioDbContext : DbContext
                                                                           row.Position
                                                                       }).IsUnique();
                                            });
+    }
 
+    /// <summary>
+    /// Configures the tables of the tick entries, the tick map pairs, the hourly points and the hourly islands.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder</param>
+    private static void ConfigureEntryTables(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<TickEntryRow>(entity =>
                                           {
                                               entity.ToTable("TickEntries");
@@ -117,7 +127,14 @@ internal sealed class CensioDbContext : DbContext
                                                                             row.AreaIndex
                                                                         }).IsUnique();
                                              });
+    }
 
+    /// <summary>
+    /// Configures the tables of the hourly entries, the hourly map pairs, the folded ticks and the deleted profiles.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder</param>
+    private static void ConfigureHourlyTables(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<HourlyEntryRow>(entity =>
                                             {
                                                 entity.ToTable("HourlyEntries");
@@ -156,7 +173,14 @@ internal sealed class CensioDbContext : DbContext
                                                    entity.HasKey(row => row.TombstoneId);
                                                    entity.Property(row => row.TombstoneId).ValueGeneratedNever();
                                                });
+    }
 
+    /// <summary>
+    /// Configures the tables of the trade routes, the catalog and the icons.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder</param>
+    private static void ConfigureRouteAndCatalogTables(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<TradeRouteSetRow>(entity =>
                                               {
                                                   entity.ToTable("TradeRouteSets");
@@ -198,6 +222,19 @@ internal sealed class CensioDbContext : DbContext
                                          entity.ToTable("Icons");
                                          entity.HasKey(row => row.Reference);
                                      });
+    }
+
+    #endregion // Methods
+
+    #region DbContext
+
+    /// <inheritdoc/>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ConfigureTickTables(modelBuilder);
+        ConfigureEntryTables(modelBuilder);
+        ConfigureHourlyTables(modelBuilder);
+        ConfigureRouteAndCatalogTables(modelBuilder);
     }
 
     #endregion // DbContext

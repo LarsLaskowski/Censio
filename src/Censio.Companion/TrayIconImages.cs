@@ -61,6 +61,66 @@ internal sealed class TrayIconImages : IDisposable
     }
 
     /// <summary>
+    /// Draws the look of a receiving connection: a green filled circle.
+    /// </summary>
+    /// <param name="graphics">The graphics to draw on</param>
+    /// <param name="area">The area of the figure</param>
+    private static void DrawReceiving(Graphics graphics, RectangleF area)
+    {
+        using var brush = new SolidBrush(Color.FromArgb(0x2E, 0xA0, 0x43));
+
+        graphics.FillEllipse(brush, area);
+    }
+
+    /// <summary>
+    /// Draws the look of a problem: a red filled triangle.
+    /// </summary>
+    /// <param name="graphics">The graphics to draw on</param>
+    /// <param name="area">The area of the figure</param>
+    private static void DrawProblem(Graphics graphics, RectangleF area)
+    {
+        using var brush = new SolidBrush(Color.FromArgb(0xD1, 0x24, 0x2F));
+
+        PointF[] points = [new PointF(area.Left + (area.Width / 2f), area.Top), new PointF(area.Right, area.Bottom), new PointF(area.Left, area.Bottom)];
+
+        graphics.FillPolygon(brush, points);
+    }
+
+    /// <summary>
+    /// Draws the look of a notice: a blue square with a white i.
+    /// </summary>
+    /// <param name="graphics">The graphics to draw on</param>
+    /// <param name="area">The area of the figure</param>
+    /// <param name="width">The width of the icon in pixels</param>
+    private static void DrawNotice(Graphics graphics, RectangleF area, int width)
+    {
+        using var brush = new SolidBrush(Color.FromArgb(0x09, 0x69, 0xDA));
+
+        using var mark = new SolidBrush(Color.White);
+
+        var barWidth = Math.Max(2f, width / 8f);
+        var left = area.Left + ((area.Width - barWidth) / 2f);
+
+        graphics.FillRectangle(brush, area);
+        graphics.FillRectangle(mark, left, area.Top + (area.Height * 0.45f), barWidth, area.Height * 0.4f);
+        graphics.FillRectangle(mark, left, area.Top + (area.Height * 0.15f), barWidth, barWidth);
+    }
+
+    /// <summary>
+    /// Draws the idle look: a grey ring.
+    /// </summary>
+    /// <param name="graphics">The graphics to draw on</param>
+    /// <param name="area">The area of the figure, inflated on a copy</param>
+    /// <param name="width">The width of the icon in pixels</param>
+    private static void DrawIdle(Graphics graphics, RectangleF area, int width)
+    {
+        using var pen = new Pen(Color.FromArgb(0x8C, 0x8C, 0x8C), Math.Max(2f, width / 8f));
+
+        area.Inflate(-pen.Width / 2f, -pen.Width / 2f);
+        graphics.DrawEllipse(pen, area);
+    }
+
+    /// <summary>
     /// Draws the icon of a look: a grey ring, a green filled circle or a red filled triangle or a blue square with a white i.
     /// </summary>
     /// <param name="look">The look</param>
@@ -82,45 +142,19 @@ internal sealed class TrayIconImages : IDisposable
             switch (look)
             {
                 case TrayIconLook.Receiving:
-                    {
-                        using var brush = new SolidBrush(Color.FromArgb(0x2E, 0xA0, 0x43));
-
-                        graphics.FillEllipse(brush, area);
-                    }
+                    DrawReceiving(graphics, area);
                     break;
 
                 case TrayIconLook.Problem:
-                    {
-                        using var brush = new SolidBrush(Color.FromArgb(0xD1, 0x24, 0x2F));
-
-                        PointF[] points = [new PointF(area.Left + (area.Width / 2f), area.Top), new PointF(area.Right, area.Bottom), new PointF(area.Left, area.Bottom)];
-
-                        graphics.FillPolygon(brush, points);
-                    }
+                    DrawProblem(graphics, area);
                     break;
 
                 case TrayIconLook.Notice:
-                    {
-                        using var brush = new SolidBrush(Color.FromArgb(0x09, 0x69, 0xDA));
-
-                        using var mark = new SolidBrush(Color.White);
-
-                        var barWidth = Math.Max(2f, width / 8f);
-                        var left = area.Left + ((area.Width - barWidth) / 2f);
-
-                        graphics.FillRectangle(brush, area);
-                        graphics.FillRectangle(mark, left, area.Top + (area.Height * 0.45f), barWidth, area.Height * 0.4f);
-                        graphics.FillRectangle(mark, left, area.Top + (area.Height * 0.15f), barWidth, barWidth);
-                    }
+                    DrawNotice(graphics, area, width);
                     break;
 
                 default:
-                    {
-                        using var pen = new Pen(Color.FromArgb(0x8C, 0x8C, 0x8C), Math.Max(2f, width / 8f));
-
-                        area.Inflate(-pen.Width / 2f, -pen.Width / 2f);
-                        graphics.DrawEllipse(pen, area);
-                    }
+                    DrawIdle(graphics, area, width);
                     break;
             }
         }

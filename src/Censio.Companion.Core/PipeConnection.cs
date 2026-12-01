@@ -297,6 +297,28 @@ public sealed class PipeConnection
     }
 
     /// <summary>
+    /// Publishes a read item and its tick to the subscribers.
+    /// </summary>
+    /// <param name="item">The read item</param>
+    /// <param name="readStamp">The stamp of the read</param>
+    private void PublishRead(PipeTickResult item, DateTimeOffset readStamp)
+    {
+        if (item.Kind is PipeTickResultKind.Tick or PipeTickResultKind.SessionStart or PipeTickResultKind.SessionEnd or PipeTickResultKind.TradeRoutes)
+        {
+            PublishItem(new PipeConnectionItem
+                        {
+                            Result = item,
+                            ReadStamp = readStamp
+                        });
+        }
+
+        if (item.Tick is { } tick)
+        {
+            PublishTick(tick);
+        }
+    }
+
+    /// <summary>
     /// Reads the messages of a connected stream until the session ends, and disposes the stream.
     /// </summary>
     /// <param name="stream">The connected stream</param>
@@ -353,19 +375,7 @@ public sealed class PipeConnection
                         break;
                     }
 
-                    if (item.Kind is PipeTickResultKind.Tick or PipeTickResultKind.SessionStart or PipeTickResultKind.SessionEnd or PipeTickResultKind.TradeRoutes)
-                    {
-                        PublishItem(new PipeConnectionItem
-                                    {
-                                        Result = item,
-                                        ReadStamp = readStamp
-                                    });
-                    }
-
-                    if (item.Tick is { } tick)
-                    {
-                        PublishTick(tick);
-                    }
+                    PublishRead(item, readStamp);
                 }
 
                 var wasLong = _receivingSince is { } since && _timeProvider.GetUtcNow() - since >= PipeRetryDelay.SuccessfulConnectionTime;
