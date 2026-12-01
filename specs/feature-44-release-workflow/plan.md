@@ -84,8 +84,8 @@ flags=re.ASCII)`, never a pattern with `^…$`, whose `$` lets a trailing line f
   - It takes the `body` (`null` counts as empty), splits it only on `\n` (never `splitlines()`) and removes the one
     block from its begin mark line to its end mark line. A mark line is the exact mark once one trailing `\r` is
     removed; joining the other lines back with `\n` reproduces them byte for byte.
-  - A begin mark without an end mark, an end mark without a begin mark, more than one block, or any line that
-    contains `censio-release:` without being exactly a mark (a near miss: spaces, case, a blockquote) fails with
+  - A begin mark without an end mark, an end mark without a begin mark, more than one block, or any line whose
+    lower-cased text contains `censio-release:` without being exactly a mark (a near miss: spaces, case, a blockquote) fails with
     `The release text holds a broken Censio block: keep one pair of the lines <!-- censio-release:begin --> and <!-- censio-release:end -->, or none.`
   - It removes trailing whitespace from the end of what remains. If the remaining text is not empty, it appends one
     empty line, then the new block. It writes the file as UTF-8. The block's line ends are CRLF if the body holds a
@@ -153,8 +153,8 @@ exact last line, or for `notes` the whole output file with `cmp`:
   - CRLF text with a block (CRLF kept, block replaced);
   - a block in the middle with text after it (AC3: that text stays, one block at the end);
   - a `## Downloads and upgrading` heading outside the marks (kept);
-  - the broken-block cases, plus `AC2 broken block (mark with trailing space)` and `AC2 broken block (mark in a
-    blockquote)`;
+  - the broken-block cases, plus `AC2 broken block (mark with trailing space)`, `AC2 broken block (mark in a
+    blockquote)` and `AC2 broken block (mark in other case)`;
   - form errors for each value, including a value with a line break in the middle and one with only a trailing line
     feed;
   - the asset digest changed;
@@ -296,5 +296,6 @@ Verdict APPROVED; both non-blocking findings fixed now, and fact 11 confirmed fr
 1. Form checks in Python let a trailing line feed through: fixed. *Approach* requires `check_form` or
    `re.fullmatch(…, flags=re.ASCII)`; *Test cases* add a value with only a trailing line feed.
 2. Near-miss marks leave a stale block: fixed. *Approach* splits only on `\n`, rejoins byte-exact and treats any
-   non-exact `censio-release:` line as a broken block; *Test cases* add the trailing-space and blockquote cases. An
+   non-exact line whose lower-cased text contains `censio-release:` as a broken block (delta: case-insensitive, so
+   `<!-- Censio-Release:begin -->` is caught); *Test cases* add the trailing-space, blockquote and other-case cases. An
    exact mark inside a fenced code block still counts as a mark (fails closed or is replaced), accepted.
