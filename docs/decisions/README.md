@@ -185,5 +185,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0117](0117-profile-renamed-in-a-dialog-at-once-the-connection-reopened-with-the-new-name.md) | A profile is renamed in a dialog of the settings window at once, and a live connection under it is reopened with the new name | Accepted | 2026-11-27 |
 | [0118](0118-profile-merged-in-the-companion-one-ordered-queue-with-the-deletions.md) | A profile is merged into another in the Companion, the merge waits in one ordered queue with the deletions, and buffered messages follow it | Accepted | 2026-11-28 |
 | [0119](0119-history-merged-through-the-ingest-connection-in-one-transaction.md) | A profile's history is merged into another through the ingest connection, in one write transaction | Accepted | 2026-11-28 |
-| [0120](0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md) | The release text gets the ZIP's checksum, the image digest and upgrading notes from a job without Docker Hub secrets, before the promotion | Proposed | 2026-12-01 |
+| [0120](0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md) | The release text gets the ZIP's checksum, the image digest and upgrading notes from a job without Docker Hub secrets, before the promotion | Accepted | 2026-12-01 |
 <!-- project:end index -->

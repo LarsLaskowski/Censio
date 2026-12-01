@@ -1,6 +1,6 @@
 # 0120: The release text gets the ZIP's checksum, the image digest and upgrading notes from a job without Docker Hub secrets, before the promotion
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Area:** —
 - **Source:** Issue #44
