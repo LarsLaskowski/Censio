@@ -50,3 +50,4 @@ are quoted in full.
 | 2026-12-01 20:09 | 8 Security diff delta | Security | VERDICT: APPROVED — no findings; docs-only delta, pre-release-first guarantee unchanged (opus/medium · 3,216 tokens · 2 tool uses · 13 s · 6 in · 1,354 out · 67,391 cache read · 59,045 cache write · 167,904 weighted · continued) |
 | 2026-12-01 20:09 | 9 PR approval | Orchestrator | approved: Lead approve-pr APPROVED with conditions met (clean delta rounds, record 0120 set to Accepted); release-check job green, image job failure not caused by this PR (commented) |
 | 2026-12-01 20:10 | 7 Gate stamp | Orchestrator | PASS on 363918af0af350d17e745d2cadba0c9099a6aa86 (tier security, verbatim): Format check pass; decision-check.py pass; scope-check.py pass |
+| 2026-12-01 20:10 | 10 Pull request | Orchestrator | working record posted to issue 44 (https://github.com/LarsLaskowski/Censio/issues/44#issuecomment-7324185774); PR 272 updated, work folder removed |
