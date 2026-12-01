@@ -1675,6 +1675,45 @@ public sealed class HistoryStoreTests
     }
 
     /// <summary>
+    /// The hourly figures of an hour read by hours add the sums of the folded hourly point and those of a late tick of
+    /// the same hour: the buildings and deltas of both count, a late entry without a delta adds no delta.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    public async Task HistoryStoreReadFiguresTrendByHoursAddsFoldedHourlyPointAndLateTick()
+    {
+        // Arrange
+        var (store, history, _) = await OpenAsync();
+
+        var profileId = Guid.NewGuid();
+
+        // Hourly point: first good has building sums 2 + 4 = 6 over 2 entries and delta sum -2 over 2 deltas, second good 1 + 1 = 2 without delta.
+        await StoreAsync(store,
+                         Tick(profileId, 10 * Minute, 10, Island(IslandKey, IslandName, TrendEntry(ProductGuid, 0f, 0f, -1f, 2), TrendEntry(OtherProductGuid, 0f, 0f, null, 1))),
+                         Tick(profileId, 20 * Minute, 20, Island(IslandKey, IslandName, TrendEntry(ProductGuid, 0f, 0f, -1f, 4), TrendEntry(OtherProductGuid, 0f, 0f, null, 1))),
+                         Tick(profileId, Hour + (10 * Minute), 30, Island(OtherIslandKey, "Second island", TrendEntry(ProductGuid, 0f, 0f, 0f, 1))));
+        await FoldAllAsync(history, profileId);
+
+        // Late tick: first good has 6 buildings and delta -1, second good 1 building and no delta; mean of first good is 12 / 3 = 4, of the second 3 / 3 = 1.
+        await store.StoreTickAsync(Tick(profileId, 5 * Minute, 5, Island(IslandKey, IslandName, TrendEntry(ProductGuid, 0f, 0f, -1f, 6), TrendEntry(OtherProductGuid, 0f, 0f, null, 1))), TestContext.CancellationToken);
+
+        var query = FiguresQuery(profileId, TrendIsland(IslandKey), _hour, _hour.AddHours(2), 100, HistoryTrendResolution.Hours);
+
+        // Act
+        var trend = await history.ReadFiguresTrendAsync(query, TestContext.CancellationToken);
+
+        // Assert
+        var expected = new[]
+                       {
+                           $"hourly {FormatTime(_hour)} 5 2 1",
+                           $"hourly {FormatTime(_hour.AddHours(1))} null null null"
+                       };
+
+        Assert.AreSequenceEqual(expected, trend.Points.Select(DescribeFiguresPoint), "The hour should add the sums of the hourly point and of the late tick, giving buildings 5, two produced goods and one good in deficit");
+    }
+
+    /// <summary>
     /// An hour with more ticks than one part holds is read in several parts and still gives one point with the mean and
     /// the game times of all its ticks, followed by the next hour.
     /// </summary>

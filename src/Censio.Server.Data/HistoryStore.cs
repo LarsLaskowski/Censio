@@ -1277,26 +1277,36 @@ public sealed class HistoryStore : IHistoryTrends
 
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var totals = owners[reader.GetInt64(0)];
-                var islandKey = reader.GetInt64(isHourly ? 7 : 4);
+                AddGoodRow(reader, isHourly, owners[reader.GetInt64(0)]);
+            }
+        }
+    }
 
-                if (totals.Islands.TryGetValue(islandKey, out var sums) == false)
-                {
-                    sums = new HourIslandSums();
-                    totals.Islands[islandKey] = sums;
-                }
+    /// <summary>
+    /// Adds a row of a good's hour query to the totals of its hour.
+    /// </summary>
+    /// <param name="reader">The reader positioned on the row</param>
+    /// <param name="isHourly">Whether the row comes from the hourly points</param>
+    /// <param name="totals">The totals of the row's hour</param>
+    private static void AddGoodRow(SqliteDataReader reader, bool isHourly, HourTotals totals)
+    {
+        var islandKey = reader.GetInt64(isHourly ? 7 : 4);
 
-                for (var index = 0; index < 3; index++)
-                {
-                    if (isHourly)
-                    {
-                        sums.Add(index, reader.GetDouble(1 + (2 * index)), reader.GetInt32(2 + (2 * index)));
-                    }
-                    else if (ReadFloat(reader, 1 + index) is { } value)
-                    {
-                        sums.Add(index, value, 1);
-                    }
-                }
+        if (totals.Islands.TryGetValue(islandKey, out var sums) == false)
+        {
+            sums = new HourIslandSums();
+            totals.Islands[islandKey] = sums;
+        }
+
+        for (var index = 0; index < 3; index++)
+        {
+            if (isHourly)
+            {
+                sums.Add(index, reader.GetDouble(1 + (2 * index)), reader.GetInt32(2 + (2 * index)));
+            }
+            else if (ReadFloat(reader, 1 + index) is { } value)
+            {
+                sums.Add(index, value, 1);
             }
         }
     }
@@ -1334,32 +1344,42 @@ public sealed class HistoryStore : IHistoryTrends
                     continue;
                 }
 
-                var totals = owners[number];
+                AddFiguresRow(reader, isHourly, owners[number], product);
+            }
+        }
+    }
 
-                if (totals.Goods.TryGetValue(product, out var sums) == false)
-                {
-                    sums = new HourGoodSums();
-                    totals.Goods[product] = sums;
-                }
+    /// <summary>
+    /// Adds a row of an island's figures query to the totals of its hour.
+    /// </summary>
+    /// <param name="reader">The reader positioned on the row</param>
+    /// <param name="isHourly">Whether the row comes from the hourly points</param>
+    /// <param name="totals">The totals of the row's hour</param>
+    /// <param name="product">The product of the row</param>
+    private static void AddFiguresRow(SqliteDataReader reader, bool isHourly, HourTotals totals, int product)
+    {
+        if (totals.Goods.TryGetValue(product, out var sums) == false)
+        {
+            sums = new HourGoodSums();
+            totals.Goods[product] = sums;
+        }
 
-                if (isHourly)
-                {
-                    sums.EntryCount += reader.GetInt32(1);
-                    sums.BuildingSum += reader.GetInt64(2);
-                    sums.DeltaSum += reader.GetDouble(3);
-                    sums.DeltaCount += reader.GetInt32(4);
-                }
-                else
-                {
-                    sums.EntryCount++;
-                    sums.BuildingSum += reader.GetInt32(1);
+        if (isHourly)
+        {
+            sums.EntryCount += reader.GetInt32(1);
+            sums.BuildingSum += reader.GetInt64(2);
+            sums.DeltaSum += reader.GetDouble(3);
+            sums.DeltaCount += reader.GetInt32(4);
+        }
+        else
+        {
+            sums.EntryCount++;
+            sums.BuildingSum += reader.GetInt32(1);
 
-                    if (ReadFloat(reader, 2) is { } delta)
-                    {
-                        sums.DeltaSum += delta;
-                        sums.DeltaCount++;
-                    }
-                }
+            if (ReadFloat(reader, 2) is { } delta)
+            {
+                sums.DeltaSum += delta;
+                sums.DeltaCount++;
             }
         }
     }
