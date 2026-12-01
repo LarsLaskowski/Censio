@@ -208,3 +208,72 @@ Devil's Advocate, mode `plan`: feature 46. I checked these files: /home/user/Cen
 
 4. **minor: R11's evidence names the wrong lines.** It cites `ClientWebSocketConnector:49–50`, but `UseProxy = false` and `AllowAutoRedirect = false` are at `ClientWebSocketConnector.cs:75–76`; lines 49–50 are in the constructor.
    - Instruction for the Lead and Security: correct the line numbers when the table is confirmed in step 3, because the table is posted as the review's record (AC1).
+
+## Security notes
+
+Security review, mode plan, of specs/feature-46-final-security-review/spec.md and plan.md (repo /home/user/Censio, HEAD 25d776d)
+
+**Tier and the areas the plan lists.** The `standard` tier is correct. The change adds, changes and removes no security control: it splits private methods without changing behavior and edits `SECURITY.md` *Scope*. *Security areas touched* is complete:
+- HistoryStore and CensioDbContext are under Server database.
+- DiagnosticsWindow is under Logging and showing external data.
+- PipeConnection is listed under Local pipe connection, which is conservative.
+- CensioTheme and TrayIconImages are in no area.
+
+I read `PipeConnection.RunSessionAsync` (`src/Censio.Companion.Core/PipeConnection.cs:305-370`). The planned `PublishRead(item, readStamp)` receives `readStamp` by value at the point where it is read today, so the read order and the observer callback stay the same.
+
+**Measurements I ran**
+1. Fact 4, `dotnet list Censio.slnx package --vulnerable --include-transitive`, run at the HEAD above: all 15 projects reported "The given project `<name>` has no vulnerable packages given the current sources." (Censio.Server, Censio.Companion, Censio.Companion.Core, Censio.Contracts, Censio.GameData, Censio.Pipe, Censio.Server.Data, Censio.Anonymiser and their test projects). Confirmed.
+2. Fact 5, `curl -sSI -H 'Accept: <OCI index / manifest list types>' https://mcr.microsoft.com/v2/dotnet/{sdk,aspnet}/manifests/<tag>`:
+   - sdk `11.0.100-alpine3.24-amd64` returned `docker-content-digest: sha256:8234f4b51a16ff4416c013729616bd5df1211ced20e746067ddc66be7f526063`.
+   - aspnet `11.0.0-alpine3.24-amd64` returned `docker-content-digest: sha256:c25d33205f2064b811c82770635314433c758eac35d364c1f2b6f3711da75bfd`.
+   - Both match `src/Censio.Server/Dockerfile`.
+   - `tags/list` for aspnet shows only `11.0.0` as a GA 11.0.x tag; everything else is preview or rc.
+   - Confirmed.
+3. Not run: the image build behind fact 8 / R12. Reading the Dockerfile confirms `USER 1654:1654`, the runtime stage holding only the aspnet base, `COPY --from=build /app/publish` and `install -d -o 1654 -g 1654 -m 0755 /config`, and both `FROM` lines pinned by digest. The plan's AC4 check by the Dev in step 6 is sufficient. I accept it as planned.
+
+**What I checked by reading**
+- R2 constants: `IngestHosts.MaxPendingHellosPerHost = 4`, `MaxFailedHellos = 10`, `IngestConnections.MaxPendingHellos = 16`.
+- R4: no `EnableSensitiveDataLogging` in `src`. The only interpolated SQL is `HourlyPointMerge.cs:144`, built from constant column names, with no external input.
+- R9: no `MarkupString` in `src`.
+- R11: no certificate validation callback in `src`.
+- R7: every `Path.Combine` in `src` joins a fixed folder with a fixed, generated or directory-enumerated name. `GameInstallationSearch:267` uses `Path.GetFileName`. The archive names come from `RdaInstallationSurvey.FindArchives` (a directory listing) and are only read.
+- R10: `permissions: {}` at the top of `release.yml` and `notify-website.yml`, write only in the publishing jobs. `pull_request_target` in `fork-scope.yml` never checks out the fork.
+
+**Findings**
+
+1. [BLOCKING] AC8 fails with F1 and F2 alone: *Scope* would still leave out parts of three security areas, and the review table never checked them.
+
+   Evidence: `SECURITY.md` *Scope* (lines 44-57) set against `.squad/project.md` *Security areas*. `grep -i "cookie\|accept-language" SECURITY.md` finds nothing. The gaps:
+   - **Network exposure:** "the preference cookies and `Accept-Language` (`UiPreferences`, `App.razor`)". `docs/areas/web-ui.md:47-74` covers them. *Scope* and R2 do not.
+   - **Parsing of external input:** the server-side readers, which are `ContractReader` and `CatalogDocumentReader` on `/ingest`, `PageAddress`, `PngHeader` and `BrowserOffset`. The *Scope* parsing item names only the Companion's inputs. The `/ingest` item names the endpoint and its token, not the messages it parses.
+   - **Outbound calls:** "A UNC path (`--replay`, `--token-file`, …) is read over SMB" (`docs/areas/replay-sending.md:179`). *Scope* names UNC only for the settings file's game folder. A recording given to `--replay` is external input, and *Scope* does not name it as parsed input either.
+
+   Required change:
+   - Add to the review table, R2: `the preference cookies and Accept-Language compared whole against fixed values, nothing stored | UiPreferences; UiPreferencesTests`.
+   - Add to R11: `--replay and --token-file accepted as UNC paths, read over SMB, read-only | CompanionCommandLine; CompanionCommandLineTests`.
+   - Have the Lead confirm both rows with this evidence.
+   - Add a finding F3 to *Documentation updates* with these two *Scope* items, verbatim, after the HTTP endpoints item:
+
+     ```
+     - The server's reading of what reaches it from outside: the contract messages and catalog documents received
+       through `/ingest`, the page addresses, the PNG headers of the icons it serves, and the preference cookies and
+       `Accept-Language` of a page request
+     - The Companion's reading of a recording given with `--replay`, and the files named by `--replay` and
+       `--token-file` read over SMB when they are UNC paths
+     ```
+
+   AC8's check, where the Reviewer compares *Scope* line by line with *Security areas*, should then cover all 11 areas.
+
+2. [NON-BLOCKING] R10's wording "secrets only in environment `release`" is not true of the repository. `ci.yml:64,93` passes `secrets.SONAR_TOKEN`, a repository secret, not one in an environment. Smallest fix, R10 Claim verbatim:
+
+   ```
+   Release publishing: workflows default to no or read permissions, write only in the publishing jobs; actions pinned
+   by SHA; the release secrets (Docker Hub, website dispatch) only in environment `release`; `pull_request_target`
+   never checks out the fork
+   ```
+
+   Recommendation: fix now
+
+**Plan points that stand**
+- Rejecting a downloaded image scanner (*Options considered*) is consistent with record 0010 and the spec's out-of-scope list.
+- Tracking Alpine package advisories in Microsoft's base image as out of scope is acceptable. No resource-bound claim or test double depends on a measurement this change adds.
