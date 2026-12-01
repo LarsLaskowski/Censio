@@ -209,7 +209,7 @@ described in the other sections.
   installer or administrator rights, on Windows 10 22H2 and Windows 11, x64; local mode is for Windows 11 x64 only ([`local-mode.md`](local-mode.md), *Target host*) and makes the exe larger, because it holds the server and its pages' assets (about 232 MB in a measured build). The exe is not signed, so SmartScreen
   asks once ("More info", "Run anyway"). Its tray menu shows `Version <version>`; the exe's file properties show no
   product version.
-- The text of every release names this ZIP's SHA-256, equal to the digest GitHub records for the asset: the release run
+- From `v1.0.0` on, the text of every release names this ZIP's SHA-256, equal to the digest GitHub records for the asset: the release run
   checks the two against each other before it writes the text, and fails before the promotion when they differ
   ([`decisions/0120`](../decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md)).
 

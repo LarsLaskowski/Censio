@@ -139,7 +139,7 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
   an old tag's release as a full release. `<version>` and `latest` resolve to the same single linux/amd64 image manifest (no attestation index), the
   image that passed the release checks (the start page shows `Version <version>`, `/health` answers `Healthy`). A
   release creates no other tag, and an earlier release's tag stays unchanged unless its run is re-run.
-- The text of every release names the image digest and the pull-by-digest command
+- From `v1.0.0` on, the text of every release names the image digest and the pull-by-digest command
   (`docker pull networlddev/censio@<digest>`), written before the promotion; `<version>` and `latest` resolve to that
   digest once the release is promoted ([`decisions/0120`](../decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md)).
 

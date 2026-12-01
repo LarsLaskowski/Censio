@@ -354,7 +354,8 @@ The release notes GitHub generates sort merged pull requests by label (`.github/
 under *Breaking changes*, `enhancement` or `feature` under *Features*, `security` under *Security fixes*, `bug`
 under *Bug fixes*, `documentation` under *Documentation*, `dependencies` under *Dependencies*, any other under
 *Other changes*; `ignore-for-release` leaves a pull request out. Dependabot sets `dependencies`;
-whoever merges a pull request that changes only documentation sets `documentation`, until `create-pr` does.
+whoever merges a pull request that changes only documentation sets `documentation`, until `create-pr` does. This is the complete list; the shorter one under *Pull requests* above is the template's and lacks
+`documentation` and `dependencies`.
 <!-- project:end releases -->
 
 <!-- project:begin stability -->
