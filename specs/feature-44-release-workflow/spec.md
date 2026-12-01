@@ -62,7 +62,7 @@ Release `v1.0.0` is the first meant for general use, so its text has to carry th
   ZIP's SHA-256 on Windows and one way to show an image's digest with Docker, for whoever downloads the release, within
   the platforms the README already names (Windows 10 22H2 or 11 x64, Docker 23 or later).
 - N4: Third-party pages (Q5): `docs/CONTRIBUTING.md` names GitHub's release page by its exact labels (*Draft a
-  new release*, *Set as a pre-release*, *Generate release notes*); the Product Manager confirms them on the page before
+  new release*, *Release label* with its option *Pre-release*, *Generate release notes*); the Product Manager confirms them on the page before
   step 9 (*Pages the session cannot open*). The README and the user guide name Docker Hub only by the image name.
 - N5: The documentation of AC6 is English first, then German, in one file each; a step nobody has run stays "Not yet
   tried" (record 0039).

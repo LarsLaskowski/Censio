@@ -27,7 +27,7 @@ See [spec.md](spec.md), *Problem*.
 | 11 | `gh release edit <tag> --notes-file <file>` replaces only the body | gh 2.89.0 source `pkg/cmd/release/edit/edit.go` lines 60–66, 76–79, 110–113, 147–169: the request holds only `body` and the unchanged `tag_name` (Security, plan review) | confirmed |
 | 12 | The session has no running Docker daemon, so `release-check-test.sh` cannot run in full here | `docker info` fails | confirmed |
 | 13 | Outputs of jobs that succeeded stay available to a *Re-run failed jobs* | `promote` already relies on this for `DIGEST` (record 0012); not measured on its own | confirmed |
-| 14 | GitHub's release-page labels *Draft a new release*, *Set as a pre-release*, *Generate release notes* | to verify: the Product Manager, before step 9 (spec N4) | unverified |
+| 14 | GitHub's release page names *Draft a new release*, *Release label* with its option *Pre-release* (not *Set as a pre-release*), *Generate release notes* | the Product Manager on the page, step 9, with a screenshot of *Release label* (spec N4) | confirmed |
 
 ## Tests per criterion
 
