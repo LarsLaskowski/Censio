@@ -138,3 +138,4 @@ All answered by the Product Manager:
 | Criterion | Change | Reason | Step | Decided by |
 | --------- | ------ | ------ | ---- | ---------- |
 | AC4 | limited to the project blocks of `docs/CONTRIBUTING.md`, which state that their label list is complete; the template paragraph under *Submitting a pull request* is changed upstream (`squad-upstream` issue) | that paragraph is template text a product PR may not change (`scope-check.py`) | 8 (review round 1) | Product Manager |
+| N4 | the page's labels are *Draft a new release*, *Release label* / *Pre-release*, *Generate release notes* | the Product Manager's screenshot shows no *Set as a pre-release* checkbox | 9 | Product Manager |
