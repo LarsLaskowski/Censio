@@ -1,7 +1,7 @@
 # Spec: Finalise the release workflow and release notes
 
 Source: Issue #44
-Status: Draft
+Status: Approved by Product Manager
 
 ## Problem
 
@@ -9,9 +9,6 @@ Whoever downloads a release today (the Companion ZIP, the image `networlddev/cen
 the notes GitHub generated: no checksum of the ZIP, no digest of the image, so nobody can tell that what they got is
 what the workflow checked, and nothing about upgrading (that is only in the user guide, *Recreate and update*).
 Release `v1.0.0` is the first meant for general use, so its text has to carry these.
-
-Today `.github/release.yml` has five categories, the workflow never writes the release text, `image-publish` already
-outputs the pushed digest, and GitHub records a SHA-256 per asset (API `assets[].digest`).
 
 ## Scenarios
 
@@ -50,7 +47,8 @@ outputs the pushed digest, and GitHub records a SHA-256 per asset (API `assets[]
 - E3: The SHA-256 the workflow computed for the ZIP differs from the digest GitHub records for the attached asset:
   the run fails before promotion as in E1, so the text never shows a checksum of another file. A missing or empty
   asset digest fails the same way, with an error naming it.
-- E4: The administrator's text has a heading of the section's name: only the workflow's marked block is replaced.
+- E4: The administrator's text has a heading of the section's name: only the workflow's marked block is replaced. A
+  text with a begin mark but no end mark (or the reverse), or with two blocks, fails the run as in E1, naming the marks.
 - E5: A release published as a full release (today's warning) gets the section all the same; a tag that is not the
   highest is refused in `check` as today and its text is not touched.
 
@@ -79,7 +77,7 @@ outputs the pushed digest, and GitHub records a SHA-256 per asset (API `assets[]
   (S1, S2, S3, E4, E5, N1).
 - AC2: A failed write, a malformed value or a ZIP checksum that differs from GitHub's asset digest fails the run before
   the promotion, with an error naming the cause; the release stays a pre-release and `latest` does not move (E1, E2,
-  E3, E5).
+  E3, E4, E5).
 - AC3: A re-run leaves exactly one such section, with the values of that run, and keeps text the administrator added
   after the first run (S6).
 - AC4: `.github/release.yml` sorts the notes into the seven categories of S4 in that order, keeping its exclusions;
@@ -102,9 +100,7 @@ outputs the pushed digest, and GitHub records a SHA-256 per asset (API `assets[]
 - Signing the ZIP or the image, attestations, SBOMs (record 0012: one manifest without attestation; record 0027:
   unsigned).
 - Changing the release text of `v0.1.0` to `v0.5.0`.
-- Changing `create-pr`'s label rule so it sets `documentation`: a squad file no product pull request changes; the
-  orchestrator opens a `squad-upstream` issue for it (title "create-pr: label documentation-only pull requests
-  `documentation`").
+- `create-pr` setting `documentation` (a squad file): a `squad-upstream` issue.
 
 ## Open questions
 
