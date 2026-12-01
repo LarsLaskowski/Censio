@@ -171,3 +171,40 @@ guarantee (`docs/decisions/README.md`), so it stays in this plan and in the PR d
 
 - Alpine package advisories in Microsoft's current base image, before Microsoft rebuilds it (*Options considered*).
 - No follow-up issue so far. One Security adds in step 3 is decided in the revision.
+
+## Challenge notes
+
+Devil's Advocate, mode `plan`: feature 46. I checked these files: /home/user/Censio/specs/feature-46-final-security-review/plan.md, spec.md and tasks.md.
+
+**What holds up.** I checked these claims against the code and SonarCloud and found them correct:
+- **Sonar on `main`:** the 7 open issues are exactly the ones in fact 2, with the same files, lines and counts (RH2009 19 and 23; RH2008 74, 157, 70, 61 and 64 lines). Hotspots: 0.
+- **Project count:** the solution has 15 projects.
+- **EF model split:** `CensioDbContext.OnModelCreating` has 17 `Entity<…>` calls in the order the plan's four groups give (lines 28–198). Each group comes to about 40–50 lines.
+- **`PipeConnection.PublishRead`:** passing `readStamp` at the call point gives the same value as today's captured local (`PipeConnection.cs:322–368`).
+- **`HistoryStore` row methods:** `AddGoodRow` and `AddFiguresRow` fit the loop bodies (`HistoryStore.cs:1278–1300` and `1334–1362`).
+- **Review table, spot checks:**
+  - R1: `IngestAccess.cs:91` `FixedTimeEquals`, `IngestTokenSetup.cs:317` mode 0600.
+  - R2: limits 4, 16, 60 s, 10 s and 30 s (`IngestHosts.cs:15,83,88`, `IngestConnections.cs:13`, `IngestSession.cs:181,191`). `frame-ancestors` is the framework's own header, pinned by `ProgramTests.cs:371`.
+  - R4: no `EnableSensitiveDataLogging`; `ServerDatabaseOpener.cs:153`.
+  - R5: `PipeEndpoint.cs:26,36`.
+  - R6: `GameCatalogXml.cs:18–19`, and no other XML reader in `src`.
+  - R9: no `MarkupString`; `CompanionCommandLine.cs:99`.
+  - R11: `UseProxy = false`, `AllowAutoRedirect = false`.
+  - The token travels in the hello body, never in a URL or query string, and the server has no HTTP request logging.
+- **Need and tier:** the issue cannot be closed as NO CHANGE, because the Sonar issues are real. `standard` is right for a change that touches security areas.
+
+**Objections**
+
+1. **minor (AC8): F1 and F2 do not close every gap in *Scope*.** As planned, the Dev adds only F1 and F2, so `SECURITY.md` *Scope* would still miss parts of two *Security areas* lines in `.squad/project.md`. The Reviewer's line-by-line check would catch it, which costs a round.
+   - **Network exposure** includes "the preference cookies and `Accept-Language` (`UiPreferences`, `App.razor`)". No *Scope* item names cookies or `Accept-Language` (grep of `SECURITY.md`: no "cookie").
+   - **Outbound calls** includes UNC paths read over SMB for `--replay`, `--token-file`, `SettingsWindowSession` and `CompanionSettingsValidator`. *Scope* names only "a UNC game folder the player names in the settings file is probed over the network".
+   - Instruction for the Dev: in the same *Scope* edit, add the preference cookies and `Accept-Language` to the HTTP endpoints item, and add UNC paths read over SMB (`--replay`, `--token-file`, the installation folder) to the outbound item. Record both as F3 and F4 in the review table.
+
+2. **minor: `DiagnosticsWindow.CreateIconCell(bool isRegion)` cannot build the text factory the plan puts in it.** The `TextBlock` binding is `new Binding($"Cells[{index}]")` (`DiagnosticsWindow.xaml.cs:175–179`), so it needs `index`.
+   - Instruction for the Dev: either move only the icon part (`image` plus the region or non-region branch, lines 110–167) into a method that returns the icon factory, or pass `int index` as well. Keep the statements unchanged in both cases.
+
+3. **minor: the `TrayIconImages` look methods need the computed `area`.** The plan's per-look methods take `(Graphics graphics, int width, int height)`, but every look draws into `area` (a `RectangleF` built from `margin`), and the ring inflates its own copy (`TrayIconImages.cs:79–123`).
+   - Instruction for the Dev: add `RectangleF area` to each signature and keep computing it once in `Draw`. Leaving it a value parameter keeps the ring's `Inflate` on a local copy, as today.
+
+4. **minor: R11's evidence names the wrong lines.** It cites `ClientWebSocketConnector:49–50`, but `UseProxy = false` and `AllowAutoRedirect = false` are at `ClientWebSocketConnector.cs:75–76`; lines 49–50 are in the constructor.
+   - Instruction for the Lead and Security: correct the line numbers when the table is confirmed in step 3, because the table is posted as the review's record (AC1).
