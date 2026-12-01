@@ -1,7 +1,7 @@
 # Spec: Final security review and Sonar quality gate before 1.0
 
 Source: Issue #46
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
@@ -38,8 +38,9 @@ each scenario "documented" means what `SECURITY.md` and the area document that t
   the token appears in none of them, and external text is logged only as `docs/areas/companion-log.md` allows.
 - S5: Given the released server image, when it runs, then it runs as the documented non-root user, holds the runtime
   base and the publish output only (no SDK, sources, tests or repository files), and its bases are pinned by digest.
-- S6: Given the packages of every released project and the image bases, when the release is built, then none has a
-  known security advisory for which a fixed version exists.
+- S6: Given the packages of every released project and the image bases, when the release is built, then no package
+  has a known security advisory for which a fixed version exists, and each base is the newest image of its tag in the
+  newest patch release of its .NET major.
 - S7: Given the routes, listeners and outbound connections (the server's routes, local mode's loopback listener,
   the replay's and live sending's WebSocket), when the review compares them with the documentation, then each one
   reachable is documented with who may reach it, and none is reachable beyond that.
@@ -88,17 +89,20 @@ each scenario "documented" means what `SECURITY.md` and the area document that t
 
 ## Acceptance criteria
 
-- AC1: The review covers every security area of `.squad/project.md`; for each it lists the documented properties
-  checked and, per property, the evidence (a test that pins it or the code path that enforces it) or a finding
-  (S1–S8).
-- AC2: Every finding of E1 is fixed in this change, each with a unit test that fails on the code before the fix, or
-  for a file no unit test reaches (the Dockerfile, a workflow) with a named check that fails before it (S9, E1).
+- AC1: The review table has one row per line of *Security areas* in `.squad/project.md` (11 today), in that order,
+  plus the image and the dependencies; each row lists the documented properties checked and, per property, the
+  evidence (a test that pins it or the code path that enforces it) or a finding (S1–S8).
+- AC2: Every finding of E1 is fixed in this change, except one escalated under E3, E4 or E5, which the working record
+  lists with the Product Manager's decision; each fix has a unit test that fails on the code before the fix, or for a
+  file no unit test reaches (the Dockerfile, a workflow) a named check that fails before it (S9, E1).
 - AC3: Every other finding is a linked GitHub issue with title, area and severity and without steps to exploit it;
   an exploitable finding not fixed is escalated, never filed publicly (S9, E2, E3, E6, N4).
-- AC4: The server image runs as user and group 1654, its runtime stage holds only the runtime base and the publish
-  output, and both bases are pinned by digest — checked on the Dockerfile and on the built image (S5).
+- AC4: The server image runs as user and group 1654, its runtime stage holds only the runtime base, the publish
+  output and the empty data directory `/config` owned by 1654, and both bases are pinned by digest — checked on the
+  Dockerfile and on the built image (S5).
 - AC5: No package of a released project (server, Companion and the libraries they ship) has a known advisory with a
-  fixed version, direct or transitive, at the review's head (S6, E6).
+  fixed version, direct or transitive, at the review's head, and each base image's digest is the current one of its
+  tag, a tag of the newest patch release of the major (S6, E6).
 - AC6: The code analysis of the pull request passes its quality gate with no open issue and no security hotspot to
   review (S10, E7, N3).
 - AC7: The 7 issues of `main`'s analysis (Problem) are fixed: the *Analyzer gate* reports no `RH2008` or `RH2009` in
@@ -140,31 +144,17 @@ areas*) with the behavior as built — bounds, refusals, what is never logged, f
 that only shows a statement untrue changes that statement in its area document and in `SECURITY.md`. `server.md`
 (*Docker image*) changes only if the image changes.
 
-## Challenge notes
+## Challenge
 
-Devil's Advocate, mode spec: specs/feature-46-final-security-review/spec.md (issue #46)
+Devil's Advocate, spec challenge (0 major, 4 minor):
 
-I checked the spec's factual claims and they hold:
-- **Sonar state.** SonarQube Cloud project `networlddev_censio` (key from `.github/workflows/ci.yml:67`), analysis of revision `eca41e8a…` dated 2026-11-29: the quality gate is OK, there are 0 hotspots, and the 7 open issues are exactly the ones the Problem section lists. All 7 are INFO code smells: RH2009 at HistoryStore.cs:1264 and :1313, and RH2008 in CensioTheme.cs:35, CensioDbContext.cs:26, DiagnosticsWindow.xaml.cs:108, TrayIconImages.cs:70 and PipeConnection.cs:305.
-- **Analyzer gate.** It reports every severity in changed files (`.squad/tools/analyzer-check.py:2,130-141`). RH2008 and RH2009 are `suggestion` (`.editorconfig:270,272`), so AC7 can be verified locally as written.
-- **Dockerfile.** `src/Censio.Server/Dockerfile` pins both `FROM` lines by digest and sets `USER 1654:1654`, which matches AC4's numbers.
-- **Docker** is available here (`/usr/bin/docker`), so AC4's built-image check can run.
-- **Tests.** `CensioThemeTests` exists; DiagnosticsWindow and TrayIconImages are in `Censio.Companion`, which has no test project, and E8 covers that.
-- **Need.** The issue is a real pre-1.0 review, not NO CHANGE. Scope (every security area of `.squad/project.md`) matches "the attack surface is reviewed once more".
-
-Objections:
-
-1. minor: S6 promises that no image base has a known advisory with a fixed version, but no criterion checks that. AC5 covers packages only and AC4 only digest pinning. Why it matters: a stale base digest would pass every AC. Instruction: extend AC5 (or AC4) so both base images are checked for known advisories with a fixed version at the review's head (for example, each digest is the current one for its tag, or an image scan), and record the result in the AC1 review table.
-
-2. minor: AC2 conflicts with E3, E4 and E5. AC2 says "Every finding of E1 is fixed in this change", while E3, E4 and E5 send some E1-class findings to the Product Manager instead. Why it matters: a finding the PM defers would fail AC2 as worded. Instruction: change AC2 to "every E1 finding is fixed in this change, except those escalated under E3, E4 or E5, which the working record lists with the PM's decision".
-
-3. minor: S1–S7 leave several security areas of `.squad/project.md` without a scenario, although AC1 claims to cover every area via "(S1–S8)". The missing areas are:
-   - the data-protection key ring;
-   - the server database file's owner-only modes;
-   - Windows autostart (the Run value);
-   - the pipe being opened read-only at identification level;
-   - release publishing (`release.yml`, `notify-website.yml`, secrets in environment `release`).
-
-   Why it matters: the reviewer may skip them. Instruction: either add one scenario per missing area, or state in AC1 that the review table has one row per *Security areas* line of `.squad/project.md` (11 lines today) in that order.
-
-4. minor: AC4 says the runtime stage "holds only the runtime base and the publish output", but the Dockerfile's runtime stage also runs `RUN install -d -o 1654 -g 1654 -m 0755 /config`. Why it matters: taken literally, AC4 fails on the current, intended image. Instruction: reword AC4 to "only the runtime base, the publish output and the empty data directory `/config` owned by 1654".
+1. minor: S6 promises current image bases, but no criterion checks them. — Accepted: AC5 also checks that each base
+   digest is the current one of its tag and the tag is the newest patch release; S6 now says so. An advisory of an
+   Alpine package that Microsoft has not rebuilt yet is not in scope: fixing it means patching packages in the
+   image, against the pinned base of record 0010 (plan, *Options considered*).
+2. minor: AC2 conflicts with E3–E5. — Accepted: AC2 excepts the findings escalated under E3, E4 or E5 and has the
+   working record list them with the Product Manager's decision.
+3. minor: S1–S7 leave five security areas without a scenario. — Accepted: AC1 now asks for one row per line of
+   *Security areas* (11 today, in that order), plus the image and the dependencies.
+4. minor: AC4 ignores the `/config` directory. — Accepted: AC4 names the empty data directory `/config` owned by
+   1654.

@@ -1,0 +1,173 @@
+# Plan: Final security review and Sonar quality gate before 1.0
+
+Source: Issue #46 | [spec.md](spec.md)
+Tier: standard — the review found no finding that creates, changes or removes a security control. The change
+restructures production code in security areas without changing behavior and corrects `SECURITY.md`; in doubt
+between `trivial` and `standard`, the higher one.
+Security areas touched: Server database (`HistoryStore`, `CensioDbContext`: private method splits); Logging and
+showing external data (`DiagnosticsWindow`: a private method split); Local pipe connection (`PipeConnection`, the
+session loop that reads the pipe: a private method split); `SECURITY.md` (*Scope*). Step 3 also confirms the review
+table (R1–R13) for every security area of `.squad/project.md`.
+
+## Problem / root cause
+
+See [spec.md](spec.md), *Problem*. The Lead's review pass (R1–R13 below) found no E1 finding and no E2 finding to
+track. It found two statements missing from `SECURITY.md` *Scope* (F1, F2) and the 7 open Sonar issues on `main`.
+
+## Verified facts
+
+| # | Claim | Evidence | Status |
+| - | ----- | -------- | ------ |
+| 1 | `main`'s analysis (`eca41e8`) passes its quality gate: 0 vulnerabilities, 0 bugs, 0 hotspots, new coverage 97.3 %, 7 open INFO issues | SonarQube Cloud API `qualitygates/project_status`, `issues/search`, `hotspots/search` for `networlddev_censio`; `project_analyses/search` names revision `eca41e8a…` = `origin/main` | confirmed |
+| 2 | The 7 issues: `RH2009` at `HistoryStore.AccumulateGoodAsync` (`:1264`, 19) and `AccumulateFiguresAsync` (`:1313`, 23); `RH2008` at `CensioTheme.Create` (74 lines), `CensioDbContext.OnModelCreating` (157), `DiagnosticsWindow.CreateIconColumn` (70), `TrayIconImages.Draw` (61), `PipeConnection.RunSessionAsync` (64) | the same API; the files at those lines | confirmed |
+| 3 | `RH2008`/`RH2009` are `suggestion`, and the *Analyzer gate* reports every severity in a changed file | `.editorconfig:270,272`; `.squad/stack.md` *Analyzer gate* | confirmed |
+| 4 | No package of the 15 projects has a known vulnerability, direct or transitive | `dotnet list Censio.slnx package --vulnerable --include-transitive` at `eca41e8`: "has no vulnerable packages" 15 times | confirmed |
+| 5 | Both bases are the newest GA patch tags of .NET 11 (`sdk:11.0.100-alpine3.24-amd64`, `aspnet:11.0.0-alpine3.24-amd64`), and the pinned digests are the current ones of those tags | `mcr.microsoft.com/v2/dotnet/{sdk,aspnet}/tags/list` (later tags are previews/RCs only); `HEAD …/manifests/<tag>` `docker-content-digest` = the Dockerfile's digests | confirmed |
+| 6 | The model test pins the EF model to the migrations' snapshot | `CensioDbContextFactoryTests.CensioDbContextFactoryCreateDbContextHasNoPendingModelChanges` | confirmed |
+| 7 | `src/Censio.Companion/**` has no test project and is excluded from coverage | record 0004; `.squad/stack.md` *Coverage exclusions* | confirmed |
+| 8 | The built image runs as `1654:1654` and its layers beyond the base are only the publish output, `/config` and metadata | to verify: the Dev builds the image (`.squad/stack.md`, *Known pitfalls*, dockerd as root) and inspects it as *Tests per criterion* AC4 says, step 6; the Dockerfile read says so | unverified |
+
+**Review table (spec AC1).** One row per line of *Security areas* in `.squad/project.md`, in order, then the image
+and the dependencies. The properties come from `SECURITY.md` and the linked area document. A row is
+`confirmed` when every property holds by the evidence named; a `refuted` row is a finding. Security confirms or extends the table in step 3.
+
+| # | Claim (area: properties) | Evidence | Status |
+| - | ------------------------ | -------- | ------ |
+| R1 | Ingest token: token compared as SHA-256 hashes with `FixedTimeEquals`; refused without a token; generated file `0600`; configured file 32–1,024 chars, bounded read; neither the token nor the configured path is logged | `IngestAccess.IsTokenAccepted`; `IngestTokenSetup` (`ReadBounded`, `UnixCreateMode`, log messages `:363–455`); `IngestAccessTests`, `IngestTokenSetupTests` | confirmed |
+| R2 | Network exposure: `/ingest`: non-WebSocket 400, `Origin` 403, 4 pending hellos per host, 16 overall, block of 60 s after 10 failures in 60 s, `X-Forwarded-For` ignored, hello ≤ 32 KiB within 10 s, send 30 s; routes as `SECURITY.md` lists; deletion only from trusted hosts, `frame-ancestors 'self'`; local mode on loopback only with host filtering and no empty host | `IngestEndpoint.HandleAsync`, `IngestHosts`, `IngestConnections`, `IngestSession`; `CensioServer.MapEndpoints`, `BuildLocalApp`; `DeletionHostRule`; `IngestEndpointTests`, `IngestHostsTests`, `IngestSessionTests`, `DeletionHostRuleTests`, `CensioServerTests`, `LocalServerSessionTests` | confirmed |
+| R3 | Key ring: key folder created `0700` in the data directory; start fails when it cannot be written | `DataProtectionSetup:111`; `DataProtectionSetupTests` | confirmed |
+| R4 | Server database: file `0600`, folder `0700`; EF sensitive-data logging off; statements parameterised | `ServerDatabaseOpener:131,153`; no `EnableSensitiveDataLogging` in `src`; `StoreAccess.CreateCommand`; `DatabaseSetupTests`, `HistoryStoreTests` | confirmed |
+| R5 | Local pipe connection: read-only (`PipeDirection.In`), identification level | `PipeEndpoint:26,36`; `NamedPipeConnector:43`; `PipeEndpointTests` | confirmed |
+| R6 | Parsing of external input: bounded reads before parsing (settings 1 MiB, profiles 1 MiB, token file); XML with DTD prohibited and no resolver; RDA under `RdaLimits`; pipe frames ≤ 1 MiB; contract messages ≤ `ContractReader.MaxMessageBytes`; typed results | `CompanionSettings.ReadBytes`, `CompanionProfiles:295–316`, `GameCatalogXml:16–19`; `RdaArchiveTests`, `PipeFrameReaderTests`, `ContractReaderTests`, `CatalogDocumentReaderTests`, `CompanionSettingsTests`, `CompanionProfilesTests`, `LiveBufferFileTests`, `PngHeaderTests`, `PageAddressTests` | confirmed |
+| R7 | File paths: every path is a fixed folder under `%LOCALAPPDATA%\Censio` or the installation joined with a fixed or generated name (date, sequence, GUID); no external name becomes a path; default games folder entries reduced to `Path.GetFileName` | `CompanionFolders`, `LogFileLoggerProvider:259–312`, `LiveBuffer:513,864`, `PipeRecordingFiles:91`, `GameCatalogCacheStore`, `GameInstallationSearch:267`; processes only `explorer.exe`, the local server's address and the own exe (`App.xaml.cs:204–253`) | confirmed |
+| R8 | Windows autostart: the Run value is the quoted own exe path | `CompanionAutostart:88`; `CompanionAutostartTests` | confirmed |
+| R9 | Logging and showing external data: no token in a log line; a server address with user info refused; external text through `LogLine`; pages encode by Razor, no `MarkupString`; the cookie script writes fixed preference values | `CompanionLog` messages (no token field), `CompanionCommandLine:97–99` (used by `CompanionSettings:366`); `LogLineTests`, `CompanionLogTests`; `src/Censio.Server` holds no `MarkupString` | confirmed |
+| R10 | Release publishing: workflows default to no or read permissions, write only in the publishing jobs; actions pinned by SHA; secrets only in environment `release`; `pull_request_target` never checks out the fork | `.github/workflows/*.yml` (`permissions`, `uses: …@<sha>`, `environment: release`); `fork-scope.yml` | confirmed |
+| R11 | Outbound calls: no proxy, no redirect, system TLS validation (no certificate callback); `ws://`/`wss://` only, no user info | `ClientWebSocketConnector:49–50`; `CompanionCommandLine.TryParseServerAddress`; `ClientWebSocketConnectorTests`, `CompanionCommandLineTests` | confirmed |
+| R12 | Docker image: `USER 1654:1654`; runtime stage = aspnet base, publish output, `/config`; both `FROM` pinned by digest | to verify: fact 8 (the Dev's image check, step 6); the Dockerfile read and fact 5 confirm the rest | unverified |
+| R13 | Dependencies: no advisory with a fixed version | facts 4, 5 | confirmed |
+| F1 | `SECURITY.md` *Scope* names the server image (user, bases, `/config`), part of *Network exposure* | *Scope* lists no image; fixed by the change (AC8) | refuted |
+| F2 | `SECURITY.md` *Scope* names showing external data (pages, diagnostics window) and keeping the token out of logs, pages and windows (*Logging and showing external data*) | *Scope* says only "Logging of external data"; fixed by the change (AC8) | refuted |
+
+## Tests per criterion
+
+No new test: the change adds no behavior. The existing tests named here must pass unchanged.
+
+| AC | Test(s) | Test file |
+| -- | ------- | --------- |
+| AC1 | check: Security confirms the review table in step 3; the Reviewer checks it in step 8 | — |
+| AC2 | check: there is no E1 finding. A finding Security or the Reviewer adds becomes a task group with its failing test (mode `decide`) | — |
+| AC3 | check: there is no E2 finding to file. A later one is filed by the orchestrator as *Non-blocking findings* says, without exploit steps | — |
+| AC4 | check: Dev, step 6, before step 8. Build the image as `.squad/stack.md` *Known pitfalls* says (tag `censio`). `docker image inspect -f '{{.Config.User}}' censio` prints `1654:1654`. `docker history --no-trunc censio` shows, above the aspnet base, only `WORKDIR /app`, `COPY /app/publish`, `RUN install -d … /config` and metadata. `docker run --rm --entrypoint sh censio -c 'id; ls -ld /config; ls /app; ls /usr/share/dotnet'` shows uid 1654, `/config` owned by 1654 and empty, and no `sdk` folder. The Dev quotes the output | — |
+| AC5 | check: Dev, at the stamped head. Fact 4's command prints "has no vulnerable packages" for all 15 projects, and fact 5's digest query matches | — |
+| AC6 | CI: `python3 .squad/tools/sonar-check.py pr <n>` in step 11 | — |
+| AC7 | `HistoryStoreTests` (all), `CensioThemeTests` (all), `CensioDbContextFactoryTests.CensioDbContextFactoryCreateDbContextHasNoPendingModelChanges`, `PipeConnectionTests` (all); check: the *Analyzer gate* stamp reports no `RH2008`/`RH2009` in the 7 files; the Reviewer confirms that the two `src/Censio.Companion` splits move statements unchanged | `tests/Censio.Server.Data.Tests/`, `tests/Censio.Server.Tests/`, `tests/Censio.Companion.Core.Tests/` |
+| AC8 | check: the Reviewer compares *Scope* line by line with *Security areas* | — |
+| AC9 | check: the diff does not touch `README.md` or `docs/USER_GUIDE.md` | — |
+| AC10 | check: the diff changes no guarantee, migration, settings key, contract type or Dockerfile (Reviewer) | — |
+
+## Approach
+
+Every split moves existing statements into new **private** methods of the same type. It changes no order, no
+condition and no value, and each new method stays under 60 lines and a cognitive complexity of 15:
+
+- `HistoryStore`: the loop body of `AccumulateGoodAsync` becomes `private static void AddGoodRow(SqliteDataReader
+  reader, bool isHourly, HourTotals totals)`. The loop body of `AccumulateFiguresAsync`, after the `seen` check,
+  becomes `private static void AddFiguresRow(SqliteDataReader reader, bool isHourly, HourTotals totals, int product)`.
+  The reader's type is the one `ExecuteReaderAsync` returns there; the Dev keeps the exact type the code uses.
+- `CensioTheme.Create`: the two palettes become `private static PaletteLight CreateLightPalette()` and
+  `private static PaletteDark CreateDarkPalette()`. If needed, the typography becomes
+  `private static Typography CreateTypography()`.
+- `CensioDbContext.OnModelCreating` calls four private static methods taking `ModelBuilder modelBuilder`, which hold
+  today's `Entity<…>` calls in today's order, split at table boundaries (each under 60 lines):
+  - `ConfigureTickTables`: Profiles, Ticks, Islands, TickIslands
+  - `ConfigureEntryTables`: TickEntries, TickMapPairs, HourlyPoints, HourlyIslands
+  - `ConfigureHourlyTables`: HourlyEntries, HourlyMapPairs, FoldedTicks, DeletedProfiles
+  - `ConfigureRouteAndCatalogTables`: TradeRouteSets, TradeRoutes, TradeRouteStations, Catalog, Icons
+
+  Fact 6's test pins the model.
+- `PipeConnection.RunSessionAsync`: the item handling after the end-of-stream check (`PublishItem` and
+  `PublishTick`) becomes `private void PublishRead(PipeTickResult item, DateTimeOffset readStamp)`, called with the
+  `readStamp` read at the same point as today.
+- `DiagnosticsWindow.CreateIconColumn`: building the cell template (image and text factories) becomes
+  `private static FrameworkElementFactory CreateIconCell(bool isRegion)`.
+- `TrayIconImages.Draw`: drawing each look becomes a private static method per look kind (ring, filled circle,
+  triangle, square with "i") that takes `Graphics graphics, int width, int height`.
+
+`SECURITY.md` *Scope* gets the two items F1 and F2 (*Documentation updates*). No other document changes.
+
+New user-visible output: none.
+
+Early draft PR: no
+
+## Options considered
+
+- **Mark the 7 Sonar issues as accepted in SonarQube instead of fixing them.** Rejected: the spec decided to fix
+  them (*Open questions*). Accepting them is a manual action in SonarQube, and the issues would stay on `main`.
+- **Switch off or suppress `RH2008`/`RH2009`.** Rejected: the rules are the template's and are never set outside
+  the managed blocks (`AGENTS.md`).
+- **`IEntityTypeConfiguration<T>` classes for the EF model.** Rejected: one top-level type per file would add 18
+  files for a length rule. Private methods keep the model in one file, unchanged.
+- **Scan the image with a downloaded scanner (Trivy, Grype) for Alpine package advisories.** Rejected: running a
+  downloaded vendor binary is the orchestrator's alone, and a fix it found would need `apk upgrade` in the runtime
+  stage, which breaks the reproducible digest pin of record 0010. Dependabot moves the digest when Microsoft
+  rebuilds the image, and fact 5 shows the pin is current (spec *Challenge* 1).
+- **A permanent CI dependency-audit job.** Rejected: out of scope in the spec, and no finding needs it.
+
+## Affected projects and types
+
+| Project | Type / file | Change |
+| ------- | ----------- | ------ |
+| Censio.Server.Data | `HistoryStore.cs`, `CensioDbContext.cs` | private method splits |
+| Censio.Server | `CensioTheme.cs` | private method split |
+| Censio.Companion.Core | `PipeConnection.cs` | private method split |
+| Censio.Companion | `DiagnosticsWindow.xaml.cs`, `TrayIconImages.cs` | private method splits |
+| — | `SECURITY.md` | *Scope*: F1, F2 |
+
+## Signatures (for the Dev's skeleton)
+
+None: there is no new or changed API, every new method is private (*Approach*), and step 4 does not apply.
+
+## Test files
+
+No new test file. The existing tests of *Tests per criterion* AC7 run unchanged.
+
+Existing test code that calls a changed signature: none.
+
+Files of the change no unit test can cover: `src/Censio.Companion/DiagnosticsWindow.xaml.cs` and
+`src/Censio.Companion/TrayIconImages.cs`, part of the WPF shell, which has no test project. They are already
+excluded from the coverage measure (record 0004), so nothing is added.
+
+## Areas
+
+None: no behavior changes.
+
+## Documentation updates
+
+- `SECURITY.md` (Dev), *Scope*:
+  - F1: a new item after the HTTP endpoints item for the server's Docker image: its non-root user `1654`, its bases
+    pinned by digest and the data directory `/config`.
+  - F2: "Logging of external data" becomes logging and showing external data (the Companion's log and diagnostics
+    window, the server's log and pages), including keeping the ingest token out of all of them.
+- `.squad/stack.md` *Analyzer gate*: only if the Sonar gate reports a rule no local analyzer reports (spec E7). The
+  Code Officer reports the exact text, and the orchestrator writes it in.
+
+## Architecture check
+
+No guarantee of `docs/ARCHITECTURE.md` or `.squad/project.md` is touched. The splits keep behavior, and the model
+test keeps the database schema. `docs/ARCHITECTURE.md` does not change.
+
+## Security considerations
+
+- [x] Limits: no limits; no parsed input changes.
+- [x] Exceptions: none; no exception path changes.
+
+## Decision records
+
+None: no decision beyond the fixes. The rejected image scan is a review finding not acted on that touches no
+guarantee (`docs/decisions/README.md`), so it stays in this plan and in the PR description.
+
+## Out of scope / follow-ups
+
+- Alpine package advisories in Microsoft's current base image, before Microsoft rebuilds it (*Options considered*).
+- No follow-up issue so far. One Security adds in step 3 is decided in the revision.
