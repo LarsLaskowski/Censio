@@ -83,7 +83,7 @@ Release `v1.0.0` is the first meant for general use, so its text has to carry th
 - AC4: `.github/release.yml` sorts the notes into the seven categories of S4 in that order, keeping its exclusions;
   `docs/CONTRIBUTING.md` lists the two new labels wherever it lists the release-note labels inside its
   `<!-- project:… -->` blocks, states there that this list is complete, and who sets `documentation` (S4); the
-  template's paragraph under *Pull requests* is changed upstream.
+  template's paragraph under *Submitting a pull request* is changed upstream.
 - AC5: The workflow's section holds the fixed upgrading part of S5 with the link to *Recreate and update* at the
   release's tag, and the user guide has an "Updating from 0.5.0" entry in English and German, written against `main`
   at the change's head and marked "Not yet tried" (record 0039); the administrator's release steps include checking
@@ -137,4 +137,4 @@ All answered by the Product Manager:
 
 | Criterion | Change | Reason | Step | Decided by |
 | --------- | ------ | ------ | ---- | ---------- |
-| AC4 | limited to the project blocks of `docs/CONTRIBUTING.md`, which state that their label list is complete; the template paragraph under *Pull requests* is changed upstream (`squad-upstream` issue) | that paragraph is template text a product PR may not change (`scope-check.py`) | 8 (review round 1) | Product Manager |
+| AC4 | limited to the project blocks of `docs/CONTRIBUTING.md`, which state that their label list is complete; the template paragraph under *Submitting a pull request* is changed upstream (`squad-upstream` issue) | that paragraph is template text a product PR may not change (`scope-check.py`) | 8 (review round 1) | Product Manager |
