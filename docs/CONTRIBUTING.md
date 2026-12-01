@@ -238,10 +238,10 @@ To release, an administrator of the repository (only administrators can create `
    *Neu erstellen und aktualisieren*) still matches `main`.
 2. On GitHub, *Releases*, *Draft a new release*; create the new tag `vX.Y.Z` on the target `main`.
 3. Choose *Generate release notes* and read the text; the categories are those of `.github/release.yml`.
-4. Tick *Set as a pre-release*, and publish.
+4. Under *Release label* choose *Pre-release* (not *Latest*), and publish.
 
-The labels of GitHub's release page named here (*Draft a new release*, *Set as a pre-release*, *Generate release
-notes*) are those the Product Manager confirms on the page before the first release with these steps (not yet tried).
+The names of GitHub's release page used here (*Draft a new release*, *Release label* with its option *Pre-release*,
+*Generate release notes*) are those of the page as the Product Manager confirmed them.
 
 The workflow `Release` ([`decisions/0012`](decisions/0012-release-pre-release-first-and-secret-free-builds.md)) then
 runs. It refuses a tag of another form and a tag whose commit is not reachable from the head of `main`, and a tag lower than the highest `vMAJOR.MINOR.PATCH` tag (checked at
