@@ -101,7 +101,7 @@ condition and no value, and each new method stays under 60 lines and a cognitive
   `DrawNotice(Graphics graphics, RectangleF area, int width)` and `DrawIdle(Graphics graphics, RectangleF area, int
   width)` (the `default` ring). `area` is a value parameter, so the ring's `Inflate` stays on a copy as today.
 
-`SECURITY.md` *Scope* gets the two items F1 and F2 (*Documentation updates*). No other document changes.
+`SECURITY.md` *Scope* gets the items F1–F3 (*Documentation updates*). No other document changes.
 
 New user-visible output: none.
 
