@@ -232,7 +232,7 @@ release.
 
 To release, an administrator of the repository (only administrators can create `v*` tags, see below):
 
-1. Check the pull requests merged since the last release: each carries its label (*Pull requests* above); before the
+1. Check the pull requests merged since the last release: each carries its label (*Submitting a pull request* above and the list at the end of this section); before the
    release `v1.0.0`, give every documentation-only pull request merged since `v0.5.0` the label `documentation`. Check
    that the entry "Updating from <version>" of the user guide's *Recreate and update* (and the German
    *Neu erstellen und aktualisieren*) still matches `main`.
@@ -354,7 +354,7 @@ The release notes GitHub generates sort merged pull requests by label (`.github/
 under *Breaking changes*, `enhancement` or `feature` under *Features*, `security` under *Security fixes*, `bug`
 under *Bug fixes*, `documentation` under *Documentation*, `dependencies` under *Dependencies*, any other under
 *Other changes*; `ignore-for-release` leaves a pull request out. Dependabot sets `dependencies`;
-whoever merges a pull request that changes only documentation sets `documentation`, until `create-pr` does. This is the complete list; the shorter one under *Pull requests* above is the template's and lacks
+whoever merges a pull request that changes only documentation sets `documentation`, until `create-pr` does. This is the complete list; the shorter one under *Submitting a pull request* above is the template's and lacks
 `documentation` and `dependencies`.
 <!-- project:end releases -->
 
