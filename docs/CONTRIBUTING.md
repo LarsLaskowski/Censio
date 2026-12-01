@@ -88,7 +88,8 @@ them by hand.
   list, or the registry cannot be read. It uses no secret and its token is read-only (`contents: read`). A failed scheduled run notifies the user who last changed the workflow's `cron` line, and GitHub disables the schedule of a public repository after 60 days without activity (it is re-enabled on the workflow's page under *Actions*). Locally:
   `bash .github/scripts/base-check.sh [dockerfile]` from the repository root (needs `curl` and `jq`).
 - **Release check** (`.github/workflows/ci.yml`, job `release-check`): runs the cases of
-  `.github/scripts/release-check-test.sh` on every pull request: the tag forms, a commit on and one off `main`, the
+  `.github/scripts/release-check-test.sh` on every pull request: the checks of the ZIP's digest and of the release text's
+  block (they read files only), the tag forms, a commit on and one off `main`, the
   full-release warning, missing Docker Hub secrets, a Companion publish output with an extra file, and an exe and an
   image built with another version than expected; each case asserts the exact annotation. It builds the Companion
   and the server image with version `1.2.3` and pushes the image only to a throwaway registry on the runner (no
@@ -231,15 +232,35 @@ release.
 
 To release, an administrator of the repository (only administrators can create `v*` tags, see below):
 
-1. On GitHub, *Releases*, *Draft a new release*; create the new tag `vX.Y.Z` on the target `main`.
-2. Tick *Set as a pre-release*, and publish.
+1. Check the pull requests merged since the last release: each carries its label (*Submitting a pull request* above and the list at the end of this section); before the
+   release `v1.0.0`, give every documentation-only pull request merged since `v0.5.0` the label `documentation`. Check
+   that the entry "Updating from <version>" of the user guide's *Recreate and update* (and the German
+   *Neu erstellen und aktualisieren*) still matches `main`.
+2. On GitHub, *Releases*, *Draft a new release*; create the new tag `vX.Y.Z` on the target `main`.
+3. Choose *Generate release notes* and read the text; the categories are those of `.github/release.yml`.
+4. Under *Release label* choose *Pre-release* (not *Latest*), and publish.
+
+The names of GitHub's release page used here (*Draft a new release*, *Release label* with its option *Pre-release*,
+*Generate release notes*) are those of the page as the Product Manager confirmed them.
 
 The workflow `Release` ([`decisions/0012`](decisions/0012-release-pre-release-first-and-secret-free-builds.md)) then
 runs. It refuses a tag of another form and a tag whose commit is not reachable from the head of `main`, and a tag lower than the highest `vMAJOR.MINOR.PATCH` tag (checked at
 the start and again right before the promotion); builds and
-checks the ZIP and the image without any secret; attaches the ZIP `Censio-<version>-win-x64.zip` to the release;
-pushes the checked image as `networlddev/censio:<version>`; and only then moves `networlddev/censio:latest` to
-that digest and turns the release into a full release marked *Latest*. While it runs, or when a job fails, the
+checks the ZIP and the image without any secret; attaches the ZIP `Censio-<version>-win-x64.zip` to the release and
+checks it against the digest GitHub records for the asset (the step `Check the attached ZIP`, which reads that digest up
+to 5 times, 5 s apart, until GitHub has set it); pushes the checked image as `networlddev/censio:<version>`; then the job
+`notes` writes one marked block at the end of the release text (the ZIP's SHA-256, the image digest with the
+pull-by-digest command and a fixed upgrading part with the link to the user guide's *Recreate and update* at the tag),
+and only then moves `networlddev/censio:latest` to that digest and turns the release into a full release marked
+*Latest* ([`decisions/0120`](decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md)).
+The job `notes` holds `contents: write` and no other secret, runs no build and reads the text right before it writes:
+it replaces only the lines from `<!-- censio-release:begin -->` to `<!-- censio-release:end -->` and leaves the rest of
+the text byte for byte. A value of the wrong form, a ZIP checksum that differs from GitHub's asset digest, a failed
+write, or a broken pair of marks (only one of them, more than one pair, or a line that is nearly a mark) fails the run
+before the promotion with an error naming the cause: the release stays a pre-release and `latest` stays where it was.
+Everything outside the marks stays as the administrator left it; the block is rewritten by every run, so a hand edit
+inside the marks does not last, and an edit saved in the seconds between the job's read and its write is lost (a
+re-run restores the block, not that edit). While it runs, or when a job fails, the
 release stays a pre-release and `latest` stays where it was. A release published as a full release only gets a
 warning; it is marked *Latest* by GitHub at once and stays so if a job fails. The secrets `DOCKERHUB_USERNAME` and
 `DOCKERHUB_TOKEN` (jobs `image-publish` and `promote`) and `WEBSITE_DISPATCH_TOKEN` (job `dispatch` of
@@ -279,7 +300,8 @@ Who can do what:
   `latest` for a tag but the highest (refused in `check` and in `promote`, [issue #78](https://github.com/LarsLaskowski/Censio/issues/78)).
   A re-run of only `image-publish` or `companion-publish` re-pushes that run's `<version>` or re-attaches its ZIP
   from the run's own checked artifacts within the 7 days, and stops at `promote` unless the tag is the highest; a republish or a re-run of all jobs of
-  the highest tag rebuilds and re-promotes the same version.
+  the highest tag rebuilds and re-promotes the same version. A re-run of only the publish jobs of an older tag also
+  rewrites that release's block in the job `notes` before `promote` refuses it.
 - Residual: GitHub's *Latest* mark can be set by anyone with write access (by hand, by publishing an old tag's
   release as a full release, or by deleting the highest release), and the workflow does not protect it. The
   administrator restores it on the highest release with *Set as latest release*.
@@ -315,10 +337,14 @@ Limits and rules:
   no run, and a tag on a branch whose workflow differs is not refused.
 - After a failed job, use *Re-run failed jobs* of the newest release's run, and only within the 7 days the run's
   artifacts are kept. Later, or when the failure needs a rebuild, use *Re-run all jobs*: it rebuilds, replaces the ZIP
-  asset and overwrites the image tag `<version>`. Releasing a lower version is not supported while a higher
+  asset and overwrites the image tag `<version>`; the job `notes` replaces the block of the release text, so the
+  re-run leaves one block with that run's values. Releasing a lower version is not supported while a higher
   `v*` tag exists: its run is refused. A failed release cannot be completed after a higher tag was created.
 - The run uses the commit's `Release` workflow, so it can run for real only after it is merged; the first release was
-  `v0.1.0`.
+  `v0.1.0`. The job `notes` and the step `Check the attached ZIP` run for real first at the release `v1.0.0`; until
+  then only `release-check-test.sh` has run their commands (not yet tried: that GitHub sets the asset digest right
+  after the upload, which the 5 reads are meant to absorb).
+- The website rebuild (`notify-website.yml`) starts when the release is published, before the run has written the block.
 
 Every assembly of the solution gets its version from the build property `Version` (`-p:Version=<v>`, default
 `0.0.0`), shown unchanged by the server's start page and the Companion's tray menu
@@ -326,7 +352,10 @@ Every assembly of the solution gets its version from the build property `Version
 
 The release notes GitHub generates sort merged pull requests by label (`.github/release.yml`): `breaking-change`
 under *Breaking changes*, `enhancement` or `feature` under *Features*, `security` under *Security fixes*, `bug`
-under *Bug fixes*, any other under *Other changes*; `ignore-for-release` leaves a pull request out.
+under *Bug fixes*, `documentation` under *Documentation*, `dependencies` under *Dependencies*, any other under
+*Other changes*; `ignore-for-release` leaves a pull request out. Dependabot sets `dependencies`;
+whoever merges a pull request that changes only documentation sets `documentation`, until `create-pr` does. This is the complete list; the shorter one under *Submitting a pull request* above is the template's and lacks
+`documentation` and `dependencies`.
 <!-- project:end releases -->
 
 <!-- project:begin stability -->

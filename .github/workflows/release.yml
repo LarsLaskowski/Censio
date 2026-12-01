@@ -5,6 +5,9 @@ name: Release
 # are checked with `release-check.sh form` before the credentialed jobs use them. No cache of any kind (record 0008).
 # The Docker Hub secrets are secrets of the environment `release`, which admits only `v*` tags (record 0012).
 # A tag that is not the highest `v*` version is refused in `check` and again in `promote` (record 0012).
+# `companion-publish` checks the attached ZIP against the digest GitHub records for it; the secret-free job `notes` then
+# writes the checksum, the image digest and the upgrading part into the release text, and `promote` needs it
+# (record 0120).
 on:
   release:
     types: [ published ]
@@ -127,6 +130,8 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.check.outputs.version }}
+    outputs:
+      zip-digest: ${{ steps.zip-check.outputs.zip-digest }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -149,6 +154,29 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$TAG" "$RUNNER_TEMP/companion-zip/Censio-${VERSION}-win-x64.zip" --clobber
+
+      - name: Check the attached ZIP
+        id: zip-check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          # GitHub sets the asset's digest right after the upload; read it up to 5 times, 5 s apart (record 0120).
+          zip="$RUNNER_TEMP/companion-zip/Censio-${VERSION}-win-x64.zip"
+          for attempt in 1 2 3 4 5; do
+            gh api "repos/${GH_REPO}/releases/tags/${TAG}" > "$RUNNER_TEMP/release.json"
+            if jq -e --arg name "Censio-${VERSION}-win-x64.zip" \
+              'any(.assets[]?; .name == $name and (.digest // "") != "")' "$RUNNER_TEMP/release.json" > /dev/null; then
+              break
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              sleep 5
+            fi
+          done
+          zip_digest="$(bash .github/scripts/release-check.sh zip-digest "$RUNNER_TEMP/release.json" "$zip")"
+          bash .github/scripts/release-check.sh form digest zip-digest "$zip_digest"
+          echo "zip-digest=$zip_digest" >> "$GITHUB_OUTPUT"
 
   image-publish:
     needs: [ check, image-build ]
@@ -202,8 +230,49 @@ jobs:
         if: always()
         run: docker logout
 
-  promote:
+  notes:
     needs: [ check, companion-publish, image-publish ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      DIGEST: ${{ needs.image-publish.outputs.digest }}
+      ZIP_DIGEST: ${{ needs.companion-publish.outputs.zip-digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Check the passed values
+        run: |
+          bash .github/scripts/release-check.sh form version version "$VERSION"
+          bash .github/scripts/release-check.sh form digest digest "$DIGEST"
+          bash .github/scripts/release-check.sh form digest zip-digest "$ZIP_DIGEST"
+
+      - name: Read the release text
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh api "repos/${GH_REPO}/releases/tags/${TAG}" > "$RUNNER_TEMP/release.json"
+
+      - name: Write the checksum, the digest and the upgrading part
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/scripts/release-check.sh notes "$RUNNER_TEMP/release.json" "$GH_REPO" networlddev/censio "$VERSION" "$ZIP_DIGEST" "$DIGEST" "$RUNNER_TEMP/release-notes.md"
+
+      - name: Save the release text
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+
+  promote:
+    needs: [ check, companion-publish, image-publish, notes ]
     runs-on: ubuntu-latest
     environment: release
     permissions:

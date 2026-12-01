@@ -3,7 +3,7 @@
 # release-check-test.sh both run them, so a refusal is tested before a release needs it.
 # Usage: release-check.sh <command> <argument>...   (run from the repository root)
 #   tag <tag>                                        prints the version: the tag without its "v"
-#   form version|digest <name> <value>               checks a value passed from an earlier job
+#   form version|digest|repository <name> <value>    checks a value passed from an earlier job
 #   on-main <tag> <main-ref>                         the tagged commit must be reachable from <main-ref>
 #   newest <tag>                                     the tag must be the highest vMAJOR.MINOR.PATCH tag of the repository
 #   prerelease <tag> <true|false>                    warns when the release was published as a full release
@@ -14,6 +14,10 @@
 #   check-image <image> <version>                    starts the image and checks its health and version
 #   push <archive> <image-id> <repo> <version>       loads the checked image, pushes <repo>:<version>, prints its digest
 #   promote-image <repo> <digest>                    sets <repo>:latest to <digest> in the registry
+#   zip-digest <release-json> <zip>                  checks the ZIP's SHA-256 against the asset digest GitHub records in the
+#                                                    release JSON, prints it as sha256:<hex> (feature 44, record 0120)
+#   notes <release-json> <repository> <image-repo> <version> <zip-digest> <image-digest> <out-file>
+#                                                    writes the release text with its marked block replaced to <out-file>
 # Needs bash, git, dotnet, docker with buildx, curl, python3, zip and unzip, depending on the command.
 # Every error is the annotation "::error::<text>" on stderr and exit code 1; the warning of "prerelease" is
 # "::warning::<text>" with exit code 0. Values and tool output that are not the result go to stderr, so a result on
@@ -23,6 +27,7 @@ export LC_ALL=C
 
 version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 digest_pattern='^sha256:[0-9a-f]{64}$'
+repository_pattern='^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$'
 companion_project="src/Censio.Companion/Censio.Companion.csproj"
 companion_dll="src/Censio.Companion/obj/Release/net11.0-windows/win-x64/Censio.Companion.dll"
 dockerfile="src/Censio.Server/Dockerfile"
@@ -137,7 +142,8 @@ check_form()
     case "$kind" in
         version) pattern="$version_pattern" ;;
         digest) pattern="$digest_pattern" ;;
-        *) usage "form: unknown kind '${kind}', expected version or digest" ;;
+        repository) pattern="$repository_pattern" ;;
+        *) usage "form: unknown kind '${kind}', expected version, digest or repository" ;;
     esac
     if [[ ! "$value" =~ $pattern ]]; then
         error "The value ${name} passed from an earlier job is not of the expected form."
@@ -414,6 +420,187 @@ promote_image()
     echo "$actual"
 }
 
+# Checks the ZIP's SHA-256 against the digest GitHub records for the asset of the same name (feature 44, record 0120)
+# and prints it. The release JSON is the API's release object; it is only read.
+zip_digest()
+{
+    local json="${1-}"
+    local zip="${2-}"
+    local result
+    local status=0
+
+    result="$(python3 -I - "$json" "$zip" << 'PY'
+import hashlib
+import json
+import os
+import re
+import sys
+
+json_path, zip_path = sys.argv[1], sys.argv[2]
+name = os.path.basename(zip_path)
+
+
+def fail(message):
+    print(message)
+    sys.exit(3)
+
+
+try:
+    with open(json_path, "rb") as handle:
+        release = json.loads(handle.read().decode("utf-8"))
+    assets = release["assets"]
+    if not isinstance(assets, list):
+        raise ValueError("assets")
+except (OSError, ValueError, KeyError, TypeError):
+    fail("The release JSON could not be read.")
+
+asset = next((item for item in assets if isinstance(item, dict) and item.get("name") == name), None)
+if asset is None:
+    fail("The release has no asset " + name + ".")
+recorded = asset.get("digest")
+if recorded is None or recorded == "":
+    fail("GitHub records no digest for " + name + ".")
+if not isinstance(recorded, str) or re.fullmatch(r"sha256:[0-9a-f]{64}", recorded, flags=re.ASCII) is None:
+    fail("GitHub's digest of " + name + " is not of the expected form.")
+try:
+    sha = hashlib.sha256()
+    with open(zip_path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            sha.update(chunk)
+except OSError:
+    fail(name + " could not be read.")
+computed = "sha256:" + sha.hexdigest()
+if computed != recorded:
+    fail(name + " has SHA-256 " + computed + ", but GitHub records " + recorded + ".")
+print(computed)
+PY
+)" || status=$?
+    if ((status == 3)); then
+        error "$result"
+    elif ((status != 0)); then
+        exit "$status"
+    fi
+    printf '%s\n' "$result"
+}
+
+# Writes the release text with the one marked block of this release replaced by a new one to <out-file>; the text
+# outside the block stays byte for byte. Nothing is written on an error.
+notes()
+{
+    local json="${1-}"
+    local repository="${2-}"
+    local image_repo="${3-}"
+    local version="${4-}"
+    local zip_digest="${5-}"
+    local image_digest="${6-}"
+    local out_file="${7-}"
+    local result
+    local status=0
+
+    check_form version version "$version"
+    check_form repository repository "$repository"
+    check_form repository image-repository "$image_repo"
+    check_form digest zip-digest "$zip_digest"
+    check_form digest digest "$image_digest"
+    result="$(python3 -I - "$json" "$repository" "$image_repo" "$version" "$zip_digest" "$image_digest" "$out_file" << 'PY'
+import json
+import re
+import sys
+
+json_path, repository, image_repo, version, zip_digest, image_digest, out_path = sys.argv[1:8]
+name = "Censio-" + version + "-win-x64.zip"
+begin_mark = "<!-- censio-release:begin -->"
+end_mark = "<!-- censio-release:end -->"
+
+
+def fail(message):
+    print(message)
+    sys.exit(3)
+
+
+try:
+    with open(json_path, "rb") as handle:
+        release = json.loads(handle.read().decode("utf-8"))
+    assets = release["assets"]
+    body = release.get("body")
+    if not isinstance(assets, list) or (body is not None and not isinstance(body, str)):
+        raise ValueError("shape")
+except (OSError, ValueError, KeyError, TypeError):
+    fail("The release JSON could not be read.")
+if body is None:
+    body = ""
+
+asset = next((item for item in assets if isinstance(item, dict) and item.get("name") == name), None)
+if asset is None:
+    fail("The release has no asset " + name + ".")
+recorded = asset.get("digest")
+if recorded is None or recorded == "":
+    fail("GitHub records no digest for " + name + ".")
+if not isinstance(recorded, str) or re.fullmatch(r"sha256:[0-9a-f]{64}", recorded, flags=re.ASCII) is None:
+    fail("GitHub's digest of " + name + " is not of the expected form.")
+if recorded != zip_digest:
+    fail("GitHub records " + recorded + " for " + name + ", expected " + zip_digest + ".")
+
+lines = body.split("\n")
+begins = []
+ends = []
+broken = False
+for index, line in enumerate(lines):
+    mark = line[:-1] if line.endswith("\r") else line
+    if mark == begin_mark:
+        begins.append(index)
+    elif mark == end_mark:
+        ends.append(index)
+    elif "censio-release:" in line.lower():
+        broken = True
+if len(begins) != len(ends) or len(begins) > 1 or (begins and ends[0] < begins[0]):
+    broken = True
+if broken:
+    fail("The release text holds a broken Censio block: keep one pair of the lines "
+         + begin_mark + " and " + end_mark + ", or none.")
+
+if begins:
+    lines = lines[:begins[0]] + lines[ends[0] + 1:]
+remaining = "\n".join(lines).rstrip()
+
+eol = "\r\n" if "\r" in body else "\n"
+base = "https://github.com/" + repository + "/blob/v" + version + "/docs/USER_GUIDE.md"
+block = [
+    begin_mark,
+    "## Downloads and upgrading",
+    "",
+    "- Companion: `" + name + "`, SHA-256 `" + zip_digest[len("sha256:"):] + "`",
+    "- Server image: `" + image_repo + ":" + version + "`, digest `" + image_digest + "`",
+    "",
+    "```text",
+    "docker pull " + image_repo + "@" + image_digest,
+    "```",
+    "",
+    "### Upgrading",
+    "",
+    "- Update the Companion and the server to this release together.",
+    "- Going back to an older image on the same volume is not supported.",
+    "- What to do from your version: [Recreate and update](" + base + "#recreate-and-update) ([Deutsch]("
+    + base + "#neu-erstellen-und-aktualisieren))",
+    end_mark,
+]
+text = eol.join(block) + eol
+if remaining != "":
+    text = remaining + eol + eol + text
+try:
+    with open(out_path, "wb") as handle:
+        handle.write(text.encode("utf-8"))
+except OSError:
+    fail("The release text could not be written.")
+PY
+)" || status=$?
+    if ((status == 3)); then
+        error "$result"
+    elif ((status != 0)); then
+        exit "$status"
+    fi
+}
+
 command_name="${1-}"
 if (($# > 0)); then
     shift
@@ -431,5 +618,7 @@ case "$command_name" in
     check-image) check_image "$@" ;;
     push) push "$@" ;;
     promote-image) promote_image "$@" ;;
+    zip-digest) zip_digest "$@" ;;
+    notes) notes "$@" ;;
     *) usage "unknown command '${command_name}'" ;;
 esac

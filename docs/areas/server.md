@@ -139,6 +139,9 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
   an old tag's release as a full release. `<version>` and `latest` resolve to the same single linux/amd64 image manifest (no attestation index), the
   image that passed the release checks (the start page shows `Version <version>`, `/health` answers `Healthy`). A
   release creates no other tag, and an earlier release's tag stays unchanged unless its run is re-run.
+- From `v1.0.0` on, the text of every release names the image digest and the pull-by-digest command
+  (`docker pull networlddev/censio@<digest>`), written before the promotion; `<version>` and `latest` resolve to that
+  digest once the release is promoted ([`decisions/0120`](../decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md)).
 
 ## Limits and errors
 
@@ -167,6 +170,7 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
 - [`decisions/0010-server-image-base-pinned-by-amd64-manifest-digest.md`](../decisions/0010-server-image-base-pinned-by-amd64-manifest-digest.md) — full-version amd64 base tags pinned by digest, the `base.digest` label checked in CI.
 - [`decisions/0011-data-protection-key-ring-in-the-data-directory.md`](../decisions/0011-data-protection-key-ring-in-the-data-directory.md) — the key ring lies in `<data directory>/data-protection-keys`; the server stops when it cannot write it.
 - [`decisions/0012-release-pre-release-first-and-secret-free-builds.md`](../decisions/0012-release-pre-release-first-and-secret-free-builds.md) — releases run as pre-release first, artifacts are built without secrets and `latest` is set by digest at the promotion.
+- [`decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md`](../decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md) — the release text names the image digest, written by a job without secrets.
 - [`decisions/0026-server-image-linux-amd64-on-docker-hub-no-compose.md`](../decisions/0026-server-image-linux-amd64-on-docker-hub-no-compose.md) — linux/amd64 only, on Docker Hub, no compose file.
 - [`decisions/0061-ingest-token-generated-into-a-file-of-the-data-directory.md`](../decisions/0061-ingest-token-generated-into-a-file-of-the-data-directory.md) — the ingest token lives in a file of the data directory or in a file named by `Censio:Ingest:TokenFile`.
 - [`decisions/0098-companion-hosts-the-server-from-a-reference-with-bundled-web-assets.md`](../decisions/0098-companion-hosts-the-server-from-a-reference-with-bundled-web-assets.md), [`0100`](../decisions/0100-local-server-on-loopback-only-with-host-filtering.md) — the Companion hosts the server on the loopback addresses only.

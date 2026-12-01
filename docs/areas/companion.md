@@ -209,6 +209,9 @@ described in the other sections.
   installer or administrator rights, on Windows 10 22H2 and Windows 11, x64; local mode is for Windows 11 x64 only ([`local-mode.md`](local-mode.md), *Target host*) and makes the exe larger, because it holds the server and its pages' assets (about 232 MB in a measured build). The exe is not signed, so SmartScreen
   asks once ("More info", "Run anyway"). Its tray menu shows `Version <version>`; the exe's file properties show no
   product version.
+- From `v1.0.0` on, the text of every release names this ZIP's SHA-256, equal to the digest GitHub records for the asset: the release run
+  checks the two against each other before it writes the text, and fails before the promotion when they differ
+  ([`decisions/0120`](../decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md)).
 
 ## Limits and errors
 
@@ -229,6 +232,7 @@ described in the other sections.
 - [`decisions/0004-companion-shell-and-linux-build.md`](../decisions/0004-companion-shell-and-linux-build.md) — logic in a platform-neutral project, the Windows shell builds on Linux.
 - [`decisions/0005-product-version-from-one-build-property.md`](../decisions/0005-product-version-from-one-build-property.md) — the version comes from the build property `Version`.
 - [`decisions/0012-release-pre-release-first-and-secret-free-builds.md`](../decisions/0012-release-pre-release-first-and-secret-free-builds.md) — the release ZIP is built on Linux without secrets and checked before it is attached.
+- [`decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md`](../decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md) — the release text names the ZIP's SHA-256, written by a job without secrets.
 - [`decisions/0017-companion-tray-app-autostart-and-connect.md`](../decisions/0017-companion-tray-app-autostart-and-connect.md) — the autostart is a per-user Run value written on the player's click.
 - [`decisions/0027-companion-zip-self-contained-single-file-unsigned.md`](../decisions/0027-companion-zip-self-contained-single-file-unsigned.md) — self-contained single-file exe in a ZIP, not signed.
 - [`decisions/0036-pipe-recording-raw-frames-and-replay-on-a-recorded-clock.md`](../decisions/0036-pipe-recording-raw-frames-and-replay-on-a-recorded-clock.md) — recordings hold the raw frames, written off the read path; a replay feeds them back on a recorded clock.

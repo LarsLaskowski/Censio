@@ -2,7 +2,9 @@
 # GitHub groups by pull request label only (not by title); the squad's create-pr sets the label.
 # Excluded: `ignore-for-release` and Dependabot's GitHub Actions updates (label `github_actions`, from the
 # `github-actions` ecosystem in .github/dependabot.yml): a bumped workflow action does not interest a release's readers.
-# Any other pull request without a known label (Dependabot's other updates included) is listed under "Other changes".
+# Seven categories: Breaking changes, Features, Security fixes, Bug fixes, Documentation (`documentation`, set by whoever
+# merges a pull request that changes only documentation), Dependencies (`dependencies`, set by Dependabot) and Other
+# changes. Any other pull request without a known label is listed under "Other changes".
 # A pull request lands in the first category whose labels it carries, so the order matters.
 # https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes
 changelog:
@@ -24,6 +26,12 @@ changelog:
     - title: "Bug fixes"
       labels:
         - bug
+    - title: "Documentation"
+      labels:
+        - documentation
+    - title: "Dependencies"
+      labels:
+        - dependencies
     - title: "Other changes"
       labels:
         - "*"
