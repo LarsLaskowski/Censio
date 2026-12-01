@@ -12,7 +12,7 @@ table (R1–R13) for every security area of `.squad/project.md`.
 ## Problem / root cause
 
 See [spec.md](spec.md), *Problem*. The Lead's review pass (R1–R13 below) found no E1 finding and no E2 finding to
-track. It found two statements missing from `SECURITY.md` *Scope* (F1, F2) and the 7 open Sonar issues on `main`.
+track. It found statements missing from `SECURITY.md` *Scope* (F1–F3) and the 7 open Sonar issues on `main`.
 
 ## Verified facts
 
@@ -35,6 +35,7 @@ and the dependencies. The properties come from `SECURITY.md` and the linked area
 | - | ------------------------ | -------- | ------ |
 | R1 | Ingest token: token compared as SHA-256 hashes with `FixedTimeEquals`; refused without a token; generated file `0600`; configured file 32–1,024 chars, bounded read; neither the token nor the configured path is logged | `IngestAccess.IsTokenAccepted`; `IngestTokenSetup` (`ReadBounded`, `UnixCreateMode`, log messages `:363–455`); `IngestAccessTests`, `IngestTokenSetupTests` | confirmed |
 | R2 | Network exposure: `/ingest`: non-WebSocket 400, `Origin` 403, 4 pending hellos per host, 16 overall, block of 60 s after 10 failures in 60 s, `X-Forwarded-For` ignored, hello ≤ 32 KiB within 10 s, send 30 s; routes as `SECURITY.md` lists; deletion only from trusted hosts, `frame-ancestors 'self'`; local mode on loopback only with host filtering and no empty host | `IngestEndpoint.HandleAsync`, `IngestHosts`, `IngestConnections`, `IngestSession`; `CensioServer.MapEndpoints`, `BuildLocalApp`; `DeletionHostRule`; `IngestEndpointTests`, `IngestHostsTests`, `IngestSessionTests`, `DeletionHostRuleTests`, `CensioServerTests`, `LocalServerSessionTests` | confirmed |
+| R2b | Network exposure: the preference cookies and `Accept-Language` compared whole against fixed values, nothing stored | `UiPreferences`; `UiPreferencesTests` | confirmed |
 | R3 | Key ring: key folder created `0700` in the data directory; start fails when it cannot be written | `DataProtectionSetup:111`; `DataProtectionSetupTests` | confirmed |
 | R4 | Server database: file `0600`, folder `0700`; EF sensitive-data logging off; statements parameterised | `ServerDatabaseOpener:131,153`; no `EnableSensitiveDataLogging` in `src`; `StoreAccess.CreateCommand`; `DatabaseSetupTests`, `HistoryStoreTests` | confirmed |
 | R5 | Local pipe connection: read-only (`PipeDirection.In`), identification level | `PipeEndpoint:26,36`; `NamedPipeConnector:43`; `PipeEndpointTests` | confirmed |
@@ -42,12 +43,14 @@ and the dependencies. The properties come from `SECURITY.md` and the linked area
 | R7 | File paths: every path is a fixed folder under `%LOCALAPPDATA%\Censio` or the installation joined with a fixed or generated name (date, sequence, GUID); no external name becomes a path; default games folder entries reduced to `Path.GetFileName` | `CompanionFolders`, `LogFileLoggerProvider:259–312`, `LiveBuffer:513,864`, `PipeRecordingFiles:91`, `GameCatalogCacheStore`, `GameInstallationSearch:267`; processes only `explorer.exe`, the local server's address and the own exe (`App.xaml.cs:204–253`) | confirmed |
 | R8 | Windows autostart: the Run value is the quoted own exe path | `CompanionAutostart:88`; `CompanionAutostartTests` | confirmed |
 | R9 | Logging and showing external data: no token in a log line; a server address with user info refused; external text through `LogLine`; pages encode by Razor, no `MarkupString`; the cookie script writes fixed preference values | `CompanionLog` messages (no token field), `CompanionCommandLine:97–99` (used by `CompanionSettings:366`); `LogLineTests`, `CompanionLogTests`; `src/Censio.Server` holds no `MarkupString` | confirmed |
-| R10 | Release publishing: workflows default to no or read permissions, write only in the publishing jobs; actions pinned by SHA; secrets only in environment `release`; `pull_request_target` never checks out the fork | `.github/workflows/*.yml` (`permissions`, `uses: …@<sha>`, `environment: release`); `fork-scope.yml` | confirmed |
-| R11 | Outbound calls: no proxy, no redirect, system TLS validation (no certificate callback); `ws://`/`wss://` only, no user info | `ClientWebSocketConnector:49–50`; `CompanionCommandLine.TryParseServerAddress`; `ClientWebSocketConnectorTests`, `CompanionCommandLineTests` | confirmed |
+| R10 | Release publishing: workflows default to no or read permissions, write only in the publishing jobs; actions pinned by SHA; the release secrets (Docker Hub, website dispatch) only in environment `release`; `pull_request_target` never checks out the fork | `.github/workflows/*.yml` (`permissions`, `uses: …@<sha>`, `environment: release`); `fork-scope.yml` | confirmed |
+| R11 | Outbound calls: no proxy, no redirect, system TLS validation (no certificate callback); `ws://`/`wss://` only, no user info | `ClientWebSocketConnector.cs:75–76`; `CompanionCommandLine.TryParseServerAddress`; `ClientWebSocketConnectorTests`, `CompanionCommandLineTests` | confirmed |
+| R11b | Outbound calls: `--replay` and `--token-file` accepted as UNC paths, read over SMB, read-only | `CompanionCommandLine` (`IsPath`, `:130–133`); `ReplayTokenFile:43` (`FileAccess.Read`); `App.xaml.cs:580` (`File.OpenRead`); `docs/areas/replay-sending.md` *Accepted risks*; `CompanionCommandLineTests` | confirmed |
 | R12 | Docker image: `USER 1654:1654`; runtime stage = aspnet base, publish output, `/config`; both `FROM` pinned by digest | to verify: fact 8 (the Dev's image check, step 6); the Dockerfile read and fact 5 confirm the rest | unverified |
 | R13 | Dependencies: no advisory with a fixed version | facts 4, 5 | confirmed |
 | F1 | `SECURITY.md` *Scope* names the server image (user, bases, `/config`), part of *Network exposure* | *Scope* lists no image; fixed by the change (AC8) | refuted |
 | F2 | `SECURITY.md` *Scope* names showing external data (pages, diagnostics window) and keeping the token out of logs, pages and windows (*Logging and showing external data*) | *Scope* says only "Logging of external data"; fixed by the change (AC8) | refuted |
+| F3 | `SECURITY.md` *Scope* names the server's reading of outside input (contract messages and catalog documents on `/ingest`, page addresses, PNG headers, preference cookies, `Accept-Language`) and the Companion's reading of a `--replay` recording and of UNC paths for `--replay` and `--token-file` | *Scope* names only the Companion's parsed inputs and UNC only for the game folder (no "cookie" or "Accept-Language" in `SECURITY.md`); fixed by the change (AC8) | refuted |
 
 ## Tests per criterion
 
@@ -62,7 +65,7 @@ No new test: the change adds no behavior. The existing tests named here must pas
 | AC5 | check: Dev, at the stamped head. Fact 4's command prints "has no vulnerable packages" for all 15 projects, and fact 5's digest query matches | — |
 | AC6 | CI: `python3 .squad/tools/sonar-check.py pr <n>` in step 11 | — |
 | AC7 | `HistoryStoreTests` (all), `CensioThemeTests` (all), `CensioDbContextFactoryTests.CensioDbContextFactoryCreateDbContextHasNoPendingModelChanges`, `PipeConnectionTests` (all); check: the *Analyzer gate* stamp reports no `RH2008`/`RH2009` in the 7 files; the Reviewer confirms that the two `src/Censio.Companion` splits move statements unchanged | `tests/Censio.Server.Data.Tests/`, `tests/Censio.Server.Tests/`, `tests/Censio.Companion.Core.Tests/` |
-| AC8 | check: the Reviewer compares *Scope* line by line with *Security areas* | — |
+| AC8 | check: the Reviewer compares *Scope* line by line with all 11 lines of *Security areas* (rows R1–R11, R2b, R11b) | — |
 | AC9 | check: the diff does not touch `README.md` or `docs/USER_GUIDE.md` | — |
 | AC10 | check: the diff changes no guarantee, migration, settings key, contract type or Dockerfile (Reviewer) | — |
 
@@ -89,10 +92,14 @@ condition and no value, and each new method stays under 60 lines and a cognitive
 - `PipeConnection.RunSessionAsync`: the item handling after the end-of-stream check (`PublishItem` and
   `PublishTick`) becomes `private void PublishRead(PipeTickResult item, DateTimeOffset readStamp)`, called with the
   `readStamp` read at the same point as today.
-- `DiagnosticsWindow.CreateIconColumn`: building the cell template (image and text factories) becomes
-  `private static FrameworkElementFactory CreateIconCell(bool isRegion)`.
-- `TrayIconImages.Draw`: drawing each look becomes a private static method per look kind (ring, filled circle,
-  triangle, square with "i") that takes `Graphics graphics, int width, int height`.
+- `DiagnosticsWindow.CreateIconColumn`: only the icon part (the `Image` factory and the region or non-region branch
+  that wraps or styles it, `DiagnosticsWindow.xaml.cs:110–167`) becomes `private static FrameworkElementFactory
+  CreateIcon(bool isRegion)`, which returns the factory the panel appends today; the text factory, which binds
+  `Cells[{index}]`, stays in `CreateIconColumn`.
+- `TrayIconImages.Draw`: it keeps computing `margin` and `area` once; each `case` body becomes a private static method:
+  `DrawReceiving(Graphics graphics, RectangleF area)`, `DrawProblem(Graphics graphics, RectangleF area)`,
+  `DrawNotice(Graphics graphics, RectangleF area, int width)` and `DrawIdle(Graphics graphics, RectangleF area, int
+  width)` (the `default` ring). `area` is a value parameter, so the ring's `Inflate` stays on a copy as today.
 
 `SECURITY.md` *Scope* gets the two items F1 and F2 (*Documentation updates*). No other document changes.
 
@@ -122,7 +129,7 @@ Early draft PR: no
 | Censio.Server | `CensioTheme.cs` | private method split |
 | Censio.Companion.Core | `PipeConnection.cs` | private method split |
 | Censio.Companion | `DiagnosticsWindow.xaml.cs`, `TrayIconImages.cs` | private method splits |
-| — | `SECURITY.md` | *Scope*: F1, F2 |
+| — | `SECURITY.md` | *Scope*: F1–F3 |
 
 ## Signatures (for the Dev's skeleton)
 
@@ -147,6 +154,7 @@ None: no behavior changes.
 - `SECURITY.md` (Dev), *Scope*:
   - F1: a new item after the HTTP endpoints item for the server's Docker image: its non-root user `1654`, its bases
     pinned by digest and the data directory `/config`.
+  - F3: after the HTTP endpoints item, the two items of *Security notes* finding 1, verbatim.
   - F2: "Logging of external data" becomes logging and showing external data (the Companion's log and diagnostics
     window, the server's log and pages), including keeping the ingest token out of all of them.
 - `.squad/stack.md` *Analyzer gate*: only if the Sonar gate reports a rule no local analyzer reports (spec E7). The
@@ -277,3 +285,23 @@ I read `PipeConnection.RunSessionAsync` (`src/Censio.Companion.Core/PipeConnecti
 **Plan points that stand**
 - Rejecting a downloaded image scanner (*Options considered*) is consistent with record 0010 and the spec's out-of-scope list.
 - Tracking Alpine package advisories in Microsoft's base image as out of scope is acceptable. No resource-bound claim or test double depends on a measurement this change adds.
+
+## Challenge
+
+1. minor (AC8: cookies, `Accept-Language`, UNC for `--replay`/`--token-file`): accepted. Both are in F3 (Security's
+   verbatim items), with rows R2b and R11b. F4 is not needed: F3's second item names UNC for `--replay` and
+   `--token-file`, and *Scope* already names the UNC game folder.
+2. minor (`CreateIconCell` needs `index`): accepted. Only the icon part moves, into `CreateIcon(bool isRegion)`, and
+   the text factory stays (*Approach*).
+3. minor (`TrayIconImages` look methods need `area`): accepted. Each method takes `RectangleF area` (and `int width`
+   where its look uses it), and `area` is computed once in `Draw` (*Approach*).
+4. minor (R11 line numbers): accepted. R11 cites `ClientWebSocketConnector.cs:75–76`.
+
+## Security review
+
+1. BLOCKING (AC8 incomplete: cookies and `Accept-Language`, the server-side readers, the `--replay` recording, UNC
+   over SMB): resolved. Rows R2b and R11b are added, confirmed with the evidence named, and F3 carries the two
+   *Scope* items verbatim (*Security notes*, finding 1) into *Documentation updates* (task 11). AC8's check now
+   names all 11 areas.
+2. NON-BLOCKING, fix now (R10 secrets wording): fixed. R10's claim is Security's text verbatim; `SONAR_TOKEN` is a
+   repository secret of `ci.yml` and outside environment `release`.
