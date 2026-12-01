@@ -44,7 +44,7 @@ from GitHub's asset digest or a broken block stops the run before the promotion.
 - An edit the administrator saves in the seconds between the job's read and its write is lost. A re-run of `notes`
   restores the block, not that edit.
 - The block is rewritten by every run, so a hand edit inside the marks does not last.
-- That GitHub sets the asset digest right after the upload is unmeasured. Until `v1.0.0` runs, a missing digest fails
-  the run, and the release stays a pre-release that can be re-run.
+- That GitHub sets the asset digest right after the upload is unmeasured. The run reads it up to 5 times, 5 s apart,
+  and then fails, leaving a pre-release that can be re-run.
 - The categories *Documentation* and *Dependencies* only fill when pull requests carry those labels. Dependabot sets
   `dependencies`; whoever merges a pull request sets `documentation` until `create-pr` does.

@@ -24,7 +24,7 @@ See [spec.md](spec.md), *Problem*.
 | 8 | `create-pr` gives a documentation-only pull request no label | `.claude/skills/create-pr/SKILL.md` lines 50–56 | confirmed |
 | 9 | Since `v0.5.0` the contract version is still 3 and no file under `src/Censio.Server.Data/Migrations` has changed | `git show v0.5.0:src/Censio.Contracts/ContractReader.cs`; `git diff --stat v0.5.0 origin/main -- src/Censio.Server.Data`, at d46feba; the Dev checks again at head | confirmed |
 | 10 | The user guide's headings `#### Recreate and update` and `#### Neu erstellen und aktualisieren` give the anchors `#recreate-and-update` and `#neu-erstellen-und-aktualisieren` | `docs/USER_GUIDE.md` lines 87 and 754 | confirmed |
-| 11 | `gh release edit <tag> --notes-file <file>` replaces only the body | to verify: the Dev reads `gh release edit --help` (gh 2.89.0 here), step 6 | unverified |
+| 11 | `gh release edit <tag> --notes-file <file>` replaces only the body | gh 2.89.0 source `pkg/cmd/release/edit/edit.go` lines 60–66, 76–79, 110–113, 147–169: the request holds only `body` and the unchanged `tag_name` (Security, plan review) | confirmed |
 | 12 | The session has no running Docker daemon, so `release-check-test.sh` cannot run in full here | `docker info` fails | confirmed |
 | 13 | Outputs of jobs that succeeded stay available to a *Re-run failed jobs* | `promote` already relies on this for `DIGEST` (record 0012); not measured on its own | confirmed |
 | 14 | GitHub's release-page labels *Draft a new release*, *Set as a pre-release*, *Generate release notes* | to verify: the Product Manager, before step 9 (spec N4) | unverified |
@@ -64,7 +64,9 @@ categories and the promotion; a failure leaves the release a pre-release (E1).
 ## Approach
 
 **Script.** Two new commands in `.github/scripts/release-check.sh`. Both use `python3 -I`, read only files, call no
-network, and report errors the existing way (`error`, `::error::`, exit 1).
+network, and report errors the existing way (`error`, `::error::`, exit 1). Every form check, of an argument or of a
+value read from the JSON, goes through the existing bash `check_form` or, inside Python, `re.fullmatch(…,
+flags=re.ASCII)`, never a pattern with `^…$`, whose `$` lets a trailing line feed through.
 
 - `zip-digest <release-json> <zip>`
   - It looks up the asset whose `name` is the ZIP's base name in the release JSON (the API's object). It checks
@@ -79,9 +81,11 @@ network, and report errors the existing way (`error`, `::error::`, exit 1).
 - `notes <release-json> <repository> <image-repo> <version> <zip-digest> <image-digest> <out-file>`
   - It checks every value's form, then requires that the JSON's asset digest for `Censio-<version>-win-x64.zip`
     still equals `<zip-digest>`. If not: `GitHub records <recorded> for <name>, expected <zip-digest>.`
-  - It takes the `body` (`null` counts as empty) and removes the one block from its begin mark line to its end mark
-    line. A mark line is matched as the whole line once a trailing `\r` is removed.
-  - A begin mark without an end mark, an end mark without a begin mark, or more than one block fails with
+  - It takes the `body` (`null` counts as empty), splits it only on `\n` (never `splitlines()`) and removes the one
+    block from its begin mark line to its end mark line. A mark line is the exact mark once one trailing `\r` is
+    removed; joining the other lines back with `\n` reproduces them byte for byte.
+  - A begin mark without an end mark, an end mark without a begin mark, more than one block, or any line that
+    contains `censio-release:` without being exactly a mark (a near miss: spaces, case, a blockquote) fails with
     `The release text holds a broken Censio block: keep one pair of the lines <!-- censio-release:begin --> and <!-- censio-release:end -->, or none.`
   - It removes trailing whitespace from the end of what remains. If the remaining text is not empty, it appends one
     empty line, then the new block. It writes the file as UTF-8. The block's line ends are CRLF if the body holds a
@@ -115,7 +119,9 @@ docker pull networlddev/censio@sha256:<image hex>
 **Workflow** (`.github/workflows/release.yml`):
 
 - **`companion-publish`.** After `Attach the ZIP` comes the step `Check the attached ZIP`.
-  - It runs `gh api "repos/${GH_REPO}/releases/tags/${TAG}" > "$RUNNER_TEMP/release.json"`, then `zip-digest`.
+  - It runs `gh api "repos/${GH_REPO}/releases/tags/${TAG}" > "$RUNNER_TEMP/release.json"`, up to 5 times 5 s apart
+    while that asset's `digest` is missing or empty (fact 4), then `zip-digest` once on the last JSON; a digest that is
+    present but differs fails at once.
   - It form-checks the result again and sets it as the job output `zip-digest`. The `TAG` and `GH_*` env are those
     of the upload step.
 - **New job `notes`.**
@@ -147,8 +153,10 @@ exact last line, or for `notes` the whole output file with `cmp`:
   - CRLF text with a block (CRLF kept, block replaced);
   - a block in the middle with text after it (AC3: that text stays, one block at the end);
   - a `## Downloads and upgrading` heading outside the marks (kept);
-  - the broken-block cases;
-  - form errors for each value, including a value with a line break;
+  - the broken-block cases, plus `AC2 broken block (mark with trailing space)` and `AC2 broken block (mark in a
+    blockquote)`;
+  - form errors for each value, including a value with a line break in the middle and one with only a trailing line
+    feed;
   - the asset digest changed;
   - the out-file absent after every error.
 
@@ -209,7 +217,10 @@ All by the Dev, once the cases pass:
     - the job `notes` and its block;
     - the failures of E1–E5 (the release stays a pre-release);
     - re-run behavior: the block is replaced, text edited during the seconds of the job may be lost (record
-      0120).
+      0120); in *Who can do what*, a re-run of only the publish jobs of an older tag also rewrites that release's
+      block before `promote` refuses;
+    - one sentence: the website rebuild of `notify-website.yml` starts at publication, before the run writes the
+      block.
 - `README.md`, English and German (*Getting Censio* / *Censio beziehen*, *Server (Docker)*, *Companion*):
   - the release text names the checksum and the digest;
   - for the ZIP, `(Get-FileHash .\Censio-<version>-win-x64.zip -Algorithm SHA256).Hash -eq '<SHA-256 from the release text>'`,
@@ -221,7 +232,10 @@ All by the Dev, once the cases pass:
   - the same two checks under *Pull* / *Image laden* and *Companion*;
   - an "Updating from 0.5.0" / "Aktualisieren von 0.5.0" entry under *Recreate and update* / *Neu erstellen und
     aktualisieren*: the volume keeps everything; whether the database is opened or updated, and whether a Companion
-    of 0.5.0 still connects, as the code at head says (fact 9); "Not yet tried".
+    of 0.5.0 still connects, as the code at head says (fact 9). For the Companion: extract the new ZIP into the same
+    folder, so *Start with Windows* keeps pointing to it; `%LOCALAPPDATA%\Censio` keeps `settings.json`,
+    `profiles.json`, the `Buffer` folder and the local-mode database in `Server`, which the hosted server opens or
+    updates like the image. All "Not yet tried".
 - `docs/ARCHITECTURE.md` lines 114–117: the run writes the checksum, the digest and the upgrading part into the release
   text before it promotes (record 0120).
 - `docs/areas/companion.md`, `docs/areas/server.md`: as *Areas*, each linking record 0120.
@@ -262,129 +276,25 @@ Record 0012's guarantees hold:
     no label on a documentation-only pull request, so it lands under *Other changes*; the label rule should set
     `documentation` for a pull request that changes only documentation.
 
-## Challenge notes
+## Challenge
 
-Devil's Advocate, mode plan: feature 44 (specs/feature-44-release-workflow/)
+Devil's Advocate, plan round (all minor; each accepted as an instruction for the Dev):
 
-The plan holds up. I checked its facts against the code and found nothing refuted:
-- Fact 1 and fact 2: `/home/user/Censio/.github/workflows/release.yml` lines 163, 197–199, 213 and 256.
-- Fact 6: `/home/user/Censio/.github/release.yml` lines 9–29.
-- Fact 3: the REST API returns `sha256:0909abf7…` for `Censio-0.5.0-win-x64.zip`.
-- Fact 9: since `v0.5.0`, `git diff --stat v0.5.0 origin/main` shows no migration change, and the only changes in `Censio.Contracts` are collection-expression rewrites in `CatalogDocumentWriter.cs` and `ContractRules.cs`.
-- Fact 10: the anchors are at `docs/USER_GUIDE.md` lines 87 and 754.
-- The new cases can run before any Docker step: in `release-check-test.sh` the pure cases (lines 150–240) come before the first build or Docker step, and `cleanup` tolerates a missing Docker.
+1. Asset digest not yet set after the upload: accepted. *Approach*, `companion-publish`: up to 5 reads 5 s apart
+   while the digest is missing; record 0120 *Consequences* says so.
+2. The upgrading link leads only to the Docker steps: accepted. *Documentation updates*, user guide: the "Updating
+   from 0.5.0" entry also covers a Companion update (same folder, what `%LOCALAPPDATA%\Censio` keeps).
+3. A re-run of only the publish jobs of an older tag rewrites its block: accepted. *Documentation updates*,
+   CONTRIBUTING *Who can do what*. Spec E5 speaks of a run refused in `check`, which stays true; the spec is unchanged.
+4. `notify-website.yml` fires before the block exists: accepted. *Documentation updates*, CONTRIBUTING, one sentence;
+   workflow unchanged.
 
-Fact 11 (`gh release edit --notes-file` changes only the body) is still unverified. The guard denied me `gh release edit --help`, so the Dev's check in step 6 stands.
+## Security review
 
-All four objections are minor. Each is an instruction the Dev can follow without a plan change.
+Verdict APPROVED; both non-blocking findings fixed now, and fact 11 confirmed from the gh 2.89.0 source.
 
-1. **minor: the asset digest may not be set yet when `Check the attached ZIP` reads it (fact 4, unverified).** Why it matters: the step runs right after `gh release upload` (`release.yml:151`) and fails closed. A *Re-run failed jobs* re-uploads with `--clobber` and hits the same race. GitHub runs the workflow of the tagged commit (`docs/CONTRIBUTING.md`, *Limits and rules*), so if the delay happens every time, `v1.0.0` can only be finished by deleting and re-creating the tag after a fix.
-   - Instruction (Dev, `release.yml` step `Check the attached ZIP`): when the only failure is "GitHub records no digest", re-read the release JSON a few times with a short sleep (for example 5 × 5 s) before failing.
-   - A digest that is present but differs from the file still fails at once.
-   - Record 0120 *Consequences* says the read is retried.
-
-2. **minor: the fixed upgrading part links only to the Docker section *Recreate and update* (`docs/USER_GUIDE.md:87`).** Why it matters: the block also tells Companion users to update. A Companion-only user (local mode, no Docker) finds no Companion guidance there, and `USER_GUIDE.md:203` shows that starting a new version from another folder leaves the *Start with Windows* entry pointing to the old exe.
-   - Instruction (Dev, the "Updating from 0.5.0" / "Aktualisieren von 0.5.0" entry, English and German): also say what a Companion update keeps under `%LOCALAPPDATA%\Censio`:
-     - `settings.json` and `profiles.json`;
-     - the `Buffer` folder;
-     - the local-mode database in `Server`, which the hosted server opens or updates like the image does.
-   - Also tell the user to extract the new ZIP into the same folder, so *Start with Windows* keeps pointing to it. Mark these lines "Not yet tried".
-
-3. **minor: E5 says a tag that is not the highest is refused in `check` and its text is never touched. That is not true for *Re-run failed jobs*.** Why it matters: `check` is not re-run in that case, and `docs/CONTRIBUTING.md` (*Who can do what*) states that a re-run of only `image-publish` or `companion-publish` goes on and "stops at `promote` unless the tag is the highest". The `notes` job (`needs: [check, companion-publish, image-publish]`, no `newest` check) then rewrites the block of that older release. Doing so is harmless, because the values are that run's checked ones.
-   - Instruction (Dev): in that CONTRIBUTING bullet, state that such a re-run also rewrites the release's Censio block before `promote` refuses.
-   - Do not add a claim that the text stays untouched.
-
-4. **minor: the plan does not mention `notify-website.yml`, a sibling path in the same security area.** Why it matters: it dispatches the website rebuild on `release: published` (`/home/user/Censio/.github/workflows/notify-website.yml:7-9, 27-32`). That is before `notes` writes the block, and before the ZIP and image exist. If the website shows the release text, it shows it without the checksum, digest and upgrading part until its next rebuild.
-   - Instruction (Dev, `docs/CONTRIBUTING.md` *Versioning and releases*, where the job `notes` is described): add one sentence saying that the website rebuild of `notify-website.yml` starts at publication, before the run writes the block.
-   - Workflow unchanged.
-
-## Security notes
-
-I've reviewed the plan for the Release publishing area. It passes, with two non-blocking findings and one measurement.
-
-Files reviewed:
-- /home/user/Censio/specs/feature-44-release-workflow/spec.md
-- /home/user/Censio/specs/feature-44-release-workflow/plan.md
-- /home/user/Censio/docs/decisions/0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md
-
-These were checked against /home/user/Censio/.github/workflows/release.yml, /home/user/Censio/.github/scripts/release-check.sh, record 0012 and .squad/project.md (*Security areas*, Release publishing).
-
-### Tier and areas
-- **Tier `security` is right.** The plan adds a job with `contents: write` and changes what the jobs holding write credentials read and write. That is "trust of the build and release" in the `security` row of *Tiers*.
-- **Areas touched are listed completely.** They are Release publishing, `release.yml` and `release-check.sh`. `.github/release.yml` (the note categories) and the documentation are not security areas.
-
-### Architecture check
-Record 0012's guarantees hold:
-- **New `notes` job has no secrets:**
-  - It has no `environment`, so it cannot reach the Docker Hub secrets.
-  - It holds the same `github.token` as `companion-publish`.
-  - It checks out `github.sha` without credentials and runs only the tag's reviewed script and `gh`.
-  - It executes no build output.
-- **Admin text stays data.** The release body goes file in, file out and is never put into a shell command.
-- **Every value written into the block is form-checked or fixed in the workflow:**
-  - the version and the two digests;
-  - `github.repository`;
-  - the image repository, which is a literal.
-- **Upload to promote is re-checked.** `zip-digest` binds the checksum in the text to the asset GitHub serves. `notes` checks the asset digest again right before the write. `promote` waits for `notes`, so `latest` moves only after the block is written.
-- **Outputs passed between jobs are form-checked before they reach `$GITHUB_OUTPUT`.** That rules out output injection.
-- **Unverified facts fail closed.** If fact 4 (asset digest present right after upload) or fact 13 (outputs kept on a re-run) is wrong, the run stops at a missing or malformed value and the release stays a pre-release. Neither blocks approval.
-
-### Measurement: fact 11 (`gh release edit --notes-file` changes only the body)
-E1 ("the release stays a pre-release") depends on this. I couldn't run `gh release edit --help`: the squad hook denies every `gh release edit` call to members. So I read gh's own source for the installed version.
-
-Command:
-```
-gh --version   ->  gh version 2.89.0 (2026-03-26)
-curl -sS -o edit.go https://raw.githubusercontent.com/cli/cli/v2.89.0/pkg/cmd/release/edit/edit.go
-```
-
-What the source shows:
-- **Lines 60–66:** `--notes-file` only sets `opts.Body` from the file's bytes.
-- **Lines 76–79:** `--draft`, `--prerelease` and `--latest` are optional flags (`NilBoolFlag`). Lines 147–169 add `draft`, `prerelease` and `make_latest` to the request only when those flags are given.
-- **Lines 110–113:** the one other field sent is `tag_name`, set to the release's current tag ("If we don't provide any tag name, the API will remove the current tag").
-
-So the `notes` edit sends only `body` and the unchanged `tag_name`, and the release stays a pre-release. Fact 11 can be marked confirmed with this evidence (source at /tmp/claude-0/-home-user-Censio/929676f3-ffc6-5889-9a75-48822422e642/scratchpad/gh/edit.go). The Dev's step 6 check is then no longer needed.
-
-### Findings
-
-**[NON-BLOCKING] 1. Form checks done in Python let a trailing newline through** (plan, *Approach*: "Both use `python3 -I`", "It checks every value's form", "`<recorded>` … form-checked first"; *Test cases*: "including a value with a line break").
-
-The plan doesn't say whether `zip-digest` and `notes` form-check in bash or in Python. Python's `$` also matches just before a final `\n`; bash `=~` does not. I ran:
-```
-python3 -I -c '... re.match(r"^sha256:[0-9a-f]{64}$", v + "\n") ...'
-  match trailing LF: True
-  search trailing LF: True
-  fullmatch trailing LF: False
-  version match trailing LF: True
-  repo match trailing LF: True
-bash .github/scripts/release-check.sh form digest x "$v"$'\n'
-  ::error::The value x passed from an earlier job is not of the expected form.
-  bash exit: 1
-```
-- **Why it matters:** a `notes` argument checked this way could write a line break into the block. Today every value is checked again in bash or comes from the workflow, so no exploit path exists.
-- **Risk to the tests:** a case "with a line break" that puts the newline in the middle would pass even with the weak Python check.
-- **Smallest fix:** in *Approach*, state that both commands check forms through the existing bash `check_form`, or in Python with `re.fullmatch(..., flags=re.ASCII)`, never `^…$`. This covers `<image-repo>` too, with the `repository` kind. Add a case with only a trailing LF to *Test cases* ("form errors for each value").
-
-Recommendation: fix now
-
-**[NON-BLOCKING] 2. Near-miss marks are not detected, so a stale block can stay next to the new one** (plan, *Approach*: "A mark line is matched as the whole line once a trailing `\r` is removed"; spec E4, AC3).
-
-I enumerated what the matcher consumes: the API body, a `str` from Python `json`, with LF or CRLF line ends (fact 5). These variants are not recognized as a mark:
-- leading or trailing spaces, tabs or NBSP, e.g. from an editor;
-- different case;
-- different spacing inside the comment, e.g. `<!--censio-release:begin-->`;
-- a BOM or zero-width character at the start of the body;
-- a mark inside a blockquote or list (`> <!-- censio-release:begin -->`);
-- a bare `\r` line end;
-- line splitting with Python `splitlines()`, which also breaks on `\x0b \x0c \x1c-\x1e \x85 U+2028 U+2029`. That breaks the promise that "every byte of the remaining text is otherwise unchanged".
-
-An exact mark inside a fenced code block, by contrast, is counted as a mark. That fails closed or removes the administrator's example.
-
-What happens with an unrecognized mark: the old block counts as administrator text and a second block is appended. A *Re-run all jobs* rebuilds and re-attaches the ZIP with `--clobber`. So the text could show a stale SHA-256 above the current one. AC3 ("exactly one section") then fails silently instead of failing the run as E4 intends.
-
-Smallest fix, in *Approach*:
-- Split the body only on `\n` and join it back byte-exact.
-- Treat any line that contains `censio-release:` but is not exactly a mark (after removing a trailing `\r`) as a broken block, with the existing error.
-- In *Test cases*, add `AC2 broken block (mark with trailing space)` and `AC2 broken block (mark in a blockquote)`, each expecting that error and no out-file.
-
-Recommendation: fix now
+1. Form checks in Python let a trailing line feed through: fixed. *Approach* requires `check_form` or
+   `re.fullmatch(…, flags=re.ASCII)`; *Test cases* add a value with only a trailing line feed.
+2. Near-miss marks leave a stale block: fixed. *Approach* splits only on `\n`, rejoins byte-exact and treats any
+   non-exact `censio-release:` line as a broken block; *Test cases* add the trailing-space and blockquote cases. An
+   exact mark inside a fenced code block still counts as a mark (fails closed or is replaced), accepted.
