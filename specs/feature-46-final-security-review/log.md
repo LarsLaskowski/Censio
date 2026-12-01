@@ -7,3 +7,5 @@ are quoted in full.
 | ---- | ---- | ------ | ------ |
 | 2026-12-01 17:46 | 1 Intake | Orchestrator | Issue 46 (label enhancement, open, depends on closed #43) is a feature; branch claude/beautiful-johnson-eehbv5 off main eca41e8. |
 | 2026-12-01 17:50 | 2a Spec | Lead | RESULT: DONE. spec.md written (10 criteria), plan-check --spec passes; Sonar gate already OK, 7 INFO smells to fix. (opus/medium · 109,035 tokens · 24 tool uses · 206 s · 42 in · 18,999 out · 1,356,365 cache read · 107,786 cache write · 595,176 weighted) |
+| 2026-12-01 17:51 | 2a Spec challenge | Devil's Advocate | VERDICT: OBJECTIONS 0 major, 4 minor. (1) AC4/AC5: base-image advisories unchecked; (2) AC2 conflicts with E3-E5; (3) AC1 misses 5 security areas without scenario; (4) AC4 ignores /config dir. (opus/medium · 39,632 tokens · 11 tool uses · 58 s · 22 in · 5,576 out · 285,409 cache read · 37,733 cache write · 178,677 weighted) |
+| 2026-12-01 17:51 | 2a Challenge notes | Orchestrator | minor objections appended verbatim to spec.md |

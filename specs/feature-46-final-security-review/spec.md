@@ -139,3 +139,32 @@ No new area. Each fix updates the area document of its security area (the links 
 areas*) with the behavior as built — bounds, refusals, what is never logged, file locations and modes. A finding
 that only shows a statement untrue changes that statement in its area document and in `SECURITY.md`. `server.md`
 (*Docker image*) changes only if the image changes.
+
+## Challenge notes
+
+Devil's Advocate, mode spec: specs/feature-46-final-security-review/spec.md (issue #46)
+
+I checked the spec's factual claims and they hold:
+- **Sonar state.** SonarQube Cloud project `networlddev_censio` (key from `.github/workflows/ci.yml:67`), analysis of revision `eca41e8a…` dated 2026-11-29: the quality gate is OK, there are 0 hotspots, and the 7 open issues are exactly the ones the Problem section lists. All 7 are INFO code smells: RH2009 at HistoryStore.cs:1264 and :1313, and RH2008 in CensioTheme.cs:35, CensioDbContext.cs:26, DiagnosticsWindow.xaml.cs:108, TrayIconImages.cs:70 and PipeConnection.cs:305.
+- **Analyzer gate.** It reports every severity in changed files (`.squad/tools/analyzer-check.py:2,130-141`). RH2008 and RH2009 are `suggestion` (`.editorconfig:270,272`), so AC7 can be verified locally as written.
+- **Dockerfile.** `src/Censio.Server/Dockerfile` pins both `FROM` lines by digest and sets `USER 1654:1654`, which matches AC4's numbers.
+- **Docker** is available here (`/usr/bin/docker`), so AC4's built-image check can run.
+- **Tests.** `CensioThemeTests` exists; DiagnosticsWindow and TrayIconImages are in `Censio.Companion`, which has no test project, and E8 covers that.
+- **Need.** The issue is a real pre-1.0 review, not NO CHANGE. Scope (every security area of `.squad/project.md`) matches "the attack surface is reviewed once more".
+
+Objections:
+
+1. minor: S6 promises that no image base has a known advisory with a fixed version, but no criterion checks that. AC5 covers packages only and AC4 only digest pinning. Why it matters: a stale base digest would pass every AC. Instruction: extend AC5 (or AC4) so both base images are checked for known advisories with a fixed version at the review's head (for example, each digest is the current one for its tag, or an image scan), and record the result in the AC1 review table.
+
+2. minor: AC2 conflicts with E3, E4 and E5. AC2 says "Every finding of E1 is fixed in this change", while E3, E4 and E5 send some E1-class findings to the Product Manager instead. Why it matters: a finding the PM defers would fail AC2 as worded. Instruction: change AC2 to "every E1 finding is fixed in this change, except those escalated under E3, E4 or E5, which the working record lists with the PM's decision".
+
+3. minor: S1–S7 leave several security areas of `.squad/project.md` without a scenario, although AC1 claims to cover every area via "(S1–S8)". The missing areas are:
+   - the data-protection key ring;
+   - the server database file's owner-only modes;
+   - Windows autostart (the Run value);
+   - the pipe being opened read-only at identification level;
+   - release publishing (`release.yml`, `notify-website.yml`, secrets in environment `release`).
+
+   Why it matters: the reviewer may skip them. Instruction: either add one scenario per missing area, or state in AC1 that the review table has one row per *Security areas* line of `.squad/project.md` (11 lines today) in that order.
+
+4. minor: AC4 says the runtime stage "holds only the runtime base and the publish output", but the Dockerfile's runtime stage also runs `RUN install -d -o 1654 -g 1654 -m 0755 /config`. Why it matters: taken literally, AC4 fails on the current, intended image. Instruction: reword AC4 to "only the runtime base, the publish output and the empty data directory `/config` owned by 1654".
