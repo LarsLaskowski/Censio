@@ -395,7 +395,7 @@ notes_form()
     local position="$3"
     local arguments=(owner/repo networlddev/censio "$version" "$zip_sum" "$image_sum")
 
-    arguments[position]="$value"
+    arguments["$position"]="$value"
     rm -f "$notes_out"
     run bash "$script" notes "$release_json" "${arguments[@]}" "$notes_out"
     expect_notes_error "AC2 notes form ${label} '${value}'" "$(form_error "$label")"
