@@ -305,3 +305,6 @@ I read `PipeConnection.RunSessionAsync` (`src/Censio.Companion.Core/PipeConnecti
    names all 11 areas.
 2. NON-BLOCKING, fix now (R10 secrets wording): fixed. R10's claim is Security's text verbatim; `SONAR_TOKEN` is a
    repository secret of `ci.yml` and outside environment `release`.
+3. NON-BLOCKING, fix now (the *Approach* sentence still naming only F1 and F2): fixed. *Approach* reads "`SECURITY.md`
+   *Scope* gets the items F1–F3 (*Documentation updates*)", consistent with *Documentation updates*, *Affected
+   projects and types* and task 11.
