@@ -636,9 +636,9 @@ Companion: the program opens no window until you choose `Settings…` or `Open d
 
 The web pages of the server of the release `0.3.0` and later (not the image `0.2.0`) sit in a frame: an app bar with the navigation button, the name `Censio`, the profile switch, the language switch and the theme switch, and a navigation on the left that lists the start page and the regions. The navigation button closes and opens the navigation; the page then takes the freed width.
 
-![The goods table of an island with production, consumption, delta, trend, buildings and productivity, in Censio v0.5.0 with the English interface.](images/web-island-goods.png)
+![The page of the example island Example Island: the overview chart of its buildings, produced goods and goods in deficit above the goods table with production, consumption, delta, trend, buildings and productivity, in the English light theme.](images/web-island-goods.png)
 
-*An island's goods table (Censio `v0.5.0`).*
+*Example data, current development version.*
 
 - Theme: the page starts light. The theme button switches to the dark theme and back at once, without a reload.
 - Language: the page shows German when your browser's language list ranks a German variant (`de`, `de-AT`, …) above English, otherwise English. The language button (a translation symbol) offers `English` and `Deutsch` and changes every text at once.
@@ -1402,9 +1402,9 @@ Companion: Das Programm öffnet kein Fenster, bis Sie `Settings…` oder `Open d
 
 Die Webseiten des Servers ab dem Release `0.3.0` (nicht des Images `0.2.0`) stehen in einem Rahmen: eine Kopfleiste mit der Navigationsschaltfläche, dem Namen `Censio`, dem Profilschalter, dem Sprachschalter und dem Designschalter sowie links eine Navigation, die die Startseite und die Regionen auflistet. Die Navigationsschaltfläche schließt und öffnet die Navigation; die Seite nutzt dann die frei gewordene Breite.
 
-![Die Warentabelle einer Insel mit Produktion, Verbrauch, Delta, Trend, Gebäuden und Produktivität, in Censio v0.5.0 mit der englischen Oberfläche.](images/web-island-goods.png)
+![Die Seite der Beispielinsel Example Island: das Übersichtsdiagramm ihrer Gebäude, produzierten Waren und Waren im Defizit über der Warentabelle mit Produktion, Verbrauch, Delta, Trend, Gebäuden und Produktivität, im hellen Design mit englischen Texten.](images/web-island-goods.png)
 
-*Die Warentabelle einer Insel (Censio `v0.5.0`).*
+*Beispieldaten, aktuelle Entwicklungsversion.*
 
 - Design: Die Seite startet hell. Die Designschaltfläche wechselt sofort und ohne Neuladen zum dunklen Design und zurück.
 - Sprache: Die Seite ist deutsch, wenn die Sprachliste Ihres Browsers eine deutsche Variante (`de`, `de-AT`, …) vor Englisch einordnet, sonst englisch. Die Sprachschaltfläche (ein Übersetzungssymbol) bietet `English` und `Deutsch` an und ändert sofort alle Texte.

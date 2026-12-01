@@ -2,9 +2,9 @@
 
 Censio reads the statistics of a running Anno 117 game on Windows and shows them live and over time in a web application: a Windows Companion extracts the data, a Blazor Server application stores and displays it.
 
-![The page of one good: the charts of its production, consumption and delta on one island and over its whole region, in Censio v0.5.0 with the English interface.](docs/images/web-good-charts.png)
+![The page of the example good Example Planks: two charts of its production, consumption and delta, one for the island Example Island and one for all islands of its region, with the pickers for the period and the time axis, in the English light theme.](docs/images/web-good-charts.png)
 
-*A good's page with its trend charts (Censio `v0.5.0`).*
+*Example data, current development version.*
 
 Deutsche Version: [Censio (Deutsch)](#censio-deutsch)
 
@@ -235,9 +235,9 @@ Censio is released under the MIT licence; see [LICENSE](LICENSE).
 
 Censio liest die Statistik eines laufenden Anno-117-Spiels unter Windows und zeigt sie live und im Verlauf in einer Webanwendung: Ein Windows-Companion extrahiert die Daten, eine Blazor-Server-Anwendung speichert und zeigt sie an.
 
-![Die Seite einer Ware: die Diagramme ihrer Produktion, ihres Verbrauchs und ihres Deltas auf einer Insel und über ihre ganze Region, in Censio v0.5.0 mit der englischen Oberfläche.](docs/images/web-good-charts.png)
+![Die Seite der Beispielware Example Planks: zwei Diagramme ihrer Produktion, ihres Verbrauchs und ihres Deltas, eines für die Insel Example Island und eines für alle Inseln ihrer Region, mit den Auswahlen für Zeitraum und Zeitachse, im hellen Design mit englischen Texten.](docs/images/web-good-charts.png)
 
-*Die Seite einer Ware mit ihren Trenddiagrammen (Censio `v0.5.0`).*
+*Beispieldaten, aktuelle Entwicklungsversion.*
 
 English version: [Censio](#censio)
 
