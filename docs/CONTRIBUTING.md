@@ -187,10 +187,8 @@ When a PR is related to an issue, use the `Closes #issuenumber` syntax so the is
 PR automatically and closes when the PR is merged.
 
 The PR's label decides its section in the generated release notes (`.github/release.yml`): `breaking-change`,
-`enhancement` or `feature`, `security`, `bug`, `documentation`, `dependencies`; any other PR is listed under *Other changes*, and
-`ignore-for-release` leaves it out, as it does Dependabot's GitHub Actions updates (label `github_actions`). Dependabot sets
-`dependencies`; whoever merges a PR that changes only documentation sets `documentation`, because `create-pr` sets no label
-on such a PR yet.
+`enhancement` or `feature`, `security`, `bug`; any other PR is listed under *Other changes*, and `ignore-for-release` leaves it out,
+as it does Dependabot's GitHub Actions updates (label `github_actions`).
 
 Follow the PR template in [`.github/pull_request_template.md`](../.github/pull_request_template.md).
 
@@ -355,7 +353,8 @@ Every assembly of the solution gets its version from the build property `Version
 The release notes GitHub generates sort merged pull requests by label (`.github/release.yml`): `breaking-change`
 under *Breaking changes*, `enhancement` or `feature` under *Features*, `security` under *Security fixes*, `bug`
 under *Bug fixes*, `documentation` under *Documentation*, `dependencies` under *Dependencies*, any other under
-*Other changes*; `ignore-for-release` leaves a pull request out.
+*Other changes*; `ignore-for-release` leaves a pull request out. Dependabot sets `dependencies`;
+whoever merges a pull request that changes only documentation sets `documentation`, until `create-pr` does.
 <!-- project:end releases -->
 
 <!-- project:begin stability -->
