@@ -1680,7 +1680,7 @@ public sealed class HistoryStoreTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
-    [TestCategory("AC2")]
+    [TestCategory("AC7")]
     public async Task HistoryStoreReadFiguresTrendByHoursAddsFoldedHourlyPointAndLateTick()
     {
         // Arrange
