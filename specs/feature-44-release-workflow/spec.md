@@ -132,3 +132,9 @@ All answered by the Product Manager:
 - 5 (minor, missing asset digest): accepted in E3.
 - 6 (minor, "Updating from 0.5.0" may age before `v1.0.0`): accepted. AC5 marks it "Not yet tried" and adds checking it
   against `main` to the administrator's release steps.
+
+## Amendments
+
+| Criterion | Change | Reason | Step | Decided by |
+| --------- | ------ | ------ | ---- | ---------- |
+| AC4 | limited to the project blocks of `docs/CONTRIBUTING.md`, which state that their label list is complete; the template paragraph under *Pull requests* is changed upstream (`squad-upstream` issue) | that paragraph is template text a product PR may not change (`scope-check.py`) | 8 (review round 1) | Product Manager |

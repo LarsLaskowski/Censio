@@ -208,8 +208,10 @@ workflow file itself (runs only on a real release: after merge, `v1.0.0`); no co
 All by the Dev, once the cases pass:
 
 - `docs/CONTRIBUTING.md`:
-  - lines 184–190 and 327–329: the two new categories and their labels, and who sets `documentation` (the person
-    who merges, until `create-pr` does; spec S4);
+  - the label list of the `releases` block (never the template paragraph under *Pull requests*, spec AC4
+    amendment): the two new categories and their labels, who sets `documentation` (the person who merges, until
+    `create-pr` does; spec S4), and one sentence that the list is complete and the one under *Pull requests* lacks
+    `documentation` and `dependencies`;
   - *Versioning and releases*:
     - administrator steps: *Generate release notes* as an explicit step; before drafting `v1.0.0`, label the
       documentation-only pull requests merged since `v0.5.0`; before publishing, check the user guide's
