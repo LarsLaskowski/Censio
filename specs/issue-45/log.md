@@ -8,3 +8,4 @@ are quoted in full.
 | 2026-12-01 20:36 | 1 Intake | Orchestrator | Issue 45 [Docs] Final review of README and user guide, bug route by default (label documentation); dependencies 43 and 37 closed; branch claude/jolly-franklin-l7mbdf off main |
 | 2026-12-01 20:43 | 2 Plan | Lead | RESULT: DONE, tier trivial, docs only; README restructure, guide troubleshooting, 4 screenshots, record 0121, PM dry run (opus/medium · 141,677 tokens · 45 tool uses · 381 s · 84 in · 37,040 out · 3,587,017 cache read · 139,978 cache write · 1,079,215 weighted) |
 | 2026-12-01 20:43 | 2 Challenge skipped | Orchestrator | challenge skipped — tier trivial is never challenged |
+| 2026-12-01 20:43 | 4-5 Skipped | Orchestrator | no production or test code: see *Verification without tests* |
