@@ -252,40 +252,11 @@ Names reach the page as Razor text (no `MarkupString`), tested by `RegionBalance
 3. Non-blocking — the cost of the build on a worst-case tick: fixed now, *Cost of the build* in *Approach*, `tasks.md`
    row 4; no `measurements.md` exists in this repository, so the figures go to `web-balance.md` only.
 
+Delta round: approved. Its one note, folded here:
+
+4. Non-blocking, fix now — *Approach* still gave the old `IsKnown` (`view.Balance is not null`): fixed, it now points to
+   *Read guard in `DataPageBase`*, the only place that states it.
+
 ## Out of scope / follow-ups
 
 Spec *Out of scope*; no follow-up issue.
-
-## Security notes
-
-Security plan review, feature 47, delta round. I checked the Lead's revision (commit cf3a5cd) against my three findings from the last round and read the rest of the revision for anything new.
-
-**Verdict: approved.** All three findings are answered, and the revision adds no new security issue. One line in the plan still contradicts the new read guard; it does not block, and the verbatim fix is below.
-
-### My three findings
-1. **Tier, resolved.** `plan.md` line 4 now reads `Tier: security` and cites the `security` row of *Tiers* in `.squad/routing.md`. That means I review the diff in step 8.
-2. **Missing security area, resolved.** Line 5 now lists "Parsing of external input": the new route's address segments go through `PageAddress.TryParseProfile` and `TryParseSession`, and `PageAddress.BalanceLink` is added.
-3. **Build cost (non-blocking), resolved.**
-   - *Cost of the build* in *Approach* and the new task row 4 cover it.
-   - The Dev times the build once on the largest tick the contract allows: 256 islands in one region, as many distinct goods as possible, every good listed.
-   - The result is the median of 10 runs after a warm-up, plus the bytes one run allocates. The Dev reports the commands and output and writes one sentence with both figures into `web-balance.md`.
-   - A build over one second goes to the Lead before the page work (G2) starts.
-   - Run order is right: the measurement comes after the builder (row 3) and before the page work.
-   - In the diff review I will check that the report quotes the commands and output.
-
-### What the revision adds
-- **Read guard in `DataPageBase`.** I traced it against `/home/user/Censio/src/Censio.Server/Components/Pages/DataPageBase.cs` and it holds:
-  - The session is read once into a local before the read.
-  - The shown view is dropped when its balance does not hold that session.
-  - The check after the read marks a re-read as pending when the session changed.
-  - `IsKnown` checks `balance.Region.SessionGuids.Contains(session)`.
-  - Every other page passes `null`, so their behaviour is unchanged.
-  - `RegionBalanceAddressChangeToOtherRegionShowsOtherRegion` pins it, both during the read and after it. This also closes the wrong-region note I passed to the Lead last round.
-- **Number texts.** These are just the language-taking overloads of `PageFormat.Rate` and `PageFormat.Delta`. No security relevance.
-- **Text test.** `UiTextsBalanceTextsMatchSpec` replaces a test name that did not exist. No security relevance.
-
-### Non-blocking finding
-- **[NON-BLOCKING] Plan line 70 still gives the old `IsKnown`, `view.Balance is not null`.** Line 92 now gives the session-checking version, so a Dev who works from line 70 would bring back the race. Replace on line 70, verbatim:
-  - `` `IsKnown` is `view.Balance is not null`; no details read. ``
-  - with `` `IsKnown` is as *Read guard in `DataPageBase`* says; no details read. ``
-  - Recommendation: fix now
