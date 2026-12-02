@@ -14,3 +14,4 @@ are quoted in full.
 | 2026-12-01 20:52 | 6 Screenshots | Orchestrator | Two web screenshots generated from the checkout with synthetic data (docs/images/web-good-charts.png, web-island-goods.png), viewed and checked for private data |
 | 2026-12-01 20:52 | 6 Implement | Dev | RESULT: DONE, captions applied to both images in both languages, no release number, no Companion screenshot references (sonnet/medium · 13,348 tokens · 4 tool uses · 16 s · 6 in · 2,259 out · 509,760 cache read · 10,841 cache write · 75,828 weighted · continued) |
 | 2026-12-01 20:55 | 7 Gate stamp | Orchestrator | PASS on d78610a7340cee04b1bb60c7a195c279963f4c59 (tier trivial): Format check pass; Analyzer gate pass; Test with coverage pass; decision-check.py pass; scope-check.py pass · figure-check.py 0 hit(s) |
+| 2026-12-02 18:11 | 7 Manual test | Product Manager | PASS AC1, PASS AC2: both setups followed from the README alone, everything worked |
