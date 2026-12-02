@@ -74,7 +74,7 @@ The Companion hosts the server in its own process, so the pages and the history 
 2. Extract it to a folder in your own profile that stays where it is, for example `%LOCALAPPDATA%\Programs\Censio`, not from inside the ZIP. It holds one file, `Censio.Companion.exe`. Tried by the Product Manager on a machine without .NET: the ZIP of `v0.5.0` works.
 3. Start `Censio.Companion.exe` (for SmartScreen see *Getting Censio*). No window opens; a tray icon appears, which Windows may hide behind the arrow `^` next to the clock. Its tooltip reads `Censio Companion: Waiting for game`.
 4. Right-click the icon. The menu lists `Status:`, `Last tick:`, `Game: …`, `Catalog: …`, in local and forward mode `Server: …` and `Buffer: <n> waiting`, then `Open Censio` (local mode only), `Settings…`, `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` and `Exit`. `Game:` should read `Game: build <build> (Ubisoft Connect)`; for `Game: not found` see *Troubleshooting*. The texts are English, or German when you choose it; the German forms are in the [user guide](docs/USER_GUIDE.md#sprache).
-5. Choose `Settings…`, `Local` under `Mode` (the port is 5000; another one goes under `Local port`) and `Save`. The Companion restarts by itself; the menu then shows `Server: running at http://localhost:5000/` and `Open Censio` becomes enabled.
+5. Choose `Settings…`, `Local` under `Mode` (the port is 5000; another one goes under `Local port`) and `Save`. The Companion restarts by itself; the menu then shows `Server: running at http://localhost:5000/ (profile Live)` and `Open Censio` becomes enabled.
 6. Add `/pipe` to the launch arguments of the game (*Adding `/pipe`*).
 7. Start the game and load a save. The tooltip changes to `Receiving`.
 8. Choose `Open Censio`. The browser opens the pages: they show `No data yet.` until the game sends, then the regions and goods with their names and icons, which the Companion uploads first.
@@ -112,7 +112,7 @@ docker exec censio cat /config/ingest-token
 ```
 
 5. On the PC with the game do steps 1 to 4 of setup 1: download, extract, start, look at the menu.
-6. Choose `Settings…`, `Forward` under `Mode`, the server's ingest address under `Server address` (`ws://<host>:8080/ingest`, `ws://localhost:8080/ingest` on the same PC), the token under `Server token` and `Save`. The Companion restarts by itself; the menu shows `Server: connecting`, then `Server: connected`.
+6. Choose `Settings…`, `Forward` under `Mode`, the server's ingest address under `Server address` (`ws://<host>:8080/ingest`, `ws://localhost:8080/ingest` on the same PC), the token under `Server token` and `Save`. The Companion restarts by itself; the menu shows `Server: connecting (profile Live)`, then `Server: connected (profile Live)`.
 7. Add `/pipe` (*Adding `/pipe`*), start the game and load a save: the tooltip reads `Receiving`.
 8. Open `http://<host>:8080/` in a browser: the pages show the live game with names and icons, which the Companion uploads after it connects.
 
@@ -225,7 +225,7 @@ More, with what was tried: [build from source](docs/USER_GUIDE.md#build-from-sou
 
 ## User guide
 
-The [user guide](docs/USER_GUIDE.md) covers installation, the first start, recording and replay, profiles, starting with Windows, anonymising a recording, data and logs, troubleshooting and how to report a problem. Report a security vulnerability privately as [SECURITY.md](SECURITY.md) describes, never in a public issue.
+The [user guide](docs/USER_GUIDE.md) covers installation, the first start, [recording and replay](docs/USER_GUIDE.md#recording-and-replay), [profiles](docs/USER_GUIDE.md#profiles), [starting with Windows](docs/USER_GUIDE.md#start-with-windows), [anonymising a recording](docs/USER_GUIDE.md#anonymising-a-recording-contributors), [data and logs](docs/USER_GUIDE.md#data-and-logs), [troubleshooting](docs/USER_GUIDE.md#troubleshooting) and how to report a problem. Report a security vulnerability privately as [SECURITY.md](SECURITY.md) describes, never in a public issue.
 
 ## Licence
 
@@ -307,7 +307,7 @@ Der Companion betreibt den Server im eigenen Prozess, sodass die Seiten und der 
 2. Es in einen Ordner im eigenen Profil entpacken, der an seinem Platz bleibt, zum Beispiel `%LOCALAPPDATA%\Programs\Censio`, nicht aus dem ZIP heraus. Es enthält eine Datei, `Censio.Companion.exe`. Vom Product Manager auf einem Rechner ohne .NET ausprobiert: das ZIP von `v0.5.0` funktioniert.
 3. `Censio.Companion.exe` starten (zu SmartScreen siehe *Censio beziehen*). Es öffnet sich kein Fenster; ein Tray-Symbol erscheint, das Windows hinter dem Pfeil `^` neben der Uhr verbergen kann. Sein Tooltip lautet `Censio Companion: Waiting for game`.
 4. Mit der rechten Maustaste auf das Symbol klicken. Das Menü zeigt `Status:`, `Last tick:`, `Game: …`, `Catalog: …`, im lokalen und im Weiterleitungsmodus `Server: …` und `Buffer: <n> waiting`, dann `Open Censio` (nur im lokalen Modus), `Settings…`, `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` und `Exit`. `Game:` sollte `Game: build <build> (Ubisoft Connect)` lauten; bei `Game: not found` siehe *Fehlerbehebung*. Die Texte sind englisch, auf Wunsch deutsch; die deutschen Formen stehen im [Benutzerhandbuch](docs/USER_GUIDE.md#sprache).
-5. `Settings…` (deutsch `Einstellungen…`) wählen, unter `Modus` `Lokal` (der Port ist 5000; ein anderer kommt unter `Lokaler Port`) und `Speichern`. Der Companion startet von selbst neu; das Menü zeigt dann `Server: running at http://localhost:5000/`, und `Open Censio` wird aktiv.
+5. `Settings…` (deutsch `Einstellungen…`) wählen, unter `Modus` `Lokal` (der Port ist 5000; ein anderer kommt unter `Lokaler Port`) und `Speichern`. Der Companion startet von selbst neu; das Menü zeigt dann `Server: running at http://localhost:5000/ (profile Live)`, und `Open Censio` wird aktiv.
 6. `/pipe` zu den Startargumenten des Spiels hinzufügen (*`/pipe` hinzufügen*).
 7. Das Spiel starten und einen Spielstand laden. Der Tooltip wechselt zu `Receiving`.
 8. `Open Censio` wählen. Der Browser öffnet die Seiten: Sie zeigen `Noch keine Daten.`, bis das Spiel sendet, danach die Regionen und Waren mit Namen und Symbolen, die der Companion zuerst hochlädt.
@@ -345,7 +345,7 @@ docker exec censio cat /config/ingest-token
 ```
 
 5. Auf dem PC mit dem Spiel die Schritte 1 bis 4 von Einrichtung 1 ausführen: herunterladen, entpacken, starten, das Menü ansehen.
-6. `Settings…` (deutsch `Einstellungen…`) wählen, unter `Modus` `Weiterleiten`, unter `Serveradresse` die Ingest-Adresse des Servers (`ws://<Host>:8080/ingest`, `ws://localhost:8080/ingest` auf demselben PC), unter `Server-Token` das Token und `Speichern`. Der Companion startet von selbst neu; das Menü zeigt `Server: connecting`, dann `Server: connected`.
+6. `Settings…` (deutsch `Einstellungen…`) wählen, unter `Modus` `Weiterleiten`, unter `Serveradresse` die Ingest-Adresse des Servers (`ws://<Host>:8080/ingest`, `ws://localhost:8080/ingest` auf demselben PC), unter `Server-Token` das Token und `Speichern`. Der Companion startet von selbst neu; das Menü zeigt `Server: connecting (profile Live)`, dann `Server: connected (profile Live)`.
 7. `/pipe` hinzufügen (*`/pipe` hinzufügen*), das Spiel starten und einen Spielstand laden: Der Tooltip lautet `Receiving`.
 8. `http://<Host>:8080/` im Browser öffnen: Die Seiten zeigen das Live-Spiel mit Namen und Symbolen, die der Companion nach dem Verbinden hochlädt.
 
@@ -368,8 +368,8 @@ Die Menütexte stehen hier englisch; in der deutschen Oberfläche lauten sie, wi
 | ------- | ------- | -------------- |
 | Der Tooltip bleibt bei `Waiting for game` | Das Spiel läuft nicht, oder es wurde ohne `/pipe` gestartet (das Argument gilt ab dem nächsten Start) | `/pipe` hinzufügen (*`/pipe` hinzufügen*) und das Spiel neu starten |
 | `Game: not found` | Das Spiel liegt nicht dort, wo Ubisoft Connect es einträgt, zum Beispiel eine Steam-Kopie | Den Ordner unter `Spielordner` in `Settings…` nennen |
-| `Server: port <port> in use` | Ein anderes Programm, ein `Censio.Server` oder der Companion eines anderen Windows-Benutzers belegt den Port | Es schließen oder in `Settings…` einen anderen `Lokalen Port` setzen |
-| `Server: failed` | Der Datenordner oder die Datenbank sind nicht nutzbar, oder der Server wurde beendet | `Open log folder` wählen und das Log des Tages lesen; einen anderen `Lokalen Port` versuchen |
+| `Server: port <port> in use` | Ein anderes Programm, ein `Censio.Server` oder der Companion eines anderen Windows-Benutzers belegt den Port | Es schließen oder in `Settings…` unter `Lokaler Port` einen anderen Port setzen |
+| `Server: failed` | Der Datenordner oder die Datenbank sind nicht nutzbar, oder der Server wurde beendet | `Open log folder` wählen und das Log des Tages lesen; unter `Lokaler Port` einen anderen Port versuchen |
 | `Server: settings invalid` | Ein Wert der Einstellungen ist falsch; kein Server startet | In `Settings…` korrigieren |
 | `Server: token refused` | Das Token weicht von dem des Servers ab | In `Settings…` das Token des Servers eintragen (`docker exec censio cat /config/ingest-token`) |
 | `Server: does not support contract version 3` | Der Server ist von einem anderen Release als der Companion | Einen Server und einen Companion desselben Releases verwenden |
@@ -458,7 +458,7 @@ Mehr, mit dem, was ausprobiert wurde: [Aus dem Quellcode bauen](docs/USER_GUIDE.
 
 ## Benutzerhandbuch
 
-Das [Benutzerhandbuch](docs/USER_GUIDE.md#censio-benutzerhandbuch) behandelt Installation, den ersten Start, Aufzeichnen und Abspielen, Profile, den Start mit Windows, das Anonymisieren einer Aufzeichnung, Daten und Logs, die Fehlerbehebung und das Melden eines Problems. Eine Sicherheitslücke privat melden, wie [SECURITY.md](SECURITY.md) es beschreibt, nie in einem öffentlichen Issue.
+Das [Benutzerhandbuch](docs/USER_GUIDE.md#censio-benutzerhandbuch) behandelt Installation, den ersten Start, [Aufzeichnen und Abspielen](docs/USER_GUIDE.md#aufzeichnen-und-abspielen), [Profile](docs/USER_GUIDE.md#profile), den [Start mit Windows](docs/USER_GUIDE.md#start-mit-windows), das [Anonymisieren einer Aufzeichnung](docs/USER_GUIDE.md#eine-aufzeichnung-anonymisieren-für-mitwirkende), [Daten und Logs](docs/USER_GUIDE.md#daten-und-logs), die [Fehlerbehebung](docs/USER_GUIDE.md#fehlerbehebung) und das Melden eines Problems. Eine Sicherheitslücke privat melden, wie [SECURITY.md](SECURITY.md) es beschreibt, nie in einem öffentlichen Issue.
 
 ## Lizenz
 
