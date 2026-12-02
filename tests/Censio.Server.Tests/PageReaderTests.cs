@@ -419,6 +419,37 @@ public sealed class PageReaderTests : IDisposable
     }
 
     /// <summary>
+    /// A read with a balance session gives a view with the balance of the session's region, for a held profile and for one
+    /// read from the source; the overload without a session gives none.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC8")]
+    public async Task PageReaderReadAsyncWithBalanceSessionBuildsBalance()
+    {
+        // Arrange
+        var source = CreateSource(false);
+        var held = Guid.NewGuid();
+        var stored = Guid.NewGuid();
+
+        source.Hold(CreateState(held));
+        source.Store(stored, StoredRead(CreateState(stored)));
+
+        var reader = new PageReader(source);
+
+        // Act
+        var heldBalance = await reader.ReadAsync(held, null, false, 10, TestContext.CancellationToken);
+        var storedBalance = await reader.ReadAsync(stored, null, false, 10, TestContext.CancellationToken);
+        var heldWithoutSession = await reader.ReadAsync(held, null, false, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreSequenceEqual([10], heldBalance.View?.Balance?.Region.SessionGuids ?? [], "The held profile's view should carry the balance of the session's region");
+        Assert.AreSequenceEqual([10], storedBalance.View?.Balance?.Region.SessionGuids ?? [], "The stored profile's view should carry the balance of the session's region");
+        Assert.IsTrue(storedBalance.View?.Balance?.HasValues, "The balance should see the island's entry");
+        Assert.IsNull(heldWithoutSession.View?.Balance, "The overload without a session should give no balance");
+    }
+
+    /// <summary>
     /// Creates a state of a profile with one island and one entry.
     /// </summary>
     /// <param name="profileId">The profile identity</param>

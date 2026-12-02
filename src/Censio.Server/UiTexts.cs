@@ -61,6 +61,16 @@ public sealed class UiTexts
                                                    Loading = "Loading…",
                                                    ReadFailed = "The data cannot be read right now. Reload the page to try again.",
                                                    ShowingGoodsFormat = "Showing {0} of {1} goods.",
+                                                   GoodsBalance = "Goods balance",
+                                                   ColumnStatus = "Status",
+                                                   ColumnIslandsInDeficit = "Islands in deficit",
+                                                   ColumnIslandsInSurplus = "Islands in surplus",
+                                                   StatusDeficit = "Deficit",
+                                                   StatusCoverable = "Coverable",
+                                                   StatusSurplus = "Surplus",
+                                                   NoRegionValues = "No values for this region in the latest tick.",
+                                                   NoBalance = "No deficits or surpluses in this region.",
+                                                   MoreIslandsFormat = "+{0} more",
                                                    AsOfFormat = "As of {0}",
                                                    CompanionNotConnected = "The Companion is not connected.",
                                                    GameNotRunning = "The game is not running.",
@@ -145,6 +155,16 @@ public sealed class UiTexts
                                                   Loading = "Wird geladen…",
                                                   ReadFailed = "Die Daten können gerade nicht gelesen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
                                                   ShowingGoodsFormat = "{0} von {1} Waren angezeigt.",
+                                                  GoodsBalance = "Warenbilanz",
+                                                  ColumnStatus = "Status",
+                                                  ColumnIslandsInDeficit = "Inseln im Defizit",
+                                                  ColumnIslandsInSurplus = "Inseln im Überschuss",
+                                                  StatusDeficit = "Defizit",
+                                                  StatusCoverable = "Ausgleichbar",
+                                                  StatusSurplus = "Überschuss",
+                                                  NoRegionValues = "Keine Werte für diese Region im letzten Tick.",
+                                                  NoBalance = "Keine Defizite oder Überschüsse in dieser Region.",
+                                                  MoreIslandsFormat = "+{0} weitere",
                                                   AsOfFormat = "Stand: {0}",
                                                   CompanionNotConnected = "Der Companion ist nicht verbunden.",
                                                   GameNotRunning = "Das Spiel läuft nicht.",
@@ -423,6 +443,56 @@ public sealed class UiTexts
     /// Gets the format of the line under a cut goods table; the shown count is argument 0, the total argument 1.
     /// </summary>
     public required string ShowingGoodsFormat { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the goods balance of a region.
+    /// </summary>
+    public required string GoodsBalance { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the status column.
+    /// </summary>
+    public required string ColumnStatus { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the column of the islands in deficit.
+    /// </summary>
+    public required string ColumnIslandsInDeficit { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the column of the islands in surplus.
+    /// </summary>
+    public required string ColumnIslandsInSurplus { get; init; }
+
+    /// <summary>
+    /// Gets the status of a good whose region delta is below zero.
+    /// </summary>
+    public required string StatusDeficit { get; init; }
+
+    /// <summary>
+    /// Gets the status of a good that islands in surplus can cover.
+    /// </summary>
+    public required string StatusCoverable { get; init; }
+
+    /// <summary>
+    /// Gets the status of a good without an island in deficit.
+    /// </summary>
+    public required string StatusSurplus { get; init; }
+
+    /// <summary>
+    /// Gets the text when no island of the region has values in the latest tick.
+    /// </summary>
+    public required string NoRegionValues { get; init; }
+
+    /// <summary>
+    /// Gets the text when the region has no deficit or surplus.
+    /// </summary>
+    public required string NoBalance { get; init; }
+
+    /// <summary>
+    /// Gets the format of the note on islands beyond the shown ones; the number of them is argument 0.
+    /// </summary>
+    public required string MoreIslandsFormat { get; init; }
 
     /// <summary>
     /// Gets the format of the as-of line; the time is argument 0.

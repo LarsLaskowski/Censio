@@ -82,6 +82,17 @@ public static class PageAddress
     }
 
     /// <summary>
+    /// Gives the address of the goods balance of a region.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="sessionGuid">A session GUID of the region</param>
+    /// <returns>The address</returns>
+    public static string BalanceLink(Guid profileId, int sessionGuid)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/sessions/{sessionGuid}/balance");
+    }
+
+    /// <summary>
     /// Gives the address the Regions navigation entry leads to: the region overview of the profile the address shows, or the one of the newest profile.
     /// </summary>
     /// <param name="relativePath">The base-relative address, query and fragment included</param>

@@ -8,7 +8,10 @@
 @if (Mode == PageMode.Ready && View is { } view)
 {
     <p>@ProfileLabel(view)</p>
-    <p><MudLink Href="@PageAddress.RegionsLink(view.ProfileId)">@Texts.AllRegions</MudLink></p>
+    <p><MudLink Href="@PageAddress.RegionsLink(view.ProfileId)">@Texts.AllRegions</MudLink>@if (FindRegion(view) is { } linked)
+        {
+            <text> · <MudLink Href="@PageAddress.BalanceLink(view.ProfileId, linked.SessionGuids[0])">@Texts.GoodsBalance</MudLink></text>
+        }</p>
 }
 @if (Mode != PageMode.NotFound)
 {

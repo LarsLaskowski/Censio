@@ -122,7 +122,7 @@ public partial class IslandDetail
     /// </summary>
     /// <param name="reference">The icon reference</param>
     /// <returns>The address</returns>
-    private static string IconAddress(string reference)
+    internal static string IconAddress(string reference)
     {
         return "/icons/" + Uri.EscapeDataString(reference);
     }
@@ -132,7 +132,7 @@ public partial class IslandDetail
     /// </summary>
     /// <param name="delta">The delta</param>
     /// <returns>The class, or <see langword="null" /> for the text colour</returns>
-    private static string? DeltaClass(float? delta)
+    internal static string? DeltaClass(double? delta)
     {
         if (delta is not { } value)
         {

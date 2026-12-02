@@ -20,7 +20,7 @@ public static class ProfileViewBuilder
     /// <returns>The view</returns>
     public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island)
     {
-        return Build(state, catalog, missingIcons, island, false);
+        return Build(state, catalog, missingIcons, island, false, null);
     }
 
     /// <summary>
@@ -33,6 +33,21 @@ public static class ProfileViewBuilder
     /// <param name="tradeRoutes">Whether the view carries the trade routes</param>
     /// <returns>The view</returns>
     public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island, bool tradeRoutes)
+    {
+        return Build(state, catalog, missingIcons, island, tradeRoutes, null);
+    }
+
+    /// <summary>
+    /// Builds the view of a profile.
+    /// </summary>
+    /// <param name="state">The profile state</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="island">The shown island, or <see langword="null"/> for none</param>
+    /// <param name="tradeRoutes">Whether the view carries the trade routes</param>
+    /// <param name="balanceSession">A session GUID of the region whose balance the view carries, or <see langword="null"/> for none</param>
+    /// <returns>The view</returns>
+    public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island, bool tradeRoutes, int? balanceSession)
     {
         var tick = state.LatestTick;
         var tickIslands = new Dictionary<IslandKey, ContractTickIsland>();
@@ -77,6 +92,9 @@ public static class ProfileViewBuilder
         }
 
         var regions = groups.Select(pair => CreateRegion(pair.Key.IsSession, pair.Key.Guid, pair.Value, catalog)).OrderBy(region => region.SessionGuids[0]).ToList();
+        var balance = balanceSession is { } session && regions.FirstOrDefault(region => region.SessionGuids.Contains(session)) is { } balanceRegion
+                          ? RegionBalanceBuilder.Build(balanceRegion, tickIslands, catalog, missingIcons)
+                          : null;
         var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
                           ? shownIsland.Entries
                           : [];
@@ -90,7 +108,8 @@ public static class ProfileViewBuilder
                    Island = island,
                    Rows = [.. entries.Take(ProfileView.MaxRows).Select(entry => CreateRow(entry, catalog, missingIcons))],
                    RowCount = entries.Count,
-                   TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null
+                   TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null,
+                   Balance = balance
                };
     }
 

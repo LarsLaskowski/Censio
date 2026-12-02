@@ -163,6 +163,36 @@ public sealed class UiTextsTests
     }
 
     /// <summary>
+    /// Every fixed text of the goods balance and its link on the island list exists in English and German, each exactly the
+    /// one of the spec and the plan.
+    /// </summary>
+    /// <param name="textName">The name of the text property</param>
+    /// <param name="english">The English text</param>
+    /// <param name="german">The German text</param>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(nameof(UiTexts.GoodsBalance), "Goods balance", "Warenbilanz")]
+    [DataRow(nameof(UiTexts.ColumnStatus), "Status", "Status")]
+    [DataRow(nameof(UiTexts.ColumnIslandsInDeficit), "Islands in deficit", "Inseln im Defizit")]
+    [DataRow(nameof(UiTexts.ColumnIslandsInSurplus), "Islands in surplus", "Inseln im Überschuss")]
+    [DataRow(nameof(UiTexts.StatusDeficit), "Deficit", "Defizit")]
+    [DataRow(nameof(UiTexts.StatusCoverable), "Coverable", "Ausgleichbar")]
+    [DataRow(nameof(UiTexts.StatusSurplus), "Surplus", "Überschuss")]
+    [DataRow(nameof(UiTexts.NoRegionValues), "No values for this region in the latest tick.", "Keine Werte für diese Region im letzten Tick.")]
+    [DataRow(nameof(UiTexts.NoBalance), "No deficits or surpluses in this region.", "Keine Defizite oder Überschüsse in dieser Region.")]
+    [DataRow(nameof(UiTexts.MoreIslandsFormat), "+{0} more", "+{0} weitere")]
+    public void UiTextsBalanceTextsMatchSpec(string textName, string english, string german)
+    {
+        // Act
+        var shownInEnglish = ReadText(UiTexts.For(UiLanguage.English), textName);
+        var shownInGerman = ReadText(UiTexts.For(UiLanguage.German), textName);
+
+        // Assert
+        Assert.AreEqual(english, shownInEnglish, $"The goods-balance text {textName} should read as the spec gives it in English");
+        Assert.AreEqual(german, shownInGerman, $"The goods-balance text {textName} should read as the spec gives it in German");
+    }
+
+    /// <summary>
     /// Every text of the trend charts exists in English and German, each exactly the one of the spec.
     /// </summary>
     /// <param name="textName">The name of the text property</param>

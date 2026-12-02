@@ -228,6 +228,25 @@ public sealed class PageAddressTests
     }
 
     /// <summary>
+    /// The address of a region's goods balance carries the profile and the given session of the region.
+    /// </summary>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <param name="expectedSuffix">The expected end of the address</param>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(3245, "/sessions/3245/balance")]
+    [DataRow(-5, "/sessions/-5/balance")]
+    [DataRow(int.MinValue, "/sessions/-2147483648/balance")]
+    public void PageAddressBalanceLinkReturnsBalanceAddress(int sessionGuid, string expectedSuffix)
+    {
+        // Act
+        var link = PageAddress.BalanceLink(new Guid(ProfileText), sessionGuid);
+
+        // Assert
+        Assert.AreEqual($"/profiles/{ProfileText}{expectedSuffix}", link, "The balance's address should carry the profile and the session");
+    }
+
+    /// <summary>
     /// On an address that carries a profile, the Regions entry links to that profile's overview, query and fragment
     /// ignored.
     /// </summary>

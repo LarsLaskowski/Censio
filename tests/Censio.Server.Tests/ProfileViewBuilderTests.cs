@@ -353,6 +353,74 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// Without a balance session, and with a session no region of the profile holds, the view carries no balance.
+    /// </summary>
+    /// <param name="balanceSession">The balance session</param>
+    [TestMethod]
+    [TestCategory("AC8")]
+    [DataRow(null)]
+    [DataRow(40)]
+    public void ProfileViewBuilderBuildWithoutBalanceSessionHoldsNoBalance(int? balanceSession)
+    {
+        // Arrange
+        var state = CreateBalanceState();
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, balanceSession);
+
+        // Assert
+        Assert.IsNull(view.Balance, $"The balance session {balanceSession?.ToString(CultureInfo.InvariantCulture) ?? "<none>"} should give no balance");
+        Assert.HasCount(2, view.Regions, "The view should still carry the regions");
+    }
+
+    /// <summary>
+    /// With a balance session, the view carries the balance of the region holding that session, whichever of the region's
+    /// sessions is given, built from that region's islands only.
+    /// </summary>
+    /// <param name="balanceSession">The balance session</param>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [TestCategory("AC8")]
+    [DataRow(10)]
+    [DataRow(20)]
+    public void ProfileViewBuilderBuildWithBalanceSessionHoldsRegionBalance(int balanceSession)
+    {
+        // Arrange
+        var state = CreateBalanceState();
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, balanceSession);
+
+        // Assert
+        var balance = view.Balance ?? throw new AssertFailedException($"The balance session {balanceSession} should give a balance");
+        var row = balance.Rows.Single();
+
+        Assert.AreEqual(500, balance.Region.RegionGuid, "The balance should be the one of the region holding the session");
+        Assert.AreSequenceEqual([10, 20], balance.Region.SessionGuids, "The balance's region should hold both sessions");
+        Assert.AreEqual("1 Coverable deficits Isle A surpluses Isle B", $"{row.ProductGuid} {row.Status} deficits {string.Join(',', row.Deficits.Select(island => island.Name))} surpluses {string.Join(',', row.Surpluses.Select(island => island.Name))}", "The balance should be built from the region's islands only");
+        Assert.AreEqual(1, balance.RowCount, "The good of the other region should not be counted");
+    }
+
+    /// <summary>
+    /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
+    /// </summary>
+    /// <returns>The lookup</returns>
+    private static PageCatalog CreateBalanceCatalog()
+    {
+        return CreateCatalog(RegionEntry(10, 500, "Latium", "Latium DE"), RegionEntry(20, 500, "Latium 2", "Latium 2 DE"), RegionEntry(30, 600, "Gallia", "Gallien"));
+    }
+
+    /// <summary>
+    /// Gives the state of the balance tests: good 1 in deficit on session 10 and in surplus on session 20, good 2 in deficit
+    /// on session 30.
+    /// </summary>
+    /// <returns>The state</returns>
+    private static StoredProfileState CreateBalanceState()
+    {
+        return CreateState(CreateTick(TickIsland(10, 1, "Isle A", Entry(1, 1, -1f)), TickIsland(20, 1, "Isle B", Entry(1, 1, 3f)), TickIsland(30, 1, "Isle C", Entry(2, 1, -5f))));
+    }
+
+    /// <summary>
     /// Collects every unreachable object, so that a weak reference to one is cleared.
     /// </summary>
 #pragma warning disable S1215 // The test checks that the view leaves the state collectable, which only a collection shows

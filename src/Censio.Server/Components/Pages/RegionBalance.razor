@@ -1,0 +1,69 @@
+@page "/profiles/{Profile}/sessions/{Session}/balance"
+@inherits DataPageBase
+@using System.Globalization
+
+<PageTitle>@($"Censio – {Heading}")</PageTitle>
+
+<h1 class="mud-typography mud-typography-h4">@Heading</h1>
+
+@if (Mode == PageMode.Ready && View is { Balance: { } ready } readyView)
+{
+    <p><MudLink Href="@PageAddress.RegionLink(readyView.ProfileId, ready.Region.SessionGuids[0])">@PageNames.RegionText(ready.Region, readyView.Regions, Language)</MudLink> · @ProfileLabel(readyView)</p>
+}
+@if (Mode != PageMode.NotFound)
+{
+    <DataStatus AsOf="View?.AsOf" />
+}
+@if (StatusText is { } status)
+{
+    <p>@status</p>
+}
+else if (View is { Balance: { HasValues: false } })
+{
+    <p>@Texts.NoRegionValues</p>
+}
+else if (View is { Balance: { Rows.Count: 0 } })
+{
+    <p>@Texts.NoBalance</p>
+}
+else if (View is { Balance: { } balance } shown)
+{
+    <MudSimpleTable Dense="true" Hover="true">
+        <thead>
+            <tr>
+                <th class="censio-icon"></th>
+                <th>@Texts.ColumnGood</th>
+                <th class="censio-number">@Texts.ColumnProduction</th>
+                <th class="censio-number">@Texts.ColumnConsumption</th>
+                <th class="censio-number">@Texts.ColumnDelta</th>
+                <th>@Texts.ColumnStatus</th>
+                <th>@Texts.ColumnIslandsInDeficit</th>
+                <th>@Texts.ColumnIslandsInSurplus</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in OrderedRows(balance))
+            {
+                <tr>
+                    <td class="censio-icon">
+                        @if (row.IconReference is { } reference)
+                        {
+                            <img src="@IslandDetail.IconAddress(reference)" alt="" width="24" height="24" />
+                        }
+                    </td>
+                    <td>@row.Name.For(Language)</td>
+                    <td class="censio-number">@PageFormat.Rate(row.Production, Language)</td>
+                    <td class="censio-number">@PageFormat.Rate(row.Consumption, Language)</td>
+                    <td class="censio-number"><span class="@IslandDetail.DeltaClass(row.Delta)">@PageFormat.Delta(row.Delta, Language)</span></td>
+                    <td><span class="@StatusClass(row.Status)">@StatusWord(row.Status)</span></td>
+                    <td><BalanceIslandCell ProfileId="shown.ProfileId" ProductGuid="row.ProductGuid" Islands="row.Deficits" Count="row.DeficitCount" Language="Language" Texts="Texts" /></td>
+                    <td><BalanceIslandCell ProfileId="shown.ProfileId" ProductGuid="row.ProductGuid" Islands="row.Surpluses" Count="row.SurplusCount" Language="Language" Texts="Texts" /></td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+    if (balance.RowCount > balance.Rows.Count)
+    {
+        <p>@string.Format(CultureInfo.InvariantCulture, Texts.ShowingGoodsFormat, balance.Rows.Count, balance.RowCount)</p>
+    }
+}
