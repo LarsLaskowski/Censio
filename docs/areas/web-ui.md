@@ -156,7 +156,7 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 The texts come from a table of the application itself (`UiTexts`); the web UI creates no culture and uses no resource
 files or request localization, so both languages render in the Docker image, which runs without culture data
 ([record 0072](../decisions/0072-web-ui-texts-from-an-own-table-without-culture-data.md)). A new page or UI text adds
-its English and German text there and to this table; the texts of the data pages are in [`web-pages.md`](web-pages.md) and
+its English and German text there and to this table; the texts of the data pages are in [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md) and [`web-trade-routes.md`](web-trade-routes.md), and
 those of the charts in [`web-charts.md`](web-charts.md).
 
 ### Resources
@@ -194,5 +194,5 @@ those of the charts in [`web-charts.md`](web-charts.md).
 ## Not here
 
 - The HTTP surface, the start page's title, heading and version line: [`server.md`](server.md).
-- The data pages, their texts, formats, live updates and the as-of line and banner: [`web-pages.md`](web-pages.md).
+- The data pages, their texts, formats, live updates and the as-of line and banner: [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-trade-routes.md`](web-trade-routes.md).
 - The phone layout: a later feature (#53).

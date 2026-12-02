@@ -290,4 +290,4 @@ trend read, which the reader does not see, is shown as a failed read and logs no
 - The pages' frame, routes, number and time formats, the as-of line and the reload text: [`web-pages.md`](web-pages.md), [`web-ui.md`](web-ui.md).
 - The stored history, the trend reads' SQL-level rules, the trend gate and the measurements of the reads: [`history.md`](history.md), [`server-data.md`](server-data.md).
 - The sparklines and trend arrows of the goods table and the island list: [`web-trends.md`](web-trends.md).
-- A range of the user's own choosing, a range per chart and time labels on the game-time axis; other values, a region's goods list and deficits (#47, #49 to #51); the chart toolbar (zoom, download) and several goods in one chart; the phone layout (#53).
+- A range of the user's own choosing, a range per chart and time labels on the game-time axis; other values, a region's goods list and deficits ([`web-balance.md`](web-balance.md); #49 to #51); the chart toolbar (zoom, download) and several goods in one chart; the phone layout (#53).
