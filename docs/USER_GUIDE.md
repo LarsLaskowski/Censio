@@ -8,12 +8,12 @@ Deutsche Version: [Censio-Benutzerhandbuch](#censio-benutzerhandbuch)
 
 ### Server (Docker)
 
-The Censio server runs as the Docker image `networlddev/censio` (linux/amd64) on Docker Hub. Every release publishes the tag `<version>` (for example `0.5.0`) and moves the tag `latest` to the newest release. The versions are listed on the release page `https://github.com/LarsLaskowski/Censio/releases` and the tags on `https://hub.docker.com/r/networlddev/censio/tags`. You need Docker 23 or later (Linux Docker Engine, or Docker Desktop for Windows with the WSL 2 backend and Linux containers). The commands below use the version `0.5.0`; replace it with the version you want, or with `latest`. Run the commands one at a time: a command that fails makes the next one fail too. Tried by the Product Manager: pulling and running the published image `0.5.0`.
+The Censio server runs as the Docker image `networlddev/censio` (linux/amd64) on Docker Hub. Every release publishes the tag `<version>` (for example `1.0.0`) and moves the tag `latest` to the newest release. The versions are listed on the release page `https://github.com/LarsLaskowski/Censio/releases` and the tags on `https://hub.docker.com/r/networlddev/censio/tags`. You need Docker 23 or later (Linux Docker Engine, or Docker Desktop for Windows with the WSL 2 backend and Linux containers). The commands below use the version `1.0.0`; replace it with the version you want, or with `latest`. Run the commands one at a time: a command that fails makes the next one fail too. Tried by the Product Manager: pulling and running the published image `0.5.0`.
 
 #### Pull
 
 ```text
-docker pull networlddev/censio:0.5.0
+docker pull networlddev/censio:1.0.0
 ```
 
 `docker run` pulls a missing image itself, so this step only fetches it in advance. A failed pull leaves nothing half-installed.
@@ -21,7 +21,7 @@ docker pull networlddev/censio:0.5.0
 To check the image against the release text, show the digest of the pulled image and compare it with the digest in the section *Downloads and upgrading* of the release (`networlddev/censio@sha256:…`). Not yet tried: this command against a published release:
 
 ```text
-docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:0.5.0
+docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:1.0.0
 ```
 
 #### Run
@@ -29,7 +29,7 @@ docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:0.5.
 Start the container with a named volume for the data directory `/config`:
 
 ```text
-docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
 Check that it answers (the response is `Healthy`; tried by the Product Manager in Windows PowerShell 5.1, where `curl` is an alias of `Invoke-WebRequest`: it shows `StatusCode` `200` and `Content` `Healthy`) and read its log:
@@ -53,13 +53,13 @@ docker rm -f censio
 Inside the container the server listens on port 8080. If port 8080 is taken on the host, Docker reports "port is already allocated"; map another host port:
 
 ```text
-docker run -d --name censio -p 9000:8080 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 9000:8080 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
 To change the port the server itself listens on, set `ASPNETCORE_HTTP_PORTS` (the health probe follows the first port of the list; `ASPNETCORE_URLS` is not supported by the image):
 
 ```text
-docker run -d --name censio -e ASPNETCORE_HTTP_PORTS=9090 -p 9090:9090 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -e ASPNETCORE_HTTP_PORTS=9090 -p 9090:9090 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
 #### Data directory and NAS hosts
@@ -69,7 +69,7 @@ docker run -d --name censio -e ASPNETCORE_HTTP_PORTS=9090 -p 9090:9090 -v censio
 On a NAS whose shares belong to another user (Unraid `nobody:users` is `99:100`, a Synology user such as `1026:100`), start the container with that user and group; replace the path with your share:
 
 ```text
-docker run -d --name censio --user 99:100 -p 8080:8080 -v /mnt/user/appdata/censio:/config networlddev/censio:0.5.0
+docker run -d --name censio --user 99:100 -p 8080:8080 -v /mnt/user/appdata/censio:/config networlddev/censio:1.0.0
 ```
 
 Or hand the directory to the image's user and start without `--user`:
@@ -79,13 +79,13 @@ chown -R 1654:1654 /mnt/user/appdata/censio
 ```
 
 ```text
-docker run -d --name censio -p 8080:8080 -v /mnt/user/appdata/censio:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 8080:8080 -v /mnt/user/appdata/censio:/config networlddev/censio:1.0.0
 ```
 
 The database file lies on the disk SQLite writes it to, and SQLite's file locking is unreliable on network file systems: on a NAS keep `/config` on a local disk (a volume or a share of the NAS itself that Docker mounts locally), not on a share the NAS mounts from another machine. A directory the container user cannot write stops the container at start with exit code 1; `docker logs censio` then shows `The data-protection key ring cannot be stored in '/config/data-protection-keys'; the server stops. Make the data directory writable for the user the server runs as.` A value of `CENSIO__DATADIRECTORY` that is not an absolute path also stops it with exit code 1; `docker logs censio` then shows `The data directory (Censio:DataDirectory) must be an absolute path, not '<value>'; the server stops.` Pull the image on the NAS itself; `docker run` does it when the image is missing:
 
 ```text
-docker pull networlddev/censio:0.5.0
+docker pull networlddev/censio:1.0.0
 ```
 
 Building the image from source and starting it with the commands of this guide was tried on Docker Desktop for Windows in PowerShell 7. An automated check on Linux Docker Engine runs the `--user 99:100` command with a bind mount owned by `99:100`; Windows PowerShell 5.1, the other commands of this section (the `chown` remedy, the pull on the NAS), the stop at start for an unwritable directory on NAS hardware, and Unraid or Synology hardware have not been tried yet.
@@ -130,7 +130,7 @@ Run the commands one at a time. If `docker pull` fails, stop there: nothing was 
 Inside the image the server listens on all interfaces of the container, on plain HTTP, with no login on the start page and `/health`. The `-p` mapping decides who can reach it: `-p 8080:8080` publishes it on every interface of the host. To reach it from the host alone, bind the mapping to the loopback address:
 
 ```text
-docker run -d --name censio -p 127.0.0.1:8080:8080 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 127.0.0.1:8080:8080 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
 On Linux a published port bypasses host firewalls such as ufw and firewalld, so restrict access with the mapping, not with the firewall. TLS is the job of a reverse proxy in front of the server; see [SECURITY.md](../SECURITY.md).
@@ -572,7 +572,7 @@ Tried so far with the real game and a Docker server on Windows: connecting and t
 
 ### Build from source
 
-To run a state of the repository that has not been released, build it from a checkout of this repository, with the commands run in its root directory. No edge builds are offered. In the other `docker run` commands of this guide, add `--pull never` and use the local name `censio` instead of `networlddev/censio:0.5.0`.
+To run a state of the repository that has not been released, build it from a checkout of this repository, with the commands run in its root directory. No edge builds are offered. In the other `docker run` commands of this guide, add `--pull never` and use the local name `censio` instead of `networlddev/censio:1.0.0`.
 
 #### Build the server image
 
@@ -712,12 +712,12 @@ English version: [Censio user guide](#censio-user-guide)
 
 ### Server (Docker)
 
-Der Censio-Server läuft als Docker-Image `networlddev/censio` (linux/amd64) auf Docker Hub. Jedes Release veröffentlicht den Tag `<version>` (zum Beispiel `0.5.0`) und setzt den Tag `latest` auf das neueste Release. Die Versionen stehen auf der Release-Seite `https://github.com/LarsLaskowski/Censio/releases`, die Tags auf `https://hub.docker.com/r/networlddev/censio/tags`. Voraussetzung ist Docker 23 oder neuer (Docker Engine unter Linux oder Docker Desktop für Windows mit WSL-2-Backend und Linux-Containern). Die Befehle unten verwenden die Version `0.5.0`; sie durch die gewünschte Version oder durch `latest` ersetzen. Die Befehle werden einzeln ausgeführt: Schlägt ein Befehl fehl, schlägt auch der nächste fehl. Vom Product Manager ausprobiert: das Laden und Starten des veröffentlichten Images `0.5.0`.
+Der Censio-Server läuft als Docker-Image `networlddev/censio` (linux/amd64) auf Docker Hub. Jedes Release veröffentlicht den Tag `<version>` (zum Beispiel `1.0.0`) und setzt den Tag `latest` auf das neueste Release. Die Versionen stehen auf der Release-Seite `https://github.com/LarsLaskowski/Censio/releases`, die Tags auf `https://hub.docker.com/r/networlddev/censio/tags`. Voraussetzung ist Docker 23 oder neuer (Docker Engine unter Linux oder Docker Desktop für Windows mit WSL-2-Backend und Linux-Containern). Die Befehle unten verwenden die Version `1.0.0`; sie durch die gewünschte Version oder durch `latest` ersetzen. Die Befehle werden einzeln ausgeführt: Schlägt ein Befehl fehl, schlägt auch der nächste fehl. Vom Product Manager ausprobiert: das Laden und Starten des veröffentlichten Images `0.5.0`.
 
 #### Image laden
 
 ```text
-docker pull networlddev/censio:0.5.0
+docker pull networlddev/censio:1.0.0
 ```
 
 `docker run` lädt ein fehlendes Image selbst, dieser Schritt holt es nur vorab. Ein fehlgeschlagener Pull hinterlässt nichts Halbfertiges.
@@ -725,7 +725,7 @@ docker pull networlddev/censio:0.5.0
 Um das Image mit dem Release-Text zu prüfen, zeigen Sie den Digest des geladenen Images an und vergleichen ihn mit dem Digest im Abschnitt *Downloads and upgrading* des Releases (`networlddev/censio@sha256:…`). Noch nicht ausprobiert: dieser Befehl an einem veröffentlichten Release:
 
 ```text
-docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:0.5.0
+docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:1.0.0
 ```
 
 #### Starten
@@ -733,7 +733,7 @@ docker image inspect --format '{{index .RepoDigests 0}}' networlddev/censio:0.5.
 Den Container mit einem benannten Volume für das Datenverzeichnis `/config` starten:
 
 ```text
-docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
 Prüfen, ob er antwortet (die Antwort lautet `Healthy`; vom Product Manager in Windows PowerShell 5.1 ausprobiert, wo `curl` ein Alias für `Invoke-WebRequest` ist: es zeigt `StatusCode` `200` und `Content` `Healthy`), und sein Log lesen:
@@ -757,13 +757,13 @@ docker rm -f censio
 Im Container lauscht der Server auf Port 8080. Ist Port 8080 auf dem Host belegt, meldet Docker „port is already allocated“; dann einen anderen Host-Port abbilden:
 
 ```text
-docker run -d --name censio -p 9000:8080 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 9000:8080 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
 Den Port, auf dem der Server selbst lauscht, ändert `ASPNETCORE_HTTP_PORTS` (der Health-Check folgt dem ersten Eintrag der Liste; `ASPNETCORE_URLS` unterstützt das Image nicht):
 
 ```text
-docker run -d --name censio -e ASPNETCORE_HTTP_PORTS=9090 -p 9090:9090 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -e ASPNETCORE_HTTP_PORTS=9090 -p 9090:9090 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
 #### Datenverzeichnis und NAS-Hosts
@@ -773,7 +773,7 @@ docker run -d --name censio -e ASPNETCORE_HTTP_PORTS=9090 -p 9090:9090 -v censio
 Auf einem NAS, dessen Freigaben einem anderen Benutzer gehören (Unraid `nobody:users` ist `99:100`, ein Synology-Benutzer etwa `1026:100`), den Container mit diesem Benutzer und dieser Gruppe starten; den Pfad durch die eigene Freigabe ersetzen:
 
 ```text
-docker run -d --name censio --user 99:100 -p 8080:8080 -v /mnt/user/appdata/censio:/config networlddev/censio:0.5.0
+docker run -d --name censio --user 99:100 -p 8080:8080 -v /mnt/user/appdata/censio:/config networlddev/censio:1.0.0
 ```
 
 Oder das Verzeichnis dem Benutzer des Images übergeben und ohne `--user` starten:
@@ -783,13 +783,13 @@ chown -R 1654:1654 /mnt/user/appdata/censio
 ```
 
 ```text
-docker run -d --name censio -p 8080:8080 -v /mnt/user/appdata/censio:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 8080:8080 -v /mnt/user/appdata/censio:/config networlddev/censio:1.0.0
 ```
 
 Die Datenbankdatei liegt auf dem Datenträger, auf den SQLite sie schreibt, und das Dateisperren von SQLite ist auf Netzwerkdateisystemen unzuverlässig: auf einem NAS `/config` auf einem lokalen Datenträger halten (ein Volume oder eine Freigabe des NAS selbst, die Docker lokal einhängt), nicht auf einer Freigabe, die das NAS von einem anderen Rechner einhängt. Ein Verzeichnis, das der Container-Benutzer nicht beschreiben kann, stoppt den Container beim Start mit Exit-Code 1; `docker logs censio` zeigt dann `The data-protection key ring cannot be stored in '/config/data-protection-keys'; the server stops. Make the data directory writable for the user the server runs as.` Ein Wert von `CENSIO__DATADIRECTORY`, der kein absoluter Pfad ist, stoppt ihn ebenfalls mit Exit-Code 1; `docker logs censio` zeigt dann `The data directory (Censio:DataDirectory) must be an absolute path, not '<value>'; the server stops.` Das Image auf dem NAS selbst laden; `docker run` tut das, wenn das Image fehlt:
 
 ```text
-docker pull networlddev/censio:0.5.0
+docker pull networlddev/censio:1.0.0
 ```
 
 Das Bauen des Images aus dem Quellcode und sein Start mit den Befehlen dieser Anleitung wurde unter Docker Desktop für Windows in PowerShell 7 ausprobiert. Eine automatische Prüfung unter Docker Engine für Linux führt den Befehl mit `--user 99:100` und einem Bind-Mount aus, der `99:100` gehört; Windows PowerShell 5.1, die übrigen Befehle dieses Abschnitts (die `chown`-Abhilfe, das Laden auf dem NAS), der Stopp beim Start für ein nicht beschreibbares Verzeichnis auf NAS-Hardware sowie Unraid- oder Synology-Hardware wurden noch nicht ausprobiert.
@@ -834,7 +834,7 @@ Die Befehle werden einzeln ausgeführt. Schlägt `docker pull` fehl, hier aufhö
 Im Image lauscht der Server auf allen Schnittstellen des Containers, über reines HTTP und ohne Login für Startseite und `/health`. Die `-p`-Abbildung entscheidet, wer ihn erreicht: `-p 8080:8080` veröffentlicht ihn auf jeder Schnittstelle des Hosts. Um ihn nur vom Host aus erreichbar zu machen, die Abbildung an die Loopback-Adresse binden:
 
 ```text
-docker run -d --name censio -p 127.0.0.1:8080:8080 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 127.0.0.1:8080:8080 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
 Unter Linux umgeht ein veröffentlichter Port Host-Firewalls wie ufw und firewalld; den Zugriff deshalb über die Abbildung beschränken, nicht über die Firewall. TLS ist Aufgabe eines Reverse Proxys vor dem Server; siehe [SECURITY.md](../SECURITY.md).
@@ -1338,7 +1338,7 @@ Bisher mit dem echten Spiel und einem Docker-Server unter Windows ausprobiert: d
 
 ### Aus dem Quellcode bauen
 
-Um einen Stand des Repositorys auszuführen, der nicht veröffentlicht ist, ihn aus einem Checkout dieses Repositorys bauen; die Befehle laufen in dessen Hauptverzeichnis. Edge-Builds werden nicht angeboten. In den übrigen `docker run`-Befehlen dieser Anleitung `--pull never` ergänzen und den lokalen Namen `censio` statt `networlddev/censio:0.5.0` verwenden.
+Um einen Stand des Repositorys auszuführen, der nicht veröffentlicht ist, ihn aus einem Checkout dieses Repositorys bauen; die Befehle laufen in dessen Hauptverzeichnis. Edge-Builds werden nicht angeboten. In den übrigen `docker run`-Befehlen dieser Anleitung `--pull never` ergänzen und den lokalen Namen `censio` statt `networlddev/censio:1.0.0` verwenden.
 
 #### Server-Image bauen
 
