@@ -89,10 +89,7 @@ public static class PageAddress
     /// <returns>The address</returns>
     public static string BalanceLink(Guid profileId, int sessionGuid)
     {
-        // Skeleton: removed with the implementation
-#pragma warning disable S1172, RH2003
-        throw new NotImplementedException();
-#pragma warning restore S1172, RH2003
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/sessions/{sessionGuid}/balance");
     }
 
     /// <summary>
