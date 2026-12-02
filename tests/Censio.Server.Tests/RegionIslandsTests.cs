@@ -150,6 +150,44 @@ public sealed class RegionIslandsTests
     }
 
     /// <summary>
+    /// The island list links <c>Goods balance</c> next to <c>All regions</c> to the goods balance of its region under the
+    /// region's smallest session GUID: the island list of session 6627 of a region with sessions 3245 and 6627 links to the
+    /// balance address of 3245.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="expected">The text of the paragraph with both links</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(UiLanguage.English, "All regions · Goods balance")]
+    [DataRow(UiLanguage.German, "Alle Regionen · Warenbilanz")]
+    public async Task RegionIslandsRenderShowsGoodsBalanceLink(UiLanguage language, string expected)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreCatalogAsync(PageTestHost.RegionEntry(Session, 900001, "Latium", "Latium"), PageTestHost.RegionEntry(OtherSession, 900001, "Latium 2", "Latium 2"));
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                     0,
+                                                     PageTestHost.Island(Session, 1, "Alpha", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f)),
+                                                     PageTestHost.Island(OtherSession, 1, "Other", PageTestHost.Entry(1, 1f, 1f, 0.5f, 7, 100f))));
+
+        // Act
+        var page = host.Render<RegionIslands>(language,
+                                              parameters => parameters.Add(component => component.Profile, _profile.ToString())
+                                                                      .Add(component => component.Session, OtherSession.ToString(CultureInfo.InvariantCulture)));
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 2, PageTestHost.WaitBound);
+
+        var line = page.FindAll("p").Single(paragraph => paragraph.QuerySelectorAll("a").Length == 2);
+        var links = line.QuerySelectorAll("a").Select(link => link.GetAttribute("href") ?? string.Empty).ToList();
+
+        Assert.AreEqual(expected, string.Join(' ', line.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), "The goods balance link should follow All regions in the language shown");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"/profiles/{_profile}/regions", $"/profiles/{_profile}/sessions/3245/balance"), links, "The goods balance should link to the region's smallest session GUID");
+    }
+
+    /// <summary>
     /// An island the latest tick lacks stays listed with a dash for each figure.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>

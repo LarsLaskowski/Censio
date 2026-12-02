@@ -180,13 +180,14 @@ public sealed class RegionBalanceTests
     /// <param name="regionLine">The line under the heading</param>
     /// <param name="headers">The header texts, joined by <c>|</c></param>
     /// <param name="row">The cell texts of the row, joined by <c>|</c></param>
+    /// <param name="banner">The Companion banner in the language shown</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC1")]
     [TestCategory("AC2")]
-    [DataRow(UiLanguage.English, "Goods balance", "Latium · Rome", "|Good|Production|Consumption|Delta|Status|Islands in deficit|Islands in surplus", "|Good 7|5.00|4.00|+1.00|Coverable|Alpha (-2.00)|Beta (+3.00)")]
-    [DataRow(UiLanguage.German, "Warenbilanz", "Latium DE · Rome", "|Ware|Produktion|Verbrauch|Delta|Status|Inseln im Defizit|Inseln im Überschuss", "|Ware 7|5,00|4,00|+1,00|Ausgleichbar|Alpha (-2,00)|Beta (+3,00)")]
-    public async Task RegionBalanceRenderShowsHeadingRegionLineAndAsOf(UiLanguage language, string heading, string regionLine, string headers, string row)
+    [DataRow(UiLanguage.English, "Goods balance", "Latium · Rome", "|Good|Production|Consumption|Delta|Status|Islands in deficit|Islands in surplus", "|Good 7|5.00|4.00|+1.00|Coverable|Alpha (-2.00)|Beta (+3.00)", "The Companion is not connected.")]
+    [DataRow(UiLanguage.German, "Warenbilanz", "Latium DE · Rome", "|Ware|Produktion|Verbrauch|Delta|Status|Inseln im Defizit|Inseln im Überschuss", "|Ware 7|5,00|4,00|+1,00|Ausgleichbar|Alpha (-2,00)|Beta (+3,00)", "Der Companion ist nicht verbunden.")]
+    public async Task RegionBalanceRenderShowsHeadingRegionLineAndAsOf(UiLanguage language, string heading, string regionLine, string headers, string row, string banner)
     {
         // Arrange
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
@@ -208,7 +209,7 @@ public sealed class RegionBalanceTests
         Assert.AreEqual($"Censio – {heading}", TabTitle(host, page), "The tab title should name the goods balance");
         Assert.AreEqual(regionLine, Normalize(line.TextContent), "The line under the heading should name the region and the profile");
         Assert.AreEqual($"/profiles/{ProfileText}/sessions/{Session}", line.QuerySelector("a")?.GetAttribute("href"), "The region should link to its island list");
-        Assert.AreEqual("The Companion is not connected.", page.Find(".mud-alert").TextContent.Trim(), "The page should show the Companion banner");
+        Assert.AreEqual(banner, page.Find(".mud-alert").TextContent.Trim(), "The page should show the Companion banner in the language shown");
         Assert.AreEqual(_baseReceiveTime, page.FindComponent<DataStatus>().Instance.AsOf, "The as-of time should be the latest tick's");
         Assert.AreEqual(headers, string.Join('|', PageTestHost.Headers(page)), "The table should have the spec's columns in order, the icon column unlabelled");
         Assert.AreSequenceEqual(PageTestHost.Expect(row), Describe(page), "The row should show the latest tick's sums, the status and the islands of each cell");
@@ -754,6 +755,8 @@ public sealed class RegionBalanceTests
         source.Store(_profile, StoredRead(CreateState(PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(7, 1f, 1f, -1f, 1, 100f)))));
 
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        await host.StoreProfileAsync(_profile, ProfileName);
 
         var page = Render(host, UiLanguage.English, Session);
 
