@@ -83,7 +83,7 @@ The Companion hosts the server in its own process, so the pages and the history 
 
 ## Setup 2: Docker server and Companion in forward mode
 
-The server runs in Docker on a PC, a NAS or a home server, and the Companion on the PC with the game sends its live data to it. Run the commands one at a time: a command that fails makes the next one fail too. Replace `0.5.0` by the version you want.
+The server runs in Docker on a PC, a NAS or a home server, and the Companion on the PC with the game sends its live data to it. Run the commands one at a time: a command that fails makes the next one fail too. Replace `1.0.0` by the version you want.
 
 1. Pull the image. Tried by the Product Manager: pulling and running the published image `0.5.0`.
 
@@ -316,7 +316,7 @@ Der Companion betreibt den Server im eigenen Prozess, sodass die Seiten und der 
 
 ## Einrichtung 2: Docker-Server und Companion im Weiterleitungsmodus
 
-Der Server läuft in Docker auf einem PC, einem NAS oder einem Heimserver, und der Companion auf dem PC mit dem Spiel sendet seine Live-Daten an ihn. Die Befehle werden einzeln ausgeführt: Schlägt ein Befehl fehl, schlägt auch der nächste fehl. `0.5.0` durch die gewünschte Version ersetzen.
+Der Server läuft in Docker auf einem PC, einem NAS oder einem Heimserver, und der Companion auf dem PC mit dem Spiel sendet seine Live-Daten an ihn. Die Befehle werden einzeln ausgeführt: Schlägt ein Befehl fehl, schlägt auch der nächste fehl. `1.0.0` durch die gewünschte Version ersetzen.
 
 1. Das Image laden. Vom Product Manager ausprobiert: das Laden und Starten des veröffentlichten Images `0.5.0`.
 
