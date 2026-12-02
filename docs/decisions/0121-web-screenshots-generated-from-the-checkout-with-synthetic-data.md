@@ -1,6 +1,6 @@
 # 0121: Web screenshots generated from the checkout with synthetic data, the Companion in text only
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Area:** —
 - **Source:** Issue #45
