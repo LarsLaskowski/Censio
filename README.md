@@ -10,9 +10,9 @@ Deutsche Version: [Censio (Deutsch)](#censio-deutsch)
 
 ## Status
 
-Censio is in development. The release `v0.5.0` completes milestone M6 (after `v0.4.0`, M5; `v0.3.0`, M4; `v0.2.0`, M3; `v0.1.0`, M1); it is on the [release page](https://github.com/LarsLaskowski/Censio/releases/tag/v0.5.0) with the Companion ZIP, and the server image is `networlddev/censio:0.5.0`. The state of `main` carries the version `0.0.0`.
+The release `v1.0.0` completes milestone M7 (after `v0.5.0`, M6; `v0.4.0`, M5; `v0.3.0`, M4; `v0.2.0`, M3; `v0.1.0`, M1); it is on the [release page](https://github.com/LarsLaskowski/Censio/releases/tag/v1.0.0) with the Companion ZIP, and the server image is `networlddev/censio:1.0.0`. The state of `main` carries the version `0.0.0`.
 
-What `v0.5.0` can do, each with its place in the [user guide](docs/USER_GUIDE.md):
+What `v1.0.0` can do, each with its place in the [user guide](docs/USER_GUIDE.md):
 
 - **Companion:** a Windows tray icon whose tooltip and menu show the connection to the game's statistics pipe, which needs the launch argument `/pipe` ([connecting to the game](docs/USER_GUIDE.md#connecting-to-the-game)).
 - **Names and icons:** regions and goods with their English and German names and icons, read from your own game installation, cached in `%LOCALAPPDATA%\Censio\Cache` and sent only to a server of your own by live sending ([game catalog](docs/USER_GUIDE.md#game-catalog)).
@@ -25,14 +25,14 @@ What `v0.5.0` can do, each with its place in the [user guide](docs/USER_GUIDE.md
 - **Settings window:** `Settings…` sets the mode, address, token, buffer limits and game folder, creates, renames, merges and deletes profiles, and switches the Companion's texts between English and German ([settings window](docs/USER_GUIDE.md#settings-window), [profiles](docs/USER_GUIDE.md#profiles), [language](docs/USER_GUIDE.md#language)).
 - **Start with Windows** (off by default) and a log in `%LOCALAPPDATA%\Censio\Logs` ([start with Windows](docs/USER_GUIDE.md#start-with-windows), [data and logs](docs/USER_GUIDE.md#data-and-logs)).
 
-What `v0.5.0` cannot do:
+What `v1.0.0` cannot do:
 
 - The Companion's diagnostics window shows the names and icons of regions and goods and none for buildings and workforce. The server gets names and icons only from live sending (forward and local mode), never from a replay.
 - The charts show at most the newest 2,880 points and only a good's production, consumption and delta and an island's buildings, produced goods and goods in deficit: there is no period of your own choosing (dates, zoom), the game-time axis has no time labels, and the trend column of the goods table and the island list shows a fixed last 4 hours (the newest 240 points at most, so a replay faster than about one tick per 75 seconds shows less) and no other window.
 
 ## Getting Censio
 
-- Releases: once a release exists, it is listed on `https://github.com/LarsLaskowski/Censio/releases` with the Companion ZIP `Censio-<version>-win-x64.zip` under *Assets*; the Docker image of the same version is published on Docker Hub as `networlddev/censio:<version>`. The text of a release that has the section *Downloads and upgrading* names the SHA-256 of the ZIP and the digest of the image; the text of `v0.5.0` has none yet, so there is nothing to compare with before `v1.0.0`. Compare in Windows PowerShell (prints `True` when equal; `-eq` ignores case) and in Docker (shows the digest to compare with `networlddev/censio@sha256:…`). Not yet tried: both commands against a published release:
+- Releases: once a release exists, it is listed on `https://github.com/LarsLaskowski/Censio/releases` with the Companion ZIP `Censio-<version>-win-x64.zip` under *Assets*; the Docker image of the same version is published on Docker Hub as `networlddev/censio:<version>`. The text of a release that has the section *Downloads and upgrading* names the SHA-256 of the ZIP and the digest of the image; the text of `v0.5.0` and of earlier releases has none, so there is nothing to compare with for them. Compare in Windows PowerShell (prints `True` when equal; `-eq` ignores case) and in Docker (shows the digest to compare with `networlddev/censio@sha256:…`). Not yet tried: both commands against a published release:
 
 ```text
 (Get-FileHash .\Censio-<version>-win-x64.zip -Algorithm SHA256).Hash -eq '<SHA-256 from the release text>'
@@ -70,7 +70,7 @@ The Companion is not signed, so Windows SmartScreen may show "Windows protected 
 
 The Companion hosts the server in its own process, so the pages and the history need no Docker, no installed .NET, no installer, no administrator rights and no firewall permission.
 
-1. Download `Censio-0.5.0-win-x64.zip` from the [release page](https://github.com/LarsLaskowski/Censio/releases/tag/v0.5.0), under *Assets*.
+1. Download `Censio-1.0.0-win-x64.zip` from the [release page](https://github.com/LarsLaskowski/Censio/releases/tag/v1.0.0), under *Assets*.
 2. Extract it to a folder in your own profile that stays where it is, for example `%LOCALAPPDATA%\Programs\Censio`, not from inside the ZIP. It holds one file, `Censio.Companion.exe`. Tried by the Product Manager on a machine without .NET: the ZIP of `v0.5.0` works.
 3. Start `Censio.Companion.exe` (for SmartScreen see *Getting Censio*). No window opens; a tray icon appears, which Windows may hide behind the arrow `^` next to the clock. Its tooltip reads `Censio Companion: Waiting for game`.
 4. Right-click the icon. The menu lists `Status:`, `Last tick:`, `Game: …`, `Catalog: …`, in local and forward mode `Server: …` and `Buffer: <n> waiting`, then `Open Censio` (local mode only), `Settings…`, `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` and `Exit`. `Game:` should read `Game: build <build> (Ubisoft Connect)`; for `Game: not found` see *Troubleshooting*. The texts are English, or German when you choose it; the German forms are in the [user guide](docs/USER_GUIDE.md#sprache).
@@ -83,18 +83,18 @@ The Companion hosts the server in its own process, so the pages and the history 
 
 ## Setup 2: Docker server and Companion in forward mode
 
-The server runs in Docker on a PC, a NAS or a home server, and the Companion on the PC with the game sends its live data to it. Run the commands one at a time: a command that fails makes the next one fail too. Replace `0.5.0` by the version you want.
+The server runs in Docker on a PC, a NAS or a home server, and the Companion on the PC with the game sends its live data to it. Run the commands one at a time: a command that fails makes the next one fail too. Replace `1.0.0` by the version you want.
 
 1. Pull the image. Tried by the Product Manager: pulling and running the published image `0.5.0`.
 
 ```text
-docker pull networlddev/censio:0.5.0
+docker pull networlddev/censio:1.0.0
 ```
 
 2. Start it with a volume for its data:
 
 ```text
-docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
    The server speaks plain HTTP without a login, and `-p 8080:8080` publishes it on every interface of the host. If the Companion runs on the same PC, publish it on the loopback address instead with `-p 127.0.0.1:8080:8080` (on Linux a published port bypasses host firewalls such as ufw and firewalld). Without `-v` the data is lost with the container.
@@ -104,7 +104,7 @@ docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/ce
 curl http://localhost:8080/health
 ```
 
-   `http://localhost:8080/` shows the start page with `Version 0.5.0`; `docker logs censio` shows the log.
+   `http://localhost:8080/` shows the start page with `Version 1.0.0`; `docker logs censio` shows the log.
 4. Read the ingest token the server generated (tried by the Product Manager: this command in a container). Keep it private:
 
 ```text
@@ -243,9 +243,9 @@ English version: [Censio](#censio)
 
 ## Status
 
-Censio ist in Entwicklung. Das Release `v0.5.0` schließt den Meilenstein M6 ab (nach `v0.4.0`, M5; `v0.3.0`, M4; `v0.2.0`, M3; `v0.1.0`, M1); es steht mit dem Companion-ZIP auf der [Release-Seite](https://github.com/LarsLaskowski/Censio/releases/tag/v0.5.0), und das Server-Image ist `networlddev/censio:0.5.0`. Der Stand von `main` trägt die Version `0.0.0`.
+Das Release `v1.0.0` schließt den Meilenstein M7 ab (nach `v0.5.0`, M6; `v0.4.0`, M5; `v0.3.0`, M4; `v0.2.0`, M3; `v0.1.0`, M1); es steht mit dem Companion-ZIP auf der [Release-Seite](https://github.com/LarsLaskowski/Censio/releases/tag/v1.0.0), und das Server-Image ist `networlddev/censio:1.0.0`. Der Stand von `main` trägt die Version `0.0.0`.
 
-Das kann `v0.5.0`, jeweils mit seinem Platz im [Benutzerhandbuch](docs/USER_GUIDE.md#censio-benutzerhandbuch):
+Das kann `v1.0.0`, jeweils mit seinem Platz im [Benutzerhandbuch](docs/USER_GUIDE.md#censio-benutzerhandbuch):
 
 - **Companion:** ein Windows-Tray-Symbol, dessen Tooltip und Menü die Verbindung zur Statistik-Pipe des Spiels zeigen, die das Startargument `/pipe` braucht ([Verbindung zum Spiel](docs/USER_GUIDE.md#verbindung-zum-spiel)).
 - **Namen und Symbole:** Regionen und Waren mit ihren englischen und deutschen Namen und Symbolen, gelesen aus Ihrer eigenen Spielinstallation, zwischengespeichert in `%LOCALAPPDATA%\Censio\Cache` und nur durch Live-Senden an einen eigenen Server gesendet ([Spielkatalog](docs/USER_GUIDE.md#spielkatalog)).
@@ -258,14 +258,14 @@ Das kann `v0.5.0`, jeweils mit seinem Platz im [Benutzerhandbuch](docs/USER_GUID
 - **Einstellungsfenster:** `Einstellungen…` stellt Modus, Adresse, Token, Puffergrenzen und Spielordner ein, legt Profile an, benennt sie um, führt sie zusammen und löscht sie, und schaltet die Texte des Companions zwischen Englisch und Deutsch um ([Einstellungsfenster](docs/USER_GUIDE.md#einstellungsfenster), [Profile](docs/USER_GUIDE.md#profile), [Sprache](docs/USER_GUIDE.md#sprache)).
 - **Start mit Windows** (standardmäßig aus) und ein Log in `%LOCALAPPDATA%\Censio\Logs` ([Start mit Windows](docs/USER_GUIDE.md#start-mit-windows), [Daten und Logs](docs/USER_GUIDE.md#daten-und-logs)).
 
-Das kann `v0.5.0` nicht:
+Das kann `v1.0.0` nicht:
 
 - Das Diagnosefenster des Companions zeigt die Namen und Symbole von Regionen und Waren und keine für Gebäude und Arbeitskräfte. Der Server bekommt Namen und Symbole nur vom Live-Senden (Weiterleitungsmodus und lokaler Modus), nie von einem Abspielen.
 - Die Diagramme zeigen höchstens die neuesten 2.880 Punkte und nur Produktion, Verbrauch und Delta einer Ware sowie Gebäude, produzierte Waren und Waren im Defizit einer Insel: Es gibt keinen frei gewählten Zeitraum (Datum, Zoom), die Spielzeitachse hat keine Zeitbeschriftungen, die Trendspalte der Warentabelle und der Inselliste zeigt ein festes Fenster der letzten 4 Stunden (höchstens die neuesten 240 Punkte, daher zeigt ein Abspielen, das schneller als etwa ein Tick je 75 Sekunden ist, weniger) und kein anderes.
 
 ## Censio beziehen
 
-- Releases: Sobald ein Release existiert, steht es auf `https://github.com/LarsLaskowski/Censio/releases`, mit dem Companion-ZIP `Censio-<version>-win-x64.zip` unter *Assets*; das Docker-Image derselben Version wird auf Docker Hub als `networlddev/censio:<version>` veröffentlicht. Der Text eines Releases mit dem Abschnitt *Downloads and upgrading* nennt die SHA-256 des ZIP und den Digest des Images; der Text von `v0.5.0` hat ihn noch nicht, vor `v1.0.0` gibt es also nichts zu vergleichen. Verglichen wird in Windows PowerShell (gibt `True` aus, wenn beide gleich sind; `-eq` ignoriert die Groß- und Kleinschreibung) und in Docker (zeigt den Digest, der mit `networlddev/censio@sha256:…` zu vergleichen ist). Noch nicht ausprobiert: beide Befehle an einem veröffentlichten Release:
+- Releases: Sobald ein Release existiert, steht es auf `https://github.com/LarsLaskowski/Censio/releases`, mit dem Companion-ZIP `Censio-<version>-win-x64.zip` unter *Assets*; das Docker-Image derselben Version wird auf Docker Hub als `networlddev/censio:<version>` veröffentlicht. Der Text eines Releases mit dem Abschnitt *Downloads and upgrading* nennt die SHA-256 des ZIP und den Digest des Images; der Text von `v0.5.0` und früherer Releases hat ihn nicht, für sie gibt es also nichts zu vergleichen. Verglichen wird in Windows PowerShell (gibt `True` aus, wenn beide gleich sind; `-eq` ignoriert die Groß- und Kleinschreibung) und in Docker (zeigt den Digest, der mit `networlddev/censio@sha256:…` zu vergleichen ist). Noch nicht ausprobiert: beide Befehle an einem veröffentlichten Release:
 
 ```text
 (Get-FileHash .\Censio-<version>-win-x64.zip -Algorithm SHA256).Hash -eq '<SHA-256 aus dem Release-Text>'
@@ -303,7 +303,7 @@ Der Companion ist nicht signiert, deshalb zeigt Windows SmartScreen beim ersten 
 
 Der Companion betreibt den Server im eigenen Prozess, sodass die Seiten und der Verlauf weder Docker noch ein installiertes .NET, noch einen Installer, Administratorrechte oder eine Firewall-Freigabe brauchen.
 
-1. `Censio-0.5.0-win-x64.zip` von der [Release-Seite](https://github.com/LarsLaskowski/Censio/releases/tag/v0.5.0) herunterladen, unter *Assets*.
+1. `Censio-1.0.0-win-x64.zip` von der [Release-Seite](https://github.com/LarsLaskowski/Censio/releases/tag/v1.0.0) herunterladen, unter *Assets*.
 2. Es in einen Ordner im eigenen Profil entpacken, der an seinem Platz bleibt, zum Beispiel `%LOCALAPPDATA%\Programs\Censio`, nicht aus dem ZIP heraus. Es enthält eine Datei, `Censio.Companion.exe`. Vom Product Manager auf einem Rechner ohne .NET ausprobiert: das ZIP von `v0.5.0` funktioniert.
 3. `Censio.Companion.exe` starten (zu SmartScreen siehe *Censio beziehen*). Es öffnet sich kein Fenster; ein Tray-Symbol erscheint, das Windows hinter dem Pfeil `^` neben der Uhr verbergen kann. Sein Tooltip lautet `Censio Companion: Waiting for game`.
 4. Mit der rechten Maustaste auf das Symbol klicken. Das Menü zeigt `Status:`, `Last tick:`, `Game: …`, `Catalog: …`, im lokalen und im Weiterleitungsmodus `Server: …` und `Buffer: <n> waiting`, dann `Open Censio` (nur im lokalen Modus), `Settings…`, `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` und `Exit`. `Game:` sollte `Game: build <build> (Ubisoft Connect)` lauten; bei `Game: not found` siehe *Fehlerbehebung*. Die Texte sind englisch, auf Wunsch deutsch; die deutschen Formen stehen im [Benutzerhandbuch](docs/USER_GUIDE.md#sprache).
@@ -316,18 +316,18 @@ Der Companion betreibt den Server im eigenen Prozess, sodass die Seiten und der 
 
 ## Einrichtung 2: Docker-Server und Companion im Weiterleitungsmodus
 
-Der Server läuft in Docker auf einem PC, einem NAS oder einem Heimserver, und der Companion auf dem PC mit dem Spiel sendet seine Live-Daten an ihn. Die Befehle werden einzeln ausgeführt: Schlägt ein Befehl fehl, schlägt auch der nächste fehl. `0.5.0` durch die gewünschte Version ersetzen.
+Der Server läuft in Docker auf einem PC, einem NAS oder einem Heimserver, und der Companion auf dem PC mit dem Spiel sendet seine Live-Daten an ihn. Die Befehle werden einzeln ausgeführt: Schlägt ein Befehl fehl, schlägt auch der nächste fehl. `1.0.0` durch die gewünschte Version ersetzen.
 
 1. Das Image laden. Vom Product Manager ausprobiert: das Laden und Starten des veröffentlichten Images `0.5.0`.
 
 ```text
-docker pull networlddev/censio:0.5.0
+docker pull networlddev/censio:1.0.0
 ```
 
 2. Es mit einem Volume für seine Daten starten:
 
 ```text
-docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/censio:0.5.0
+docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/censio:1.0.0
 ```
 
    Der Server spricht reines HTTP ohne Login, und `-p 8080:8080` veröffentlicht ihn auf jeder Schnittstelle des Hosts. Läuft der Companion auf demselben PC, ihn stattdessen mit `-p 127.0.0.1:8080:8080` auf der Loopback-Adresse veröffentlichen (unter Linux umgeht ein veröffentlichter Port Host-Firewalls wie ufw und firewalld). Ohne `-v` gehen die Daten mit dem Container verloren.
@@ -337,7 +337,7 @@ docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/ce
 curl http://localhost:8080/health
 ```
 
-   `http://localhost:8080/` zeigt die Startseite mit `Version 0.5.0`; `docker logs censio` zeigt das Log.
+   `http://localhost:8080/` zeigt die Startseite mit `Version 1.0.0`; `docker logs censio` zeigt das Log.
 4. Das Ingest-Token lesen, das der Server erzeugt hat (vom Product Manager ausprobiert: dieser Befehl in einem Container). Es privat halten:
 
 ```text
