@@ -114,6 +114,12 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
   them distinct goods), building the balance took a median of 209 ms and allocated 226,118,880 bytes (215.6 MiB) per run
   (Release, .NET 11, median of 10 runs after a warm-up, measured once in a throwaway test; a tick whose islands all carry
   the same 2,048 goods took 83 ms and 67.4 MiB).
+- The build runs once per read of the page: at every load, and on every stored tick, catalog or icon of its profile while
+  the page is open, one read at a time per page. Reads of a held profile are not gated, so open balance pages build at the
+  same time, and the number of pages and loads is not limited, like the icon requests of [`web-pages.md`](web-pages.md)
+  (*Reads and memory*). Accepted risk: anyone who reaches the server can make it pay the cost above once per load while
+  the profile's latest tick is that large; the tick's size is set by the Companion with the token, and restricting who
+  reaches the port is the remedy (`SECURITY.md`).
 - A page shown for one region never shows another region's table under its address: the shown view is dropped before a read
   for another region's address, and a view that does not hold the address's session shows `Not found.`.
 - A failed read shows the reload text of [`web-pages.md`](web-pages.md); nothing is retried.
