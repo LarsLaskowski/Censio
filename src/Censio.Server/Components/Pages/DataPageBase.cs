@@ -222,6 +222,19 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     }
 
     /// <summary>
+    /// Determines whether the shown view belongs to another address than the one read.
+    /// </summary>
+    /// <param name="view">The shown view</param>
+    /// <param name="profileId">The profile identity of the address</param>
+    /// <param name="island">The island of the address</param>
+    /// <param name="balanceSession">The balance session of the address, or <see langword="null" /></param>
+    /// <returns><see langword="true" /> when the view is dropped before the read</returns>
+    private static bool IsShownViewStale(ProfileView view, Guid profileId, IslandKey? island, int? balanceSession)
+    {
+        return view.ProfileId != profileId || view.Island != island || (balanceSession is { } session && view.Balance?.Region.SessionGuids.Contains(session) != true);
+    }
+
+    /// <summary>
     /// Reads, then reads again while notices arrived during the read.
     /// </summary>
     /// <param name="readsDetails"><see langword="true" /> when the read has to read the details, <see langword="false" /> when it reads them only for a view of another latest tick</param>
@@ -270,6 +283,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     private async Task ReadOnceAsync(bool readsDetails)
     {
         var target = ResolveTarget(out var profileId, out var island);
+        var balanceSession = BalanceSession;
 
         _readProfile = target == PageMode.Loading ? profileId : Guid.Empty;
 
@@ -280,7 +294,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
             return;
         }
 
-        if (View is not null && (View.ProfileId != profileId || View.Island != island))
+        if (View is not null && IsShownViewStale(View, profileId, island, balanceSession))
         {
             View = null;
         }
@@ -293,14 +307,14 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         }
 
         var detailsToken = _detailsToken;
-        var read = await Reader.ReadAsync(profileId, island, ReadsTradeRoutes, BalanceSession, _cancellationToken).ConfigureAwait(true);
+        var read = await Reader.ReadAsync(profileId, island, ReadsTradeRoutes, balanceSession, _cancellationToken).ConfigureAwait(true);
 
         if (_isDisposed)
         {
             return;
         }
 
-        if (ResolveTarget(out var profileAgain, out var islandAgain) != target || profileAgain != profileId || islandAgain != island)
+        if (ResolveTarget(out var profileAgain, out var islandAgain) != target || profileAgain != profileId || islandAgain != island || BalanceSession != balanceSession)
         {
             _isPending = true;
             _isDetailsDue |= readsDetails;

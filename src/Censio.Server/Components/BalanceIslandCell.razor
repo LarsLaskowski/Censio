@@ -1,0 +1,22 @@
+@using System.Globalization
+@if (Count == 0)
+{
+    <text>–</text>
+}
+else
+{
+    @for (var index = 0; index < Islands.Count; index++)
+    {
+        var island = Islands[index];
+
+        @if (index > 0)
+        {
+            <text>, </text>
+        }
+        <MudLink Href="@PageAddress.GoodLink(ProfileId, island.Key, ProductGuid)">@PageNames.Island(island.Name, Language)</MudLink><text> (@PageFormat.Delta(island.Delta, Language))</text>
+    }
+    @if (Count > Islands.Count)
+    {
+        <text>@(" " + string.Format(CultureInfo.InvariantCulture, Texts.MoreIslandsFormat, Count - Islands.Count))</text>
+    }
+}
