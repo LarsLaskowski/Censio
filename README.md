@@ -57,7 +57,7 @@ Alternatively use *Code*, *Download ZIP* on the GitHub page of the repository an
 
 Supported: Windows 10 22H2 or Windows 11 (x64) for the Companion (local mode: Windows 11 only), Docker 23 or later with linux/amd64 for the server. Not supported: arm64 hosts, Windows containers and other Windows versions.
 
-The Companion is not signed, so Windows SmartScreen may show "Windows protected your PC" the first time. Choose "More info", then "Run anyway" (on a German Windows: "Weitere Informationen", then "Trotzdem ausführen"). Tip reported by the Product Manager from a German Windows, not tried against a real release download: open the properties of the ZIP or of the extracted `Censio.Companion.exe`, tick *Zulassen* (on an English Windows probably *Unblock*; not yet tried) and apply; SmartScreen then does not ask.
+The Companion is not signed, so Windows SmartScreen may show "Windows protected your PC" the first time. Choose "More info", then "Run anyway" (on a German Windows: "Weitere Informationen", then "Trotzdem ausführen"). Tip reported by the Product Manager from a German Windows and tried by the Product Manager on an English Windows: open the properties of the ZIP or of the extracted `Censio.Companion.exe`, tick *Unblock* (*Zulassen* on a German Windows) and apply; SmartScreen then does not ask.
 
 ## Choose a setup
 
@@ -71,7 +71,7 @@ The Companion is not signed, so Windows SmartScreen may show "Windows protected 
 The Companion hosts the server in its own process, so the pages and the history need no Docker, no installed .NET, no installer, no administrator rights and no firewall permission.
 
 1. Download `Censio-0.5.0-win-x64.zip` from the [release page](https://github.com/LarsLaskowski/Censio/releases/tag/v0.5.0), under *Assets*.
-2. Extract it to a folder in your own profile that stays where it is, for example `%LOCALAPPDATA%\Programs\Censio`, not from inside the ZIP. It holds one file, `Censio.Companion.exe`. Not yet tried: the ZIP of `v0.5.0` on a machine without .NET.
+2. Extract it to a folder in your own profile that stays where it is, for example `%LOCALAPPDATA%\Programs\Censio`, not from inside the ZIP. It holds one file, `Censio.Companion.exe`. Tried by the Product Manager on a machine without .NET: the ZIP of `v0.5.0` works.
 3. Start `Censio.Companion.exe` (for SmartScreen see *Getting Censio*). No window opens; a tray icon appears, which Windows may hide behind the arrow `^` next to the clock. Its tooltip reads `Censio Companion: Waiting for game`.
 4. Right-click the icon. The menu lists `Status:`, `Last tick:`, `Game: …`, `Catalog: …`, in local and forward mode `Server: …` and `Buffer: <n> waiting`, then `Open Censio` (local mode only), `Settings…`, `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` and `Exit`. `Game:` should read `Game: build <build> (Ubisoft Connect)`; for `Game: not found` see *Troubleshooting*. The texts are English, or German when you choose it; the German forms are in the [user guide](docs/USER_GUIDE.md#sprache).
 5. Choose `Settings…`, `Local` under `Mode` (the port is 5000; another one goes under `Local port`) and `Save`. The Companion restarts by itself; the menu then shows `Server: running at http://localhost:5000/` and `Open Censio` becomes enabled.
@@ -85,7 +85,7 @@ The Companion hosts the server in its own process, so the pages and the history 
 
 The server runs in Docker on a PC, a NAS or a home server, and the Companion on the PC with the game sends its live data to it. Run the commands one at a time: a command that fails makes the next one fail too. Replace `0.5.0` by the version you want.
 
-1. Pull the image. Not yet tried: pulling and running the published image `0.5.0`.
+1. Pull the image. Tried by the Product Manager: pulling and running the published image `0.5.0`.
 
 ```text
 docker pull networlddev/censio:0.5.0
@@ -98,14 +98,14 @@ docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/ce
 ```
 
    The server speaks plain HTTP without a login, and `-p 8080:8080` publishes it on every interface of the host. If the Companion runs on the same PC, publish it on the loopback address instead with `-p 127.0.0.1:8080:8080` (on Linux a published port bypasses host firewalls such as ufw and firewalld). Without `-v` the data is lost with the container.
-3. Check that it answers `Healthy` (not yet tried: in Windows PowerShell 5.1 `curl` is an alias of `Invoke-WebRequest`, which should show `StatusCode` `200` and `Content` `Healthy` and may ask for a confirmation first):
+3. Check that it answers `Healthy` (tried by the Product Manager in Windows PowerShell 5.1, where `curl` is an alias of `Invoke-WebRequest`: it shows `StatusCode` `200` and `Content` `Healthy`):
 
 ```text
 curl http://localhost:8080/health
 ```
 
    `http://localhost:8080/` shows the start page with `Version 0.5.0`; `docker logs censio` shows the log.
-4. Read the ingest token the server generated (not yet tried: this command in a container and on NAS hardware). Keep it private:
+4. Read the ingest token the server generated (tried by the Product Manager: this command in a container). Keep it private:
 
 ```text
 docker exec censio cat /config/ingest-token
@@ -125,7 +125,7 @@ docker exec censio cat /config/ingest-token
 The game creates its statistics pipe only with the launch argument `/pipe`, and the argument takes effect at the next game start: quit a running game first.
 
 - *Ubisoft Connect (every copy, also one bought on Steam):* *Library*, the three dots on Anno 117, *Manage*, *Properties*, type `/pipe` into the field *Add launch arguments*, then *Close*.
-- *Steam (alternative for a Steam copy):* in the *Library* right-click Anno 117, choose *Properties...*, then under *General* type `/pipe` into the field *Launch Options*. Not yet tried: whether `/pipe` set in Steam reaches the game through Ubisoft Connect; if the tooltip stays at `Waiting for game`, add it in Ubisoft Connect.
+- *Steam (alternative for a Steam copy):* in the *Library* right-click Anno 117, choose *Properties...*, then under *General* type `/pipe` into the field *Launch Options*. Tried by the Product Manager: `/pipe` set in Steam's *Launch Options* reaches the game through Ubisoft Connect. If the tooltip stays at `Waiting for game` all the same, add it in Ubisoft Connect.
 
 ## Troubleshooting
 
@@ -290,7 +290,7 @@ Alternativ auf der GitHub-Seite des Repositorys *Code*, *Download ZIP* wählen u
 
 Unterstützt: Windows 10 22H2 oder Windows 11 (x64) für den Companion (lokaler Modus: nur Windows 11), Docker 23 oder neuer mit linux/amd64 für den Server. Nicht unterstützt: arm64-Hosts, Windows-Container und andere Windows-Versionen.
 
-Der Companion ist nicht signiert, deshalb zeigt Windows SmartScreen beim ersten Start unter Umständen „Der Computer wurde durch Windows geschützt“. „Weitere Informationen“ wählen, dann „Trotzdem ausführen“ (unter englischem Windows: "More info", "Run anyway"). Tipp, vom Product Manager unter deutschem Windows gemeldet und noch nicht an einem echten Release-Download ausprobiert: die Eigenschaften des ZIP oder der entpackten `Censio.Companion.exe` öffnen, *Zulassen* ankreuzen (unter englischem Windows vermutlich *Unblock*; noch nicht ausprobiert) und übernehmen; SmartScreen fragt dann nicht.
+Der Companion ist nicht signiert, deshalb zeigt Windows SmartScreen beim ersten Start unter Umständen „Der Computer wurde durch Windows geschützt“. „Weitere Informationen“ wählen, dann „Trotzdem ausführen“ (unter englischem Windows: "More info", "Run anyway"). Tipp, vom Product Manager unter deutschem Windows gemeldet und vom Product Manager unter englischem Windows ausprobiert: die Eigenschaften des ZIP oder der entpackten `Censio.Companion.exe` öffnen, *Zulassen* ankreuzen (unter englischem Windows *Unblock*) und übernehmen; SmartScreen fragt dann nicht.
 
 ## Einrichtung wählen
 
@@ -304,7 +304,7 @@ Der Companion ist nicht signiert, deshalb zeigt Windows SmartScreen beim ersten 
 Der Companion betreibt den Server im eigenen Prozess, sodass die Seiten und der Verlauf weder Docker noch ein installiertes .NET, noch einen Installer, Administratorrechte oder eine Firewall-Freigabe brauchen.
 
 1. `Censio-0.5.0-win-x64.zip` von der [Release-Seite](https://github.com/LarsLaskowski/Censio/releases/tag/v0.5.0) herunterladen, unter *Assets*.
-2. Es in einen Ordner im eigenen Profil entpacken, der an seinem Platz bleibt, zum Beispiel `%LOCALAPPDATA%\Programs\Censio`, nicht aus dem ZIP heraus. Es enthält eine Datei, `Censio.Companion.exe`. Noch nicht ausprobiert: das ZIP von `v0.5.0` auf einem Rechner ohne .NET.
+2. Es in einen Ordner im eigenen Profil entpacken, der an seinem Platz bleibt, zum Beispiel `%LOCALAPPDATA%\Programs\Censio`, nicht aus dem ZIP heraus. Es enthält eine Datei, `Censio.Companion.exe`. Vom Product Manager auf einem Rechner ohne .NET ausprobiert: das ZIP von `v0.5.0` funktioniert.
 3. `Censio.Companion.exe` starten (zu SmartScreen siehe *Censio beziehen*). Es öffnet sich kein Fenster; ein Tray-Symbol erscheint, das Windows hinter dem Pfeil `^` neben der Uhr verbergen kann. Sein Tooltip lautet `Censio Companion: Waiting for game`.
 4. Mit der rechten Maustaste auf das Symbol klicken. Das Menü zeigt `Status:`, `Last tick:`, `Game: …`, `Catalog: …`, im lokalen und im Weiterleitungsmodus `Server: …` und `Buffer: <n> waiting`, dann `Open Censio` (nur im lokalen Modus), `Settings…`, `Open diagnostics`, `Start recording`, `Open recordings folder`, `Open log folder`, `Version <version>` und `Exit`. `Game:` sollte `Game: build <build> (Ubisoft Connect)` lauten; bei `Game: not found` siehe *Fehlerbehebung*. Die Texte sind englisch, auf Wunsch deutsch; die deutschen Formen stehen im [Benutzerhandbuch](docs/USER_GUIDE.md#sprache).
 5. `Settings…` (deutsch `Einstellungen…`) wählen, unter `Modus` `Lokal` (der Port ist 5000; ein anderer kommt unter `Lokaler Port`) und `Speichern`. Der Companion startet von selbst neu; das Menü zeigt dann `Server: running at http://localhost:5000/`, und `Open Censio` wird aktiv.
@@ -318,7 +318,7 @@ Der Companion betreibt den Server im eigenen Prozess, sodass die Seiten und der 
 
 Der Server läuft in Docker auf einem PC, einem NAS oder einem Heimserver, und der Companion auf dem PC mit dem Spiel sendet seine Live-Daten an ihn. Die Befehle werden einzeln ausgeführt: Schlägt ein Befehl fehl, schlägt auch der nächste fehl. `0.5.0` durch die gewünschte Version ersetzen.
 
-1. Das Image laden. Noch nicht ausprobiert: das Laden und Starten des veröffentlichten Images `0.5.0`.
+1. Das Image laden. Vom Product Manager ausprobiert: das Laden und Starten des veröffentlichten Images `0.5.0`.
 
 ```text
 docker pull networlddev/censio:0.5.0
@@ -331,14 +331,14 @@ docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/ce
 ```
 
    Der Server spricht reines HTTP ohne Login, und `-p 8080:8080` veröffentlicht ihn auf jeder Schnittstelle des Hosts. Läuft der Companion auf demselben PC, ihn stattdessen mit `-p 127.0.0.1:8080:8080` auf der Loopback-Adresse veröffentlichen (unter Linux umgeht ein veröffentlichter Port Host-Firewalls wie ufw und firewalld). Ohne `-v` gehen die Daten mit dem Container verloren.
-3. Prüfen, ob er mit `Healthy` antwortet (noch nicht ausprobiert: in Windows PowerShell 5.1 ist `curl` ein Alias für `Invoke-WebRequest`, das `StatusCode` `200` und `Content` `Healthy` anzeigen sollte und vorher eine Bestätigung verlangen kann):
+3. Prüfen, ob er mit `Healthy` antwortet (vom Product Manager in Windows PowerShell 5.1 ausprobiert, wo `curl` ein Alias für `Invoke-WebRequest` ist: es zeigt `StatusCode` `200` und `Content` `Healthy`):
 
 ```text
 curl http://localhost:8080/health
 ```
 
    `http://localhost:8080/` zeigt die Startseite mit `Version 0.5.0`; `docker logs censio` zeigt das Log.
-4. Das Ingest-Token lesen, das der Server erzeugt hat (noch nicht ausprobiert: dieser Befehl in einem Container und auf NAS-Hardware). Es privat halten:
+4. Das Ingest-Token lesen, das der Server erzeugt hat (vom Product Manager ausprobiert: dieser Befehl in einem Container). Es privat halten:
 
 ```text
 docker exec censio cat /config/ingest-token
@@ -358,7 +358,7 @@ docker exec censio cat /config/ingest-token
 Das Spiel erzeugt seine Statistik-Pipe nur mit dem Startargument `/pipe`, und das Argument wirkt beim nächsten Start des Spiels: ein laufendes Spiel zuerst beenden.
 
 - *Ubisoft Connect (jede Kopie, auch eine bei Steam gekaufte):* *Bibliothek*, die drei Punkte bei Anno 117, *Verwalten*, *Eigenschaften*, `/pipe` in das Feld *Startargumente hinzufügen* eintragen, dann *Schließen*.
-- *Steam (Alternative für eine Steam-Kopie):* in der *Bibliothek* mit der rechten Maustaste auf Anno 117 klicken, *Eigenschaften...* wählen, dann unter *Allgemein* `/pipe` in das Feld *Startoptionen* eintragen. Noch nicht ausprobiert: ob ein in Steam gesetztes `/pipe` das Spiel über Ubisoft Connect erreicht; bleibt der Tooltip bei `Waiting for game`, es in Ubisoft Connect hinzufügen.
+- *Steam (Alternative für eine Steam-Kopie):* in der *Bibliothek* mit der rechten Maustaste auf Anno 117 klicken, *Eigenschaften...* wählen, dann unter *Allgemein* `/pipe` in das Feld *Startoptionen* eintragen. Vom Product Manager ausprobiert: Ein in den *Startoptionen* von Steam gesetztes `/pipe` erreicht das Spiel über Ubisoft Connect. Bleibt der Tooltip trotzdem bei `Waiting for game`, es in Ubisoft Connect hinzufügen.
 
 ## Fehlerbehebung
 
