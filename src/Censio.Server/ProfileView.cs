@@ -56,5 +56,10 @@ public sealed class ProfileView
     /// </summary>
     public TradeRoutesView? TradeRoutes { get; init; }
 
+    /// <summary>
+    /// Gets the balance of the region of the balance session, or <see langword="null"/> when the page asks for none or no region holds the session.
+    /// </summary>
+    public RegionBalanceView? Balance { get; init; }
+
     #endregion // Properties
 }

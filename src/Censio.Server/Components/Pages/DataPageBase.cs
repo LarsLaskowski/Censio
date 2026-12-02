@@ -128,6 +128,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     protected virtual bool ReadsTradeRoutes => false;
 
     /// <summary>
+    /// Gets a session GUID of the region whose balance the page reads, or <see langword="null"/> when the page reads none.
+    /// </summary>
+    protected virtual int? BalanceSession => null;
+
+    /// <summary>
     /// Gets or sets the server state.
     /// </summary>
     [Inject]
@@ -288,7 +293,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         }
 
         var detailsToken = _detailsToken;
-        var read = await Reader.ReadAsync(profileId, island, ReadsTradeRoutes, _cancellationToken).ConfigureAwait(true);
+        var read = await Reader.ReadAsync(profileId, island, ReadsTradeRoutes, BalanceSession, _cancellationToken).ConfigureAwait(true);
 
         if (_isDisposed)
         {
