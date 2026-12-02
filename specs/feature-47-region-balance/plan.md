@@ -1,8 +1,8 @@
 # Plan: Deficits and surpluses per region
 
 Source: Issue #47 | [spec.md](spec.md)
-Tier: standard — a new data page and a view the builder derives from the held state; it creates, changes or removes no security control (no guard, no authentication, no new exposure beyond another page of the existing unauthenticated data pages).
-Security areas touched: Network exposure (a new route reachable without login, `/profiles/{profile}/sessions/{session}/balance`); Logging and showing external data (the page shows game names: `RegionBalance`, `RegionBalanceBuilder`)
+Tier: security — the change adds a route reachable without login, which `.squad/routing.md` (*Tiers*, row `security`) counts as network exposure, a security control.
+Security areas touched: Network exposure (a new route reachable without login, `/profiles/{profile}/sessions/{session}/balance`); Parsing of external input (the new route's address segments, parsed by `PageAddress.TryParseProfile` and `TryParseSession`; `PageAddress.BalanceLink` added); Logging and showing external data (the page shows game names: `RegionBalance`, `RegionBalanceBuilder`)
 
 ## Problem / root cause
 
@@ -30,12 +30,12 @@ See [spec.md](spec.md), *Problem*.
 
 | AC | Test(s) | Test file |
 | -- | ------- | --------- |
-| AC1 | `RegionIslandsRenderShowsGoodsBalanceLink`; `RegionBalanceRenderShowsHeadingRegionLineAndAsOf`, `RegionBalanceRenderShowsNoDeleteButton`, `RegionBalanceOtherSessionOfRegionShowsSameRegion`; `PageAddressBalanceLinkReturnsBalanceAddress` | `RegionIslandsTests.cs`, `RegionBalanceTests.cs`, `PageAddressTests.cs` |
+| AC1 | `RegionIslandsRenderShowsGoodsBalanceLink`; `RegionBalanceRenderShowsHeadingRegionLineAndAsOf`, `RegionBalanceRenderShowsNoDeleteButton`, `RegionBalanceOtherSessionOfRegionShowsSameRegion`, `RegionBalanceAddressChangeToOtherRegionShowsOtherRegion` (region A's page, then region B's address: never A's table under B's address, during the read nor after it); `PageAddressBalanceLinkReturnsBalanceAddress` | `RegionIslandsTests.cs`, `RegionBalanceTests.cs`, `PageAddressTests.cs` |
 | AC2 | `RegionBalanceBuilderBuildSumsRawValuesOfFirstEntries`, `RegionBalanceBuilderBuildListsGoodWhoseRoundedRegionDeltaIsNotZero` (three islands at `-0.004`), `RegionBalanceBuilderBuildLeavesBalancedGoodOut`, `RegionBalanceBuilderBuildValueNoIslandCarriesIsNull`, `RegionBalanceBuilderBuildIslandWithoutValuesAddsNothing` | `RegionBalanceBuilderTests.cs` |
 | AC3 | `RegionBalanceBuilderBuildStatusFollowsRoundedRegionDelta` (DataRows: S2, S3, S4, `-1.004`/`+0.996`); `RegionBalanceRenderStatusTakesItsColour` | `RegionBalanceBuilderTests.cs`, `RegionBalanceTests.cs` |
 | AC4 | `RegionBalanceBuilderBuildOrdersIslandCellsByDeltaThenKey`, `RegionBalanceBuilderBuildKeepsTenIslandsPerCellWithCount`; `RegionBalanceRenderIslandCellsLinkGoodPages` (`<name> (<delta>)`, `+<n> more`, `–`, `Unnamed island`) | `RegionBalanceBuilderTests.cs`, `RegionBalanceTests.cs` |
 | AC5 | `RegionBalanceBuilderBuildKeepsFiveHundredRowsByStatusDeltaAndGuid`; `RegionBalanceRenderOrdersRowsByStatusDeltaAndName`, `RegionBalanceRenderShowsCapLine`, `RegionBalanceRenderShowsFallbackNamesWithoutIcon`, `RegionBalanceRenderShowsMarkupNamesAsText` | `RegionBalanceBuilderTests.cs`, `RegionBalanceTests.cs` |
-| AC6 | `RegionBalanceAddressNamingNothingShowsNotFound` (DataRows: malformed profile, malformed session, unknown profile, session of no region), `RegionBalanceRegionWithoutValuesShowsNoValuesText`, `RegionBalanceNothingToListShowsNoBalanceText`, `RegionBalanceStatusTextShowsRegionsHeading` (both languages); `UiTextsTextReturnsSpecTexts` rows for the new texts | `RegionBalanceTests.cs`, `UiTextsTests.cs` |
+| AC6 | `RegionBalanceAddressNamingNothingShowsNotFound` (DataRows: malformed profile, malformed session, unknown profile, session of no region), `RegionBalanceRegionWithoutValuesShowsNoValuesText`, `RegionBalanceNothingToListShowsNoBalanceText`, `RegionBalanceStatusTextShowsRegionsHeading` (both languages); `UiTextsBalanceTextsMatchSpec` (new, a DataRow per new text with English and German, modelled on `UiTextsTradeRoutesTextsMatchSpec`) | `RegionBalanceTests.cs`, `UiTextsTests.cs` |
 | AC7 | `RegionBalanceTickOfProfileUpdatesRows`, `RegionBalanceCatalogNoticeShowsNewNamesAndOrder`, `RegionBalanceTradeRoutesNoticeOrOtherProfileLeavesPage` | `RegionBalanceTests.cs` |
 | AC8 | `ProfileViewBuilderBuildWithoutBalanceSessionHoldsNoBalance`, `ProfileViewBuilderBuildWithBalanceSessionHoldsRegionBalance`; `PageReaderReadAsyncWithBalanceSessionBuildsBalance`; the caps by AC4 and AC5; logging: check: the Reviewer confirms `RegionBalance` and `RegionBalanceBuilder` take no logger | `ProfileViewBuilderTests.cs`, `PageReaderTests.cs` |
 | AC9 | check: the Reviewer reads the `README.md` and `docs/USER_GUIDE.md` diff (both languages, statuses, link, E11) | — |
@@ -85,6 +85,18 @@ returns the parsed session; `IsKnown` is `view.Balance is not null`; no details 
 - Rows rendered from `Balance.Rows` ordered by status, rounded region delta, then `Name.For(Language)`
   (`StringComparer.OrdinalIgnoreCase`), then GUID; under the table `ShowingGoodsFormat` when `RowCount > Rows.Count`.
 
+**Read guard in `DataPageBase`.** `ReadOnceAsync` takes `BalanceSession` once into a local beside `profileId` and `island`
+and passes it to `Reader.ReadAsync`. The shown view is dropped before the read (today `View.ProfileId != profileId ||
+View.Island != island`, line 278) also when the session is set and `View.Balance?.Region.SessionGuids` does not contain it;
+the check after the read (line 298, `ResolveTarget(…)` against the target, profile and island) also sets `_isPending`
+when `BalanceSession` differs from the local. `RegionBalance.IsKnown` is `view.Balance is { } balance &&
+balance.Region.SessionGuids.Contains(parsed session)`. For every other page `BalanceSession` is `null` and both checks
+behave as today.
+
+**Number texts.** Sums: `PageFormat.Rate(double? value, UiLanguage language)`; region delta:
+`PageFormat.Delta(double? value, UiLanguage language)`; an island's delta in a cell: `PageFormat.Delta(float? value,
+UiLanguage language)`; each with the page's `Language`.
+
 **Link on the island list:** the paragraph of `AllRegions` becomes `AllRegions` ` · ` `GoodsBalance`, the second a `MudLink`
 to `PageAddress.BalanceLink(profile, region.SessionGuids[0])`.
 
@@ -102,6 +114,14 @@ für diese Region im letzten Tick.`; `NoBalance` `No deficits or surpluses in th
 
 **Resource bound:** the page reads only through the existing `PageReader` (held state, or the one gated read); the bound
 of N4 is observed on the built view (`RegionBalanceView.Rows.Count`, the island lists' `Count`) in the builder's tests.
+
+**Cost of the build (measured once).** After G1 is green the Dev times `RegionBalanceBuilder.Build` (through
+`ProfileViewBuilder.Build` with the session) on the largest tick the contract's bounds allow (`contract.md`, *Bounds*: 256
+islands in one region, the entries spread to give the most distinct goods the bound admits, deltas mixed so every good is
+listed), Release, .NET 11, in a throwaway test outside the repository: the median of 10 runs after a warm-up, and the bytes
+allocated by one run (`GC.GetAllocatedBytesForCurrentThread` before and after). The Dev reports the commands and output
+and writes one sentence with both figures into *Limits and errors* of `web-balance.md`, beside the 500 rows and 10 islands.
+A build over one second is reported to the Lead before G2, not worked around.
 
 Early draft PR: no
 
@@ -216,6 +236,21 @@ Names reach the page as Razor text (no `MarkupString`), tested by `RegionBalance
 ## Decision records
 
 - `docs/decisions/0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md` (Proposed, indexed).
+
+## Challenge
+
+1. Major — the tier is too low, a route reachable without login is a security control: accepted, tier `security`.
+2. Minor — `DataPageBase`'s read guard ignores the session, so region A's balance could show under B's address: accepted,
+   *Read guard in `DataPageBase`* in *Approach*, `IsKnown` checks the session, test `RegionBalanceAddressChangeToOtherRegionShowsOtherRegion`.
+3. Minor — AC6 named a test that does not exist: accepted, `UiTextsBalanceTextsMatchSpec`.
+4. Minor — `PageFormat.Delta` takes a language: accepted, *Number texts* in *Approach* names the three overloads.
+
+## Security review
+
+1. Blocking — tier `security`: done (Security reviews the diff in step 8).
+2. Blocking — *Parsing of external input* added to *Security areas touched*.
+3. Non-blocking — the cost of the build on a worst-case tick: fixed now, *Cost of the build* in *Approach*, `tasks.md`
+   row 4; no `measurements.md` exists in this repository, so the figures go to `web-balance.md` only.
 
 ## Out of scope / follow-ups
 
