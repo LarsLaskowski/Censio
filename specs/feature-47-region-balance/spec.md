@@ -133,3 +133,46 @@ good are each the sum over the region's islands that carry that value, as the re
 - `docs/areas/web-ui.md` (*Texts*): the new texts in English and German; `docs/areas/web-charts.md`: #47 removed from
   *Not here*.
 - `.squad/project.md` (*Network exposure*, *Logging and showing external data*): the new route and the page's types.
+
+## Challenge notes
+
+Devil's Advocate, mode `spec`: /home/user/Censio/specs/feature-47-region-balance/spec.md
+
+The spec mostly holds up. I checked these claims against the code and docs and found them correct:
+- `docs/areas/web-pages.md` has 4,986 words against `AREA_MAX_WORDS` 5000 (`.squad/tools/squad_settings.py:50`).
+- There are seven routes today (web-pages.md:16-26), so the new one makes eight.
+- The `All regions` link is on the island list (web-pages.md:64).
+- The region chart adds up the islands' first entries, and an island without the value adds nothing (web-charts.md:78-80).
+- The good-page route can take any island/good pair (web-pages.md:24, 272-275).
+- Nothing like this page exists yet: #47 appears under *Not here* in web-pages.md:356 and web-charts.md:293.
+
+I found no major objections and four minor ones.
+
+1. **minor – Say whether the region delta is summed before or after rounding, and test the edge cases.** The two documents the spec relies on disagree:
+   - web-pages.md:133 says "a delta is rounded to two decimals … before anything is derived from it", which reads as summing the rounded island deltas.
+   - S1 says to sum "as the region chart of the good's page sums them", and that chart adds the raw values (web-charts.md:78-80).
+
+   The two readings give different results. Island A at -1.004 (shown `-1.00`) and B at +0.996 (shown `+1.00`):
+   - Summing raw values gives -0.008, which rounds to `-0.01`, so the status is `Deficit`.
+   - Summing rounded values gives `0.00`, so the status is `Coverable`.
+
+   Two islands at -0.004 each:
+   - Summing raw values lists the good as `Deficit` with `–` in both island cells.
+   - Summing rounded values does not list the good at all.
+
+   As written, AC2 and AC3 pass with either build. Instruction for the Lead:
+   - State in S1 that the region's production, consumption and delta are sums of the raw values, rounded once after summing, as the region chart does. (Or pick the other rule, but state it.)
+   - Add an edge case for a `Deficit` or `Surplus` row with no island in either cell.
+   - Add these two cases to AC2 and AC3 so a test pins the rule.
+
+2. **minor – Explain in the docs that the island list counts deficits differently.** The island list's `Goods in deficit` counts every entry, duplicate goods included: `GoodsInDeficit = island.Entries.Count(entry => entry.Delta is { } delta && PageFormat.Round(delta) < 0)` (`/home/user/Censio/src/Censio.Server/ProfileViewBuilder.cs:193`). The region overview adds those counts up per island (`ProfileViewBuilder.cs:172`), so its figure counts island-good pairs. The new page counts goods by first entry (E5).
+   - An island that carries a good twice therefore shows a higher deficit count on the island list than on the balance page.
+   - A region's `Goods in deficit` is never the number of `Deficit` and `Coverable` rows.
+
+   The spec rightly keeps those figures unchanged (*Out of scope*). Instruction: in `web-balance.md` and in the README and user guide text (N6/AC9), say that the island list and region overview count deficits per island entry, while this page counts each good once per region, so the numbers can differ.
+
+3. **minor – Name the route.** AC1 says only "an address of the profile and a session of the region". Users can bookmark and copy this address, and *Addresses* (web-pages.md:268-276) checks addresses segment by segment, so the spec should fix it. Instruction: name the route in S1 and AC1 (for example `/profiles/{profile}/sessions/{session}/balance`, parsed as on the island list, with the region addressed by its smallest session GUID as in web-pages.md:30). Add to E1 that a well-formed session of no region of the profile is `Not found.`.
+
+4. **minor – Cover the no-data heading and the catalog and icon updates.**
+   - Heading: other pages switch their heading and tab title to `Regions` / `Regionen` while they show no data, a loading text or an error text (web-pages.md:32-35). E1 and AC1 do not say what this page shows in those states. Instruction: say the page follows that rule (or name its own heading) in E1, and test it under AC6.
+   - Updates: a stored catalog or icon updates an open page without a reload and rebuilds its view (web-pages.md:183-188). A catalog changes the shown good names, which feed N1's order and E8's fallback. AC7 tests only ticks, trade-routes notices and ticks of another profile. Instruction: add to S6 and AC7 that a stored catalog or icon re-renders the page with the new names, icons and order, without reading trends.
