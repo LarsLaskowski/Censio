@@ -1,6 +1,6 @@
 # 0122: Region goods balance on a page of its own, from raw sums of the latest tick
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-02
 - **Area:** web-balance
 - **Source:** Issue #47

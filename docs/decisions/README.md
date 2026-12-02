@@ -187,5 +187,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0119](0119-history-merged-through-the-ingest-connection-in-one-transaction.md) | A profile's history is merged into another through the ingest connection, in one write transaction | Accepted | 2026-11-28 |
 | [0120](0120-release-text-gets-checksum-digest-and-upgrading-from-a-secret-free-job.md) | The release text gets the ZIP's checksum, the image digest and upgrading notes from a job without Docker Hub secrets, before the promotion | Accepted | 2026-12-01 |
 | [0121](0121-web-screenshots-generated-from-the-checkout-with-synthetic-data.md) | Web screenshots generated from the checkout with synthetic data, the Companion in text only | Accepted | 2026-12-01 |
-| [0122](0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md) | Region goods balance on a page of its own, from raw sums of the latest tick | Proposed | 2026-12-02 |
+| [0122](0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md) | Region goods balance on a page of its own, from raw sums of the latest tick | Accepted | 2026-12-02 |
 <!-- project:end index -->
