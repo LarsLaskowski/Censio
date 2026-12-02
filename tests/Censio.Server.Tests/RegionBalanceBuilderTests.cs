@@ -105,6 +105,28 @@ public sealed class RegionBalanceBuilderTests
     }
 
     /// <summary>
+    /// A good whose islands carry production or consumption but no delta on any island has no region delta and is not
+    /// listed; when it is the region's only good, the region has values but no rows (E3).
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public void RegionBalanceBuilderBuildGoodWithoutDeltaIsNotListed()
+    {
+        // Arrange
+        var region = CreateRegion(Listed(10, 1, IsleA), Listed(10, 2, IsleB));
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(8, 3f, 2f, null)),
+                                     TickIsland(10, 2, IsleB, Entry(8, null, 1f, null)));
+
+        // Act
+        var balance = RegionBalanceBuilder.Build(region, tick, null, null);
+
+        // Assert
+        Assert.IsTrue(balance.HasValues, "The region's islands have entries");
+        Assert.IsEmpty(balance.Rows, "A good without a delta on any island should not be listed");
+        Assert.AreEqual(0, balance.RowCount, "A good without a delta on any island should not be counted");
+    }
+
+    /// <summary>
     /// A value no island carries is no value of the region, and a value only some islands carry is the sum of those.
     /// </summary>
     [TestMethod]
