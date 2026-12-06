@@ -210,3 +210,50 @@ No major objections. Three minor ones, each written as an instruction:
    - Why minor: a wording fix the Tester can follow without changing the plan.
 
 Fact 9 (a token source marks itself cancelled before it runs any callback) matches how .NET's `CancellationTokenSource` works, but I did not read the runtime source, so the plan's step 6 check should stay.
+
+## Security notes
+
+### Security plan review: specs/issue-288/plan.md (mode `plan`)
+
+I approve the plan with no findings.
+
+**Tier and areas.** `standard` is the right tier. The change reorders cancellation and abort inside `IngestClient` and does not create, change or remove any control in the `security` row of *Tiers* (`.squad/routing.md`). "Outbound calls (`IngestClient`)" is the only security area touched. No log call, user-visible text, dependency or build file changes.
+
+**Bounds stay in place** (`/home/user/Censio/src/Censio.Companion.Core/IngestClient.cs`):
+- **Write timeout:** after Approach 3, `writeCancel` is still cancelled by `RegisterNoAnswerTimeout(writeTimeout, writeCancel)` (`:611-613`).
+- **Acknowledgement wait:** it still uses `ReplyTimeout` and the caller's token (`:639`).
+- **Hello deadline (`:467-470`):** unchanged.
+
+The TimeoutException filter (`:633`) still tells the caller's cancellation apart from the timeout, because the caller's token is checked directly.
+
+**It still fails closed.**
+- **After the lifetime has ended without a recorded failure:** a later `NotifyState` → `SendStatusAsync` fails at `_sendLock.WaitAsync(_lifetime.Token)` (`:667`) before any write, so nothing reaches the aborted socket.
+- **A later `SendAsync`:** `writeCancel` is linked to an already-cancelled lifetime, so the send throws immediately and lands in the generic catch, which records `Fail(ConnectionLost)` (`:419-423`).
+- **No product flow reuses the client after the caller cancels.** `ReplaySender` and `LiveSender.AttemptAsync` (`LiveSender.cs:1016-1060`, one client per attempt) pass the run token to every `OpenAsync`/`SendAsync`/`CloseAsync`. The only linked source, `NextOrFailureAsync` (`LiveSender.cs:1666`), never reaches the client.
+- **Widened catch in `SendStatusAsync` (Approach 4):** it swallows exceptions only once the owner has ended the lifetime and the socket is being aborted, so no failure is hidden while the connection is live.
+
+**Measurements (facts 5, 9, 10, and the write exceptions behind Approach 4).** I ran these once in scratch projects with SDK 11.0.100. Fact 10 was assigned to the Tester; it is now measured, so the Tester need not repeat it.
+
+1. `/tmp/claude-0/s/865121998728/scratchpad/m288/Program.cs`, run with `dotnet run`. It tests a `CancellationTokenSource` with a linked child and the callbacks of both:
+   ```
+   1. life callback: life.IsCancellationRequested=True
+   1. child callback: life.IsCancellationRequested=True
+   ```
+   Fact 9 is confirmed: the lifetime reads as cancelled inside every callback `Cancel()` runs, including those of linked sources.
+
+2. `/tmp/claude-0/s/865121998728/scratchpad/m288b/Program.cs`, run with `dotnet run`. It uses a real `ClientWebSocket` against Kestrel on 127.0.0.1, with a peer that never reads:
+   ```
+   C. send pending=True
+   C. right after Cancel(): state=Aborted, pending receive completed=False
+   C. send: System.Threading.Tasks.TaskCanceledException; state=Aborted
+   C. receive: System.OperationCanceledException; state=Aborted
+   A. receive after Abort: System.OperationCanceledException (completed when Abort returned=False)
+   D. pending send after Abort: System.OperationCanceledException
+   E. send after Abort: System.ObjectDisposedException
+   ```
+   - **Fact 5 is confirmed.** Cancelling a pending write's token aborts the real socket synchronously inside `Cancel()`, so path 2 is real and Approach 3 is needed.
+   - **Fact 10 is confirmed.** `Abort` ends a pending `ReceiveAsync` with an `OperationCanceledException`. On the real client this happens asynchronously, not inline. The planned `EndReceivesOnAbort` mode makes it inline: that is the deterministic worst case of the same race, and it uses the same exception type, so the double is a valid model.
+   - **The widened catch (Approach 4) is needed.** A status write started after the abort throws `ObjectDisposedException`, which is not an OCE (E). A pending one throws an OCE (D).
+   - **Caveat:** a bare `WebSocket.CreateFromStream` over loopback TCP did not abort when a pending send was cancelled. Only the `ClientWebSocket` result above applies to the product's connector.
+
+No blocking or non-blocking findings.
