@@ -21,7 +21,7 @@ public sealed class SendFailingWebSocket : WebSocket
     private readonly TaskCompletionSource _failedSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
-    /// Completed when the first send passed to the inner socket completed successfully.
+    /// Completed when the first send passed to the inner socket after <see cref="TrackPassedSends" /> completed successfully.
     /// </summary>
     private readonly TaskCompletionSource _passedSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -34,6 +34,11 @@ public sealed class SendFailingWebSocket : WebSocket
     /// Completed when the held sends are released.
     /// </summary>
     private readonly TaskCompletionSource _releasedSends = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Whether completed sends are recorded in <see cref="PassedSend" />.
+    /// </summary>
+    private volatile bool _isTrackingPassedSends;
 
     /// <summary>
     /// Whether sends fail.
@@ -99,7 +104,8 @@ public sealed class SendFailingWebSocket : WebSocket
     public Task FailedSend => _failedSend.Task;
 
     /// <summary>
-    /// Gets a task that completes when the first send passed to the inner socket completed successfully.
+    /// Gets a task that completes when the first send passed to the inner socket after <see cref="TrackPassedSends" />
+    /// completed successfully.
     /// </summary>
     public Task PassedSend => _passedSend.Task;
 
@@ -116,6 +122,15 @@ public sealed class SendFailingWebSocket : WebSocket
     #endregion // Properties
 
     #region Methods
+
+    /// <summary>
+    /// Starts recording the sends passed to the inner socket in <see cref="PassedSend" />; the sends before it, such as
+    /// the hello, are not recorded.
+    /// </summary>
+    public void TrackPassedSends()
+    {
+        _isTrackingPassedSends = true;
+    }
 
     /// <summary>
     /// Makes every following send, the close frame included, fail with an <see cref="IOException" />.
@@ -212,7 +227,10 @@ public sealed class SendFailingWebSocket : WebSocket
     {
         await _inner.SendAsync(buffer, messageType, endOfMessage, cancellationToken).ConfigureAwait(false);
 
-        _passedSend.TrySetResult();
+        if (_isTrackingPassedSends)
+        {
+            _passedSend.TrySetResult();
+        }
     }
 
     /// <summary>

@@ -275,13 +275,16 @@ public sealed class IngestClientTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
 
         client.Failed += (_, kind) => raised.Add(kind);
+        socket!.TrackPassedSends();
+
+        Assert.IsFalse(socket.PassedSend.IsCompleted, "The hello should not count as a passed send");
 
         var sending = client.SendAsync(CreateUpload(id), id, cancellation.Token);
 
         await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
-        // The message is written completely, so the disposal cannot cancel the write and end the send with a failure.
-        await socket!.PassedSend.WaitAsync(_guard, TestContext.CancellationToken);
+        // The upload is written completely, so the disposal cannot cancel the write and end the send with a failure.
+        await socket.PassedSend.WaitAsync(_guard, TestContext.CancellationToken);
         await client.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
 
         // Act
