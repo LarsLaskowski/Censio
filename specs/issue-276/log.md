@@ -9,3 +9,5 @@ are quoted in full.
 | 2026-12-06 14:21 | 2 Plan | Lead | RESULT: DONE, tier tests; root cause in the test (reply timer count), 3 tests adapted (opus/medium · 105,630 tokens · 25 tool uses · 200 s · 44 in · 20,528 out · 1,550,070 cache read · 104,126 cache write · 620,690 weighted) |
 | 2026-12-06 14:21 | 2 Challenge skipped | Orchestrator | challenge skipped — tier tests is never challenged |
 | 2026-12-06 14:35 | 6 Coverage | Tester | RESULT: DONE, AC1-AC3 adapted in ReplaySenderTests and LiveSenderCatalogTests, 100 runs each green, facts 5 and 6 confirmed (sonnet/medium · 91,122 tokens · 25 tool uses · 812 s · 48 in · 9,588 out · 1,811,961 cache read · 132,894 cache write · 395,302 weighted) |
+| 2026-12-06 14:37 | 7 Gate stamp | Orchestrator | FAIL on 42589dea04358452d9b2edad270d08cee62016f4 (tier tests): Format check pass; Analyzer gate FAIL; Test (project) pass; scope-check.py --tier tests pass |
+| 2026-12-06 14:38 | 7 Gate stamp | Orchestrator | PASS on 42589dea04358452d9b2edad270d08cee62016f4 (tier tests): Format check pass; Analyzer gate pass; Test (project) pass; scope-check.py --tier tests pass |
