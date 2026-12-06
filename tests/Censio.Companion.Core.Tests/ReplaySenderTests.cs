@@ -536,6 +536,58 @@ public sealed class ReplaySenderTests
     }
 
     /// <summary>
+    /// An accepted hello starts exactly one reply timer: the write of the hello and the wait for its answer share one bound.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task ReplaySenderAcceptedHelloStartsOneReplyTimer()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var timeProvider = CreateTimeProvider();
+        await using var sender = CreateSender(new DuplexReplayConnector(server.ClientSocket), timeProvider, new RecordingLogger(), null);
+
+        // Act
+        await ConnectAcceptedAsync(sender, server);
+
+        // Assert
+        Assert.AreEqual(1, CountReplyTimers(timeProvider), "An accepted hello should start exactly one reply timer");
+    }
+
+    /// <summary>
+    /// The caller's cancellation while the hello's write is pending is rethrown, aborts the socket and records no problem.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task ReplaySenderCancellationDuringHelloWriteIsRethrown()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(server.ClientSocket);
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(socket), CreateTimeProvider(), logger, null);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        socket.HoldSends();
+
+        var connecting = sender.ConnectServerAsync(cancellation.Token);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Act
+        await cancellation.CancelAsync();
+
+        var exception = await Assert.ThrowsAsync<OperationCanceledException>(async () => await connecting.WaitAsync(_guard, TestContext.CancellationToken));
+
+        // Assert
+        Assert.IsNotNull(exception, "The caller's cancellation should be rethrown");
+        Assert.AreEqual(WebSocketState.Aborted, server.ClientSocket.State, "The socket should be aborted");
+        Assert.DoesNotContain(entry => entry.Message.StartsWith("Replay sending failed", StringComparison.Ordinal), logger.Entries, "The cancellation should record no problem");
+    }
+
+    /// <summary>
     /// A connection that ends after the hello, by a close frame or without one, before a send or while its acknowledgement
     /// is awaited, is connection lost.
     /// </summary>
