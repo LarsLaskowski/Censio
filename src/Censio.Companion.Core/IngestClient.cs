@@ -460,22 +460,34 @@ public sealed class IngestClient : IAsyncDisposable
             return Fail(ReplaySendProblemKind.ConnectionLost);
         }
 
-        await socket.SendAsync(written.Utf8Json, WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
-
-        var receiving = ReadMessageAsync(socket, new byte[MaxReplyBytes + 1], false, _lifetime.Token);
         (ContractMessage? Message, ReplaySendProblemKind? Problem) outcome;
 
-        try
+        // One deadline bounds the hello's write and the wait for its answer: the answer is due ReplyTimeout after the hello's write began.
+        // The registration is disposed before the reply is handled, so a deadline that fires later cannot fail an accepted hello.
+        using (var helloTimeout = new CancellationTokenSource(ReplyTimeout, _timeProvider))
+            using (var helloCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            {
+                using (RegisterNoAnswerTimeout(helloTimeout, helloCancel))
+                {
+                    await socket.SendAsync(written.Utf8Json, WebSocketMessageType.Text, true, helloCancel.Token).ConfigureAwait(false);
+
+                    var receiving = ReadMessageAsync(socket, new byte[MaxReplyBytes + 1], false, _lifetime.Token);
+
+                    try
+                    {
+                        outcome = await receiving.WaitAsync(helloCancel.Token).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        await ObserveAsync(receiving, socket).ConfigureAwait(false);
+                    }
+                }
+            }
+
+        // Disposing the registration waited for a deadline callback running on another thread: one that fired after the answer arrived has recorded NoAnswer.
+        if (GetFailure() is { } failure)
         {
-            outcome = await receiving.WaitAsync(ReplyTimeout, _timeProvider, cancellationToken).ConfigureAwait(false);
-        }
-        catch (TimeoutException)
-        {
-            return Fail(ReplaySendProblemKind.NoAnswer);
-        }
-        finally
-        {
-            await ObserveAsync(receiving, socket).ConfigureAwait(false);
+            return failure;
         }
 
         return HandleHelloReply(socket, outcome);
@@ -519,6 +531,29 @@ public sealed class IngestClient : IAsyncDisposable
                     return Fail(ReplaySendProblemKind.InvalidReply);
                 }
         }
+    }
+
+    /// <summary>
+    /// Records no answer when a timeout ends, then cancels the work it bounds.
+    /// </summary>
+    /// <param name="timeout">The timeout</param>
+    /// <param name="cancel">The source that cancels the bounded work</param>
+    /// <returns>The registration of the callback</returns>
+    private CancellationTokenRegistration RegisterNoAnswerTimeout(CancellationTokenSource timeout, CancellationTokenSource cancel)
+    {
+        return timeout.Token.Register(() =>
+                                      {
+                                          Fail(ReplaySendProblemKind.NoAnswer);
+
+                                          try
+                                          {
+                                              cancel.Cancel();
+                                          }
+                                          catch (ObjectDisposedException)
+                                          {
+                                              // the bounded work already ended inside the abort and left its scope
+                                          }
+                                      });
     }
 
     /// <summary>
@@ -575,19 +610,7 @@ public sealed class IngestClient : IAsyncDisposable
         // disposes writeCancel before the callback cancels it.
         using (var writeTimeout = new CancellationTokenSource(ReplyTimeout, _timeProvider))
             using (var writeCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
-                using (writeTimeout.Token.Register(() =>
-                                                   {
-                                                       Fail(ReplaySendProblemKind.NoAnswer);
-
-                                                       try
-                                                       {
-                                                           writeCancel.Cancel();
-                                                       }
-                                                       catch (ObjectDisposedException)
-                                                       {
-                                                           // the write already ended inside the abort and left its scope
-                                                       }
-                                                   }))
+                using (RegisterNoAnswerTimeout(writeTimeout, writeCancel))
                 {
                     try
                     {
