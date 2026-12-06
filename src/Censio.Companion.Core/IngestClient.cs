@@ -571,12 +571,22 @@ public sealed class IngestClient : IAsyncDisposable
         // Taking the send lock and writing the message are bounded by the reply timeout, like the acknowledgement.
         // The timeout records NoAnswer before it cancels the write: cancelling a pending write aborts a real socket, and
         // the receive loop would then record ConnectionLost first.
+        // Disposing the registration does not wait for a callback running on its own thread: the abort inside Fail can end the write, which then
+        // disposes writeCancel before the callback cancels it.
         using (var writeTimeout = new CancellationTokenSource(ReplyTimeout, _timeProvider))
             using (var writeCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
                 using (writeTimeout.Token.Register(() =>
                                                    {
                                                        Fail(ReplaySendProblemKind.NoAnswer);
-                                                       writeCancel.Cancel();
+
+                                                       try
+                                                       {
+                                                           writeCancel.Cancel();
+                                                       }
+                                                       catch (ObjectDisposedException)
+                                                       {
+                                                           // the write already ended inside the abort and left its scope
+                                                       }
                                                    }))
                 {
                     try
