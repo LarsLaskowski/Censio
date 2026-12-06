@@ -547,6 +547,7 @@ public sealed class LiveSenderCatalogTests : IDisposable
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
     [TestCategory("AC4")]
+    [TestCategory("AC3")]
     public async Task LiveSenderRetriesCatalogAfterAcknowledgementTimeout()
     {
         // Arrange
@@ -560,6 +561,8 @@ public sealed class LiveSenderCatalogTests : IDisposable
         await WaitForMessagesAsync(first.Received, 2);
 
         // Act
+        // The hello's wait, the catalog write's bound and the catalog's acknowledgement wait: the clock moves only once the last exists
+        await _timeProvider.WaitForDelaysAsync(IngestClient.ReplyTimeout, 3, TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
         await AdvanceUntilAsync(IngestClient.ReplyTimeout, () => Lines().Contains(NoAnswerLine));
         await AdvanceUntilAsync(TimeSpan.FromSeconds(1), () => _connector.AttemptCount >= 2);
         await WaitForMessagesAsync(second.Received, 3);
