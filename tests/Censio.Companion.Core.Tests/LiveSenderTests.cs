@@ -627,6 +627,48 @@ public sealed class LiveSenderTests : IDisposable
     }
 
     /// <summary>
+    /// A hello whose write does not complete ends the attempt after the reply timeout, not before, as retrying with no
+    /// answer, and a new attempt follows after the first retry delay.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task LiveSenderHelloWriteNeverCompletesRetriesAfterNoAnswer()
+    {
+        // Arrange
+        var timeProvider = CreateTimeProvider();
+        var connector = new QueuedIngestConnector();
+        var sender = CreateSender(connector, timeProvider, Token);
+        var hanging = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(hanging.ClientSocket);
+
+        _servers.Add(hanging);
+        socket.HoldSends();
+        connector.Enqueue(socket);
+        AddServer(connector);
+
+        // Act
+        StartRun(sender);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+        await timeProvider.WaitForDelaysAsync(IngestClient.ReplyTimeout, 1, TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+
+        timeProvider.Advance(IngestClient.ReplyTimeout - TimeSpan.FromTicks(1));
+
+        var isRetryingBefore = Statuses().Any(status => status == Status(LiveSendState.Retrying, ReplaySendProblemKind.NoAnswer));
+
+        timeProvider.Advance(TimeSpan.FromTicks(1));
+
+        await WaitForStatusAsync(LiveSendState.Retrying, ReplaySendProblemKind.NoAnswer, 1);
+        await AdvanceRetryAsync(timeProvider, TimeSpan.FromSeconds(1), 1);
+        await connector.WaitForAttemptsAsync(2, TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.IsFalse(isRetryingBefore, "The attempt should still wait one tick before the reply timeout");
+        Assert.AreEqual(2, connector.AttemptCount, "A new attempt should follow after the first retry delay");
+    }
+
+    /// <summary>
     /// A connection the server ends while a message is in flight shows connection lost, retrying, and the next attempt
     /// connects again (S3).
     /// </summary>

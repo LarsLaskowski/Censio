@@ -486,6 +486,106 @@ public sealed class ReplaySenderTests
     }
 
     /// <summary>
+    /// A hello whose write never completes is no answer once the reply timeout has passed since the start of the write,
+    /// not before, logged once and not as a lost connection, and the socket is aborted.
+    /// </summary>
+    /// <param name="holdMode">How the write hangs: held, abortingOnCancellation or endingOnAbort</param>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [TestCategory("AC2")]
+    [DataRow("held")]
+    [DataRow("abortingOnCancellation")]
+    [DataRow("endingOnAbort")]
+    public async Task ReplaySenderHelloWriteNeverCompletesGivesNoAnswer(string holdMode)
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(server.ClientSocket);
+        var timeProvider = CreateTimeProvider();
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(socket), timeProvider, logger, null);
+
+        HoldHelloWrite(socket, holdMode);
+
+        // Act
+        var connecting = sender.ConnectServerAsync(TestContext.CancellationToken);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+
+        var hasTimer = await WaitForReplyTimersAsync(timeProvider, 1);
+
+        Assert.IsTrue(hasTimer, "The hello's write should be limited by the reply timeout while it is pending");
+
+        timeProvider.Advance(ReplaySender.ReplyTimeout - TimeSpan.FromTicks(1));
+
+        var isCompletedBefore = connecting.IsCompleted;
+
+        timeProvider.Advance(TimeSpan.FromTicks(1));
+
+        var problem = await connecting.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        var messages = logger.Entries.Select(entry => entry.Message).ToArray();
+
+        Assert.IsFalse(isCompletedBefore, "The sender should still wait before the reply timeout");
+        Assert.AreEqual(ReplaySendProblemKind.NoAnswer, problem, "A hello write that does not complete within the reply timeout should be no answer");
+        Assert.ContainsSingle(message => message == "Replay sending failed: server does not answer", messages, "The failure should be logged once, as no answer");
+        Assert.DoesNotContain("Replay sending failed: server connection lost", messages, "The hung hello should not be logged as a lost connection");
+        Assert.AreEqual(WebSocketState.Aborted, server.ClientSocket.State, "The socket should be aborted");
+    }
+
+    /// <summary>
+    /// An accepted hello starts exactly one reply timer: the write and the wait for the answer share one bound.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task ReplaySenderAcceptedHelloStartsOneReplyTimer()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var timeProvider = CreateTimeProvider();
+        await using var sender = CreateSender(new DuplexReplayConnector(server.ClientSocket), timeProvider, new RecordingLogger(), null);
+
+        // Act
+        await ConnectAcceptedAsync(sender, server);
+
+        // Assert
+        Assert.AreEqual(1, CountReplyTimers(timeProvider), "An accepted hello should start exactly one reply timer");
+    }
+
+    /// <summary>
+    /// The caller's cancellation while the hello's write is pending is rethrown, aborts the socket and records no
+    /// problem.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task ReplaySenderCancellationDuringHelloWriteIsRethrown()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(server.ClientSocket);
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(socket), CreateTimeProvider(), logger, null);
+        using var cancellation = new CancellationTokenSource();
+
+        socket.HoldSends();
+
+        // Act
+        var connecting = sender.ConnectServerAsync(cancellation.Token);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+        await cancellation.CancelAsync();
+
+        // Assert
+        await Assert.ThrowsAsync<OperationCanceledException>(() => connecting.WaitAsync(_guard, TestContext.CancellationToken), "The cancelled hello write should rethrow the cancellation");
+        Assert.AreEqual(WebSocketState.Aborted, server.ClientSocket.State, "The cancelled hello write should abort the socket");
+        Assert.IsFalse(logger.Entries.Any(entry => entry.Message.StartsWith("Replay sending failed", StringComparison.Ordinal)), "The cancellation should record no problem");
+    }
+
+    /// <summary>
     /// A connection that ends after the hello, by a close frame or without one, before a send or while its acknowledgement
     /// is awaited, is connection lost.
     /// </summary>
@@ -1643,6 +1743,29 @@ public sealed class ReplaySenderTests
     private static int CountReplyTimers(RecordingTimeProvider timeProvider)
     {
         return timeProvider.Delays.Count(delay => delay == ReplaySender.ReplyTimeout);
+    }
+
+    /// <summary>
+    /// Makes the writes of a socket hang in a mode.
+    /// </summary>
+    /// <param name="socket">The socket</param>
+    /// <param name="holdMode">The mode: held, abortingOnCancellation or endingOnAbort</param>
+    private static void HoldHelloWrite(SendFailingWebSocket socket, string holdMode)
+    {
+        switch (holdMode)
+        {
+            case "abortingOnCancellation":
+                socket.HoldSendsAbortingOnCancellation();
+                break;
+
+            case "endingOnAbort":
+                socket.HoldSendsEndingOnAbort();
+                break;
+
+            default:
+                socket.HoldSends();
+                break;
+        }
     }
 
     /// <summary>
