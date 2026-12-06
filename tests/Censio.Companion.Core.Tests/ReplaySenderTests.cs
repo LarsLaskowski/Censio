@@ -43,6 +43,12 @@ public sealed class ReplaySenderTests
     /// </summary>
     private const int LocalPort = 5117;
 
+    /// <summary>
+    /// The reply timers one send starts: the bound of its write, which is created before the write, and the wait for the
+    /// acknowledgement, which is created only after the write has completed.
+    /// </summary>
+    private const int ReplyTimersPerSend = 2;
+
     #endregion // Constants
 
     #region Fields
@@ -318,6 +324,7 @@ public sealed class ReplaySenderTests
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
     [TestCategory("AC7")]
+    [TestCategory("AC1")]
     public async Task ReplaySenderNoAcknowledgementGivesNoAnswer()
     {
         // Arrange
@@ -334,7 +341,7 @@ public sealed class ReplaySenderTests
 
         await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
-        var isCompletedBefore = await ExpireReplyTimeoutAsync(timeProvider, sending, replyTimers + 1);
+        var isCompletedBefore = await ExpireReplyTimeoutAsync(timeProvider, sending, replyTimers + ReplyTimersPerSend);
         var problem = await sending.WaitAsync(_guard, TestContext.CancellationToken);
         var afterwards = await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
@@ -803,6 +810,7 @@ public sealed class ReplaySenderTests
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
     [TestCategory("AC11")]
+    [TestCategory("AC2")]
     [DataRow("unreachable", "Replay sending failed: server unreachable")]
     [DataRow("tokenRefused", "Replay refused by the server: token refused")]
     [DataRow("companionConnected", "Replay refused by the server: another Companion is connected")]
@@ -1883,7 +1891,7 @@ public sealed class ReplaySenderTests
 
         return failure switch
                {
-                   "noAnswer" => await SendTickWithoutAnswerAsync(sender, server, timeProvider, replyTimers + 1),
+                   "noAnswer" => await SendTickWithoutAnswerAsync(sender, server, timeProvider, replyTimers + ReplyTimersPerSend),
                    "connectionLost" => await SendTickThroughBrokenConnectionAsync(sender, server, false, true),
                    _ => await SendTickWithReplyAsync(sender, server, "otherId")
                };
