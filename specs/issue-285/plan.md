@@ -165,3 +165,35 @@ Related defects found while reading, not fixed here (proposed issues for the orc
    socket (`IngestClient.cs:407-411`) before `DisposeAsync` cancels the lifetime, so the receive loop can call
    `Fail(ConnectionLost)`, and a replay may log `Replay sending failed: server connection lost` at Exit. Unverified:
    found by reading; `ReplaySenderCallerCancellationIsRethrown` does not check the log.
+
+## Challenge notes
+
+I found no major objections and one minor one about how the new test double has to be built.
+
+**What I checked in the code:**
+- The race is real. `SendCoreAsync` links `writeTimeout` into the token it passes to the lock wait and the write (`src/Censio.Companion.Core/IngestClient.cs:572-586`). A failed read maps to `ConnectionLost` (387-390). The receive loop calls `Fail` with it (671). The send path maps the timeout to `TimeoutException`, which becomes `Fail(NoAnswer)` (593-596, 413-418). `Fail` keeps whichever problem arrives first, raises `Failed` once and only then aborts the socket (277-302).
+- The plan does not miss a sibling path:
+  - The hello's answer timeout (470-473) and the acknowledgement timeout (599) both call `Fail` before anything aborts the socket.
+  - The status write (627-631) has no timer.
+  - The catalog upload goes through the same `SendMessageAsync` (210).
+  - The hello's write with no time bound (463) is correctly listed as a follow-up.
+- The fix keeps the caller's cancellation intact. With `writeCancel` linked to the caller's `cancellationToken`, the catch filter at 593 still lets that cancellation through to `AbortSocket` and the rethrow (407-411).
+- Moving `Failed` onto the timer's thread is safe:
+  - `ReplaySender.OnClientFailed` only logs (`src/Censio.Companion.Core/ReplaySender.cs:415-418`).
+  - The `Failed` handler in `src/Censio.Companion.Core/LiveSender.cs:1037-1039` completes a `TaskCompletionSource` that runs its continuations asynchronously.
+  - The callback holds no lock while it runs, so disposing the registration cannot deadlock.
+- The replay logs a failure only from `OnClientFailed`, so "logged exactly once" in AC1 can be tested.
+- The test double: `SendFailingWebSocket.Abort` only forwards to the inner socket, and `HoldAsync` ends on the token without aborting (`tests/Censio.Companion.Core.Tests/SendFailingWebSocket.cs`), so fact 7 is right.
+- The existing test keeps its `AC7` category. Adding `AC2` as a second category is allowed (`docs/UNIT_TESTS.md:101-106`).
+
+**Objection:**
+- `minor`: AC1's new test only fails on the unfixed code every time if the receive loop reaches `Fail(ConnectionLost)` within the same callback, before the held send ends. That works only if the receive completes inline: `ReadMessageAsync` (`IngestClient.cs:349`) and `ReceiveLoopAsync` (`IngestClient.cs:660`) both await with `ConfigureAwait(false)`.
+  - Instruction to the Tester: in `HoldSendsAbortingOnCancellation`, wrap the pending `ReceiveAsync` (the `ArraySegment` overload, which `IngestClient.cs:349` uses) in a `TaskCompletionSource` created **without** `TaskCreationOptions.RunContinuationsAsynchronously`. Every other `TaskCompletionSource` in this double has that option. Ignore and observe the inner socket's receive that ends later.
+  - When the test is run against the unfixed code, confirm that the run logs `Replay sending failed: server connection lost`, not just that the test failed.
+  - Why this is minor: the plan already says what is intended ("on the aborting thread"). This is a detail the Tester can follow without changing the plan.
+
+Relevant files:
+- /home/user/Censio/specs/issue-285/plan.md
+- /home/user/Censio/src/Censio.Companion.Core/IngestClient.cs
+- /home/user/Censio/tests/Censio.Companion.Core.Tests/SendFailingWebSocket.cs
+- /home/user/Censio/tests/Censio.Companion.Core.Tests/ReplaySenderTests.cs
