@@ -14,3 +14,5 @@ are quoted in full.
 | 2026-12-06 22:57 | 6 Coverage | Tester | RESULT: PASS. Deferred test added; coverage gate pass (new code 100%) (sonnet/medium · 78,249 tokens · 10 tool uses · 237 s · 18 in · 3,457 out · 616,984 cache read · 33,011 cache write · 120,265 weighted) |
 | 2026-12-06 22:57 | 6 Documentation | Orchestrator | written in 6 Implement |
 | 2026-12-06 23:00 | 7 Gate stamp | Orchestrator | PASS on 13e2805918f3f3e85380e24b6dd8fb33dc9978b3 (tier standard): Format check pass; Analyzer gate pass; Test with coverage pass; Coverage gate pass; decision-check.py pass; scope-check.py pass · figure-check.py 0 hit(s) |
+| 2026-12-06 23:01 | 8 Review | Reviewer | VERDICT: BLOCKING 0 \| NON-BLOCKING 2 on 13e2805918f3f3e85380e24b6dd8fb33dc9978b3. (1) drop AC1 tag from IngestClientCancellationAfterDisposeIsRethrownWithoutFailure; (2) rewrap replay-sending.md line (verbatim) (opus/medium · 52,554 tokens · 11 tool uses · 72 s · 20 in · 7,439 out · 370,660 cache read · 50,701 cache write · 238,248 weighted) |
+| 2026-12-06 23:01 | 8 Verbatim fix | Orchestrator | verbatim: [NON-BLOCKING, verbatim] docs/areas/replay-sending.md:136 |
