@@ -46,6 +46,17 @@ public sealed class SendFailingWebSocket : WebSocket
     private volatile bool _isAbortingOnCancellation;
 
     /// <summary>
+    /// Whether <see cref="Abort" /> ends a held send at once, on the aborting thread.
+    /// </summary>
+    private volatile bool _isEndingOnAbort;
+
+    /// <summary>
+    /// The held send that <see cref="Abort" /> ends, or <see langword="null" />. Created without
+    /// <see cref="TaskCreationOptions.RunContinuationsAsynchronously" />.
+    /// </summary>
+    private volatile TaskCompletionSource? _abortableSend;
+
+    /// <summary>
     /// The receive that is pending now, or <see langword="null" />.
     /// </summary>
     private volatile TaskCompletionSource<WebSocketReceiveResult>? _pendingReceive;
@@ -124,6 +135,17 @@ public sealed class SendFailingWebSocket : WebSocket
     }
 
     /// <summary>
+    /// Makes every following message send wait as by <see cref="HoldSends" />, except that <see cref="Abort" /> ends a
+    /// held send at once with an <see cref="OperationCanceledException" />, and the send's continuation runs on the
+    /// aborting thread. It models an abort that completes the write inline. The token of the held send still ends it.
+    /// </summary>
+    public void HoldSendsEndingOnAbort()
+    {
+        _isEndingOnAbort = true;
+        HoldSends();
+    }
+
+    /// <summary>
     /// Lets the held sends fail.
     /// </summary>
     public void ReleaseSends()
@@ -161,6 +183,23 @@ public sealed class SendFailingWebSocket : WebSocket
     private async ValueTask HoldAsync(CancellationToken cancellationToken)
     {
         _heldSend.TrySetResult();
+
+        if (_isEndingOnAbort)
+        {
+            // Deliberately without RunContinuationsAsynchronously: ending the send in Abort runs its continuation inline.
+            var aborted = new TaskCompletionSource();
+
+            _abortableSend = aborted;
+
+            using var cancellation = cancellationToken.Register(() => aborted.TrySetCanceled(cancellationToken));
+
+            _ = _releasedSends.Task.ContinueWith(_ => aborted.TrySetException(new IOException("The connection's writes failed.")),
+                                                 CancellationToken.None,
+                                                 TaskContinuationOptions.ExecuteSynchronously,
+                                                 TaskScheduler.Default);
+
+            await aborted.Task.ConfigureAwait(false);
+        }
 
         if (_isAbortingOnCancellation)
         {
@@ -208,6 +247,8 @@ public sealed class SendFailingWebSocket : WebSocket
     public override void Abort()
     {
         _inner.Abort();
+
+        _abortableSend?.TrySetException(new OperationCanceledException("The socket was aborted."));
 
         if (_isAbortingOnCancellation)
         {

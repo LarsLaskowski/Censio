@@ -447,6 +447,45 @@ public sealed class ReplaySenderTests
     }
 
     /// <summary>
+    /// A write that is still pending at the reply timeout on a socket whose abort ends the pending write inline, on the
+    /// aborting thread, is no answer, logged once, and the sender stays usable until it is disposed.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task ReplaySenderWriteTimeoutWithSendEndedByAbortGivesNoAnswer()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(server.ClientSocket);
+        var timeProvider = CreateTimeProvider();
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(socket), timeProvider, logger, null);
+
+        await ConnectAcceptedAsync(sender, server);
+        socket.HoldSendsEndingOnAbort();
+
+        var replyTimers = CountReplyTimers(timeProvider);
+
+        // Act
+        var sending = sender.SendTickAsync(CreateTick(1), TestContext.CancellationToken);
+        var hasTimer = await WaitForReplyTimersAsync(timeProvider, replyTimers + 1);
+
+        Assert.IsTrue(hasTimer, "The write of the tick should be limited by the reply timeout");
+
+        timeProvider.Advance(ReplaySender.ReplyTimeout - TimeSpan.FromTicks(1));
+        timeProvider.Advance(TimeSpan.FromTicks(1));
+
+        var problem = await sending.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        var messages = logger.Entries.Select(entry => entry.Message).ToArray();
+
+        Assert.AreEqual(ReplaySendProblemKind.NoAnswer, problem, "A write ended by the abort at the reply timeout should be no answer");
+        Assert.ContainsSingle(message => message == "Replay sending failed: server does not answer", messages, "The failure should be logged once, as no answer");
+    }
+
+    /// <summary>
     /// A connection that ends after the hello, by a close frame or without one, before a send or while its acknowledgement
     /// is awaited, is connection lost.
     /// </summary>
