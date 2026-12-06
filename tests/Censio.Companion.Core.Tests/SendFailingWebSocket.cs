@@ -51,6 +51,11 @@ public sealed class SendFailingWebSocket : WebSocket
     private volatile bool _isEndingOnAbort;
 
     /// <summary>
+    /// Whether <see cref="Abort" /> ends the pending receive at once, on the aborting thread, while sends pass through.
+    /// </summary>
+    private volatile bool _isEndingReceivesOnAbort;
+
+    /// <summary>
     /// The held send that <see cref="Abort" /> ends, or <see langword="null" />. Created without
     /// <see cref="TaskCreationOptions.RunContinuationsAsynchronously" />.
     /// </summary>
@@ -143,6 +148,17 @@ public sealed class SendFailingWebSocket : WebSocket
     {
         _isEndingOnAbort = true;
         HoldSends();
+    }
+
+    /// <summary>
+    /// Makes <see cref="Abort" /> end the pending receive of <see cref="ReceiveAsync(ArraySegment{byte}, CancellationToken)" />
+    /// at once, on the aborting thread, with an <see cref="OperationCanceledException" />, while writes pass through: a
+    /// deliberate worst-case ordering (the real receive ends asynchronously) that lets a receive loop reach its failure
+    /// before the code that aborted the socket continues.
+    /// </summary>
+    public void EndReceivesOnAbort()
+    {
+        _isEndingReceivesOnAbort = true;
     }
 
     /// <summary>
@@ -250,7 +266,7 @@ public sealed class SendFailingWebSocket : WebSocket
 
         _abortableSend?.TrySetException(new OperationCanceledException("The socket was aborted."));
 
-        if (_isAbortingOnCancellation)
+        if (_isAbortingOnCancellation || _isEndingReceivesOnAbort)
         {
             _pendingReceive?.TrySetException(new OperationCanceledException("The socket was aborted."));
         }
