@@ -569,32 +569,39 @@ public sealed class IngestClient : IAsyncDisposable
         await Task.Yield();
 
         // Taking the send lock and writing the message are bounded by the reply timeout, like the acknowledgement.
+        // The timeout records NoAnswer before it cancels the write: cancelling a pending write aborts a real socket, and
+        // the receive loop would then record ConnectionLost first.
         using (var writeTimeout = new CancellationTokenSource(ReplyTimeout, _timeProvider))
-            using (var writeLinked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, writeTimeout.Token))
-            {
-                try
+            using (var writeCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+                using (writeTimeout.Token.Register(() =>
+                                                   {
+                                                       Fail(ReplaySendProblemKind.NoAnswer);
+                                                       writeCancel.Cancel();
+                                                   }))
                 {
-                    await _sendLock.WaitAsync(writeLinked.Token).ConfigureAwait(false);
-
                     try
                     {
-                        if (GetFailure() is not null)
-                        {
-                            return null;
-                        }
+                        await _sendLock.WaitAsync(writeCancel.Token).ConfigureAwait(false);
 
-                        await socket.SendAsync(data, WebSocketMessageType.Text, true, writeLinked.Token).ConfigureAwait(false);
+                        try
+                        {
+                            if (GetFailure() is not null)
+                            {
+                                return null;
+                            }
+
+                            await socket.SendAsync(data, WebSocketMessageType.Text, true, writeCancel.Token).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            _sendLock.Release();
+                        }
                     }
-                    finally
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested == false && writeTimeout.IsCancellationRequested)
                     {
-                        _sendLock.Release();
+                        throw new TimeoutException("The server did not take the message in time.");
                     }
                 }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested == false && writeTimeout.IsCancellationRequested)
-                {
-                    throw new TimeoutException("The server did not take the message in time.");
-                }
-            }
 
         return await awaited.Task.WaitAsync(ReplyTimeout, _timeProvider, cancellationToken).ConfigureAwait(false);
     }
