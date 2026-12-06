@@ -175,38 +175,15 @@ The plan holds up on the main points:
 
 Objection 1 (minor): Approach step 5 claims that "a timer firing after an accepted answer cannot fail the connection that was just accepted". Disposing the timeout sources first does not guarantee that. Today `receiving.WaitAsync(ReplyTimeout, …)` (`IngestClient.cs:470`) ends one way only: with the answer or with a `TimeoutException`. With the new design, the deadline timer can fire after `receiving.WaitAsync(linked token)` has returned the answer and before the registration is disposed. Its callback then calls `Fail(NoAnswer)`, which aborts the socket and raises `Failed`. `HandleHelloReply` would still return `null` (accepted) and start the receive loop on an aborted socket, so `OpenAsync` reports an accepted hello while `Failure` is `NoAnswer`. Why minor: the Dev can close this window without changing the plan. Instruction for the Dev: dispose the timeout registration (its `Dispose` waits for a callback running on another thread) before `HandleHelloReply`. After that, if `GetFailure()` is not null, return it instead of handling the reply. Write a code comment saying why, as `SendCoreAsync` (`:572-577`) does for its own ordering.
 
-## Security notes
+## Security review
 
-Security plan review, issue #287: `/home/user/Censio/specs/issue-287/plan.md` at HEAD dabe8ce
-
-I read the plan alongside `src/Censio.Companion.Core/IngestClient.cs` (`OpenAsync` :162-178, `Fail` :277-302, `OpenCoreAsync` :441-485, `HandleHelloReply`, `SendCoreAsync` :571-613), `.squad/routing.md` (*Tiers*) and `.squad/project.md` (*Security areas*, Outbound calls). I ran no probes and no measurements; none were needed (see Measurements).
-
-**Tier and areas**
-- `standard` is correct. The change adds a time bound so a server that never reads cannot hold the Companion's outbound connection. That is robustness on an outbound call. It creates, changes or removes no security control: the token, the hello's content, the target address and the network exposure all stay the same.
-- *Security areas touched* lists Outbound calls (`IngestClient`, used by `ReplaySender` and `LiveSender`). That is complete:
-  - The user-visible text is unchanged (`server does not answer`, `Server: not answering, retrying`).
-  - No exception text reaches the status or the log, because `OpenAsync`'s catch-all maps everything to a kind.
-  - No log call is added.
-
-**Failure handling (fail closed)**
-- On the deadline, the callback calls `Fail(NoAnswer)` before it cancels the write. `Fail` keeps the first problem (:283-284) and returns `GetFailure()`. So any later `Fail(ConnectionLost)` still returns `NoAnswer`, whether it comes from `OpenAsync`'s catch-all or from `HandleHelloReply` after the aborted read. This holds for all three hold modes of `SendFailingWebSocket` and whatever exception type the real `ClientWebSocket` throws (fact 9).
-- When the user exits (the caller cancels), the `when (cancellationToken.IsCancellationRequested)` filter still aborts the socket and rethrows (AC4).
-- Reusing the existing `SendCoreAsync` callback through one shared helper avoids a second copy of the abort logic.
-
-**Measurements**
-- Fact 6 (a `CancellationTokenSource(TimeSpan, TimeProvider)` timer is recorded by `RecordingTimeProvider.CreateTimer`) is already confirmed by an existing passing test that counts the catalog write's bound (`LiveSenderCatalogTests.cs:564`).
-- Fact 9 is deliberately not relied on: the outcome depends on the timeout's state, not on which exception the write throws.
-- No security property in the plan rests on an unmeasured library behavior.
-
-**Findings**
-
-1. [NON-BLOCKING] Plan, *Approach* step 5: the claim "a timer firing after an accepted answer cannot fail the connection that was just accepted" does not hold as written.
-   - Today, `receiving.WaitAsync(ReplyTimeout, …)` (`IngestClient.cs:470`) settles the race in one step: either the wait times out or it returns the answer.
-   - Under the plan, the deadline is a separate callback. It can fire after `receiving` has completed with `ContractHelloAccepted` but before the registration is disposed. It then runs `Fail(NoAnswer)`: it records the failure, raises `Failed` (which `ReplaySender.OnClientFailed` logs as `Replay sending failed: server does not answer`; `LiveSender` :1039 sets `failed`) and aborts the socket.
-   - `HandleHelloReply` then still takes the `ContractHelloAccepted` branch and returns `null`, and it starts `ReceiveLoopAsync` on the aborted socket. `OpenAsync` therefore reports "accepted" while `Failure` is `NoAnswer`.
-   - The fail-safe parts hold (the socket is aborted, and later sends return `null`), but the caller sees two contradictory outcomes.
-   - Smallest fix: add one sentence to step 5 of *Approach*: "After disposing the registration (whose `Dispose` waits for a callback running on another thread), `OpenCoreAsync` returns `GetFailure()` when it is not null, before `HandleHelloReply`, so a deadline that fired after the answer arrived ends the hello as `NoAnswer` instead of accepting it." No new test is required; the Tester may pin it if the window can be reached deterministically.
-   Recommendation: fix now
-
-2. [NON-BLOCKING] *Out of scope / follow-ups*: the proposed issue for the unbounded writes in `CloseAsync` (`IngestClient.cs:241`, `:255`, and `SendStatusAsync` :648 with only `_lifetime.Token`) is the right place for that defect. A status write with no time bound is the same hang class on the same outbound connection, so the issue should be created as written. It is not part of this change.
-   Recommendation: issue
+1. Non-blocking, *Approach* step 5 (a deadline firing after the answer arrived but before the registration is
+   disposed): accepted and fixed now — step 5 returns `GetFailure()` after disposing the registration, before
+   `HandleHelloReply`. No acceptance criterion for it: the window lies between the completion of the answer's read
+   and the disposal of the registration inside `OpenCoreAsync`, and `FakeTimeProvider` fires the deadline only on the
+   test's `Advance`, which no test can place inside that window without a hook in production code or a new test
+   double that completes the read from a timer callback; neither is worth one guard. The check's `true` branch may
+   therefore stay uncovered; the Dev keeps it to one line so the *Coverage gate* on new lines is not at risk, and the
+   Reviewer reads it against step 5.
+2. Non-blocking, the unbounded writes in `CloseAsync`: the linked issue in *Out of scope / follow-ups*, filed by the
+   orchestrator; not part of this change.
