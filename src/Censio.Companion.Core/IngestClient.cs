@@ -167,7 +167,7 @@ public sealed class IngestClient : IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            AbortSocket();
+            AbortForCaller();
 
             throw;
         }
@@ -257,7 +257,7 @@ public sealed class IngestClient : IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            AbortSocket();
+            AbortForCaller();
 
             throw;
         }
@@ -406,7 +406,7 @@ public sealed class IngestClient : IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            AbortSocket();
+            AbortForCaller();
 
             throw;
         }
@@ -606,35 +606,38 @@ public sealed class IngestClient : IAsyncDisposable
         // Taking the send lock and writing the message are bounded by the reply timeout, like the acknowledgement.
         // The timeout records NoAnswer before it cancels the write: cancelling a pending write aborts a real socket, and
         // the receive loop would then record ConnectionLost first.
+        // The caller's cancellation ends the client's lifetime, which cancels the write: a real socket that aborts on that
+        // cancellation does so with the lifetime already ended, so the receive loop records no failure.
         // Disposing the registration does not wait for a callback running on its own thread: the abort inside Fail can end the write, which then
         // disposes writeCancel before the callback cancels it.
         using (var writeTimeout = new CancellationTokenSource(ReplyTimeout, _timeProvider))
-            using (var writeCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            using (var writeCancel = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token))
                 using (RegisterNoAnswerTimeout(writeTimeout, writeCancel))
-                {
-                    try
+                    using (cancellationToken.Register(EndLifetime))
                     {
-                        await _sendLock.WaitAsync(writeCancel.Token).ConfigureAwait(false);
-
                         try
                         {
-                            if (GetFailure() is not null)
-                            {
-                                return null;
-                            }
+                            await _sendLock.WaitAsync(writeCancel.Token).ConfigureAwait(false);
 
-                            await socket.SendAsync(data, WebSocketMessageType.Text, true, writeCancel.Token).ConfigureAwait(false);
+                            try
+                            {
+                                if (GetFailure() is not null)
+                                {
+                                    return null;
+                                }
+
+                                await socket.SendAsync(data, WebSocketMessageType.Text, true, writeCancel.Token).ConfigureAwait(false);
+                            }
+                            finally
+                            {
+                                _sendLock.Release();
+                            }
                         }
-                        finally
+                        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested == false && writeTimeout.IsCancellationRequested)
                         {
-                            _sendLock.Release();
+                            throw new TimeoutException("The server did not take the message in time.");
                         }
                     }
-                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested == false && writeTimeout.IsCancellationRequested)
-                    {
-                        throw new TimeoutException("The server did not take the message in time.");
-                    }
-                }
 
         return await awaited.Task.WaitAsync(ReplyTimeout, _timeProvider, cancellationToken).ConfigureAwait(false);
     }
@@ -675,9 +678,9 @@ public sealed class IngestClient : IAsyncDisposable
                 _sendLock.Release();
             }
         }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        catch (Exception) when (_lifetime.IsCancellationRequested)
         {
-            // The client is disposed.
+            // The owner ended the connection: nothing more is recorded.
         }
         catch (Exception)
         {
@@ -773,6 +776,30 @@ public sealed class IngestClient : IAsyncDisposable
         {
             return _isClosing;
         }
+    }
+
+    /// <summary>
+    /// Ends the lifetime of the client, which silences the receive loop and the status sends.
+    /// </summary>
+    private void EndLifetime()
+    {
+        try
+        {
+            _lifetime.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The client is already disposed, its lifetime ended.
+        }
+    }
+
+    /// <summary>
+    /// Aborts the socket on behalf of the caller's cancellation, after the lifetime ended.
+    /// </summary>
+    private void AbortForCaller()
+    {
+        EndLifetime();
+        AbortSocket();
     }
 
     /// <summary>

@@ -133,7 +133,7 @@ what the server does with them in [`ingest.md`](ingest.md).
 - A server failure ends the run with its reason when the replay next sends a message, or at the end of the recording
   when none follows, so a pause of the recording delays it; the connection itself is aborted at once, what the server
   acknowledged before stays stored and nothing is resent or retried.
-- `Exit` during a run aborts the connection at once and raises no further status; an unacknowledged message may or may
+- `Exit` during a run aborts the connection at once, raises no further status and logs no failure; an unacknowledged message may or may
   not be stored.
 
 ### Status texts and looks
