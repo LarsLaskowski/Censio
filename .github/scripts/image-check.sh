@@ -116,6 +116,25 @@ wait_http()
     fi
 }
 
+# Returns 1 when no line of the container's log matches the grep arguments within 20 tries 0.5 s apart. The log is
+# read whole first: piped into grep -q, a match would end docker logs with SIGPIPE and fail the pipeline (pipefail).
+poll_log()
+{
+    local name="$1"
+    shift
+    local log
+    local try
+
+    for ((try = 0; try < 20; try++)); do
+        log="$(docker logs "$name" 2>&1 || true)"
+        if grep -q "$@" <<< "$log"; then
+            return 0
+        fi
+        sleep 0.5
+    done
+    return 1
+}
+
 wait_healthy()
 {
     local case_name="$1"
@@ -209,7 +228,7 @@ if [[ -z "$script_path" ]]; then
 fi
 curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:18080/${script_path}" \
     || fail "AC2 script" "200 for ${script_path}" "request failed"
-if ! docker logs "$main" 2>&1 | grep -E 'Now listening on:.*8080' > /dev/null; then
+if ! poll_log "$main" -E 'Now listening on:.*8080'; then
     fail "AC2 log" "'Now listening on:' with 8080" "$missing"
 fi
 
@@ -234,7 +253,7 @@ step "I29-AC1: the first start creates /config/censio.db"
 database_file="/config/censio.db"
 docker exec "$main" test -f "$database_file" || fail "I29-AC1" "${database_file} exists after the first start" "$missing"
 created_text="The database '${database_file}' was created."
-if ! docker logs "$main" 2>&1 | grep -Fq -- "$created_text"; then
+if ! poll_log "$main" -F -- "$created_text"; then
     fail "I29-AC1 log" "log line '${created_text}'" "$line_missing"
 fi
 
@@ -251,7 +270,7 @@ token_file="/config/ingest-token"
 docker exec "$main" test -f "$token_file" || fail "F33-AC1" "${token_file} exists after the first start" "$missing"
 expect_equal "F33-AC1 mode and owner" "600:1654" "$(docker exec "$main" stat -c %a:%u "$token_file")"
 generated_text="An ingest token was generated and stored in '${token_file}'."
-if ! docker logs "$main" 2>&1 | grep -Fq -- "$generated_text"; then
+if ! poll_log "$main" -F -- "$generated_text"; then
     fail "F33-AC1 log" "log line '${generated_text}'" "$line_missing"
 fi
 token_hash="$(docker exec "$main" sha256sum "$token_file" 2> /dev/null | cut -d ' ' -f 1 || true)"
@@ -280,17 +299,17 @@ reused_files="$(docker exec "$reuse_container" find "$key_directory" -maxdepth 1
 expect_equal "I64-AC7b key files" "$key_files" "$reused_files"
 opened_text="The database '${database_file}' was opened."
 step "I29-AC2: a new container on the same volume opens the database"
-if ! docker logs "$reuse_container" 2>&1 | grep -Fq -- "$opened_text"; then
+if ! poll_log "$reuse_container" -F -- "$opened_text"; then
     fail "I29-AC2 log" "log line '${opened_text}'" "$line_missing"
 fi
 step "F33-AC2: a new container on the same volume reads the same ingest token"
 reused_hash="$(docker exec "$reuse_container" sha256sum "$token_file" 2> /dev/null | cut -d ' ' -f 1 || true)"
 expect_equal "F33-AC2 token hash" "$token_hash" "$reused_hash"
 read_text="The ingest token is read from '${token_file}'."
-reuse_log="$(docker logs "$reuse_container" 2>&1)"
-if ! grep -Fq -- "$read_text" <<< "$reuse_log"; then
+if ! poll_log "$reuse_container" -F -- "$read_text"; then
     fail "F33-AC2 log" "log line '${read_text}'" "$line_missing"
 fi
+reuse_log="$(docker logs "$reuse_container" 2>&1)"
 if grep -Fq -- "$generated_text" <<< "$reuse_log"; then
     fail "F33-AC2 log" "no line '${generated_text}'" "line present"
 fi
