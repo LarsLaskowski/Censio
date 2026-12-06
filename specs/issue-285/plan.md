@@ -43,6 +43,9 @@ lost, retrying` instead of `Server: not answering, retrying`).
 - AC2: Unchanged behavior: a write that never completes is still not finished one tick before the reply timeout and is
   `NoAnswer` at it, with exactly one reply-timeout timer for the write (also behind a hanging status write); the
   caller's cancellation of a send is still rethrown and aborts the connection.
+- AC3: When the socket's abort ends the pending write at once, on the aborting thread, the write timeout still ends the
+  send with `NoAnswer`, logged once, and no exception leaves the timer's callback (on a real timer it would end the
+  process). Decided by the write timeout's callback in `IngestClient.SendCoreAsync`.
 
 ## Tests per criterion
 
@@ -50,11 +53,17 @@ lost, retrying` instead of `Server: not answering, retrying`).
 | -- | ------- | --------- |
 | AC1 | `ReplaySenderWriteTimeoutOnAbortingSocketGivesNoAnswer` (new) | `tests/Censio.Companion.Core.Tests/ReplaySenderTests.cs` |
 | AC2 | `ReplaySenderSendNeverCompletesGivesNoAnswer` (both rows), `ReplaySenderCallerCancellationIsRethrown` (existing, unchanged but for the added `[TestCategory("AC2")]`) | `tests/Censio.Companion.Core.Tests/ReplaySenderTests.cs` |
+| AC3 | `ReplaySenderWriteTimeoutWithSendEndedByAbortGivesNoAnswer` (new) | `tests/Censio.Companion.Core.Tests/ReplaySenderTests.cs` |
 
 AC1's test, Arrange as `ReplaySenderSendNeverCompletesGivesNoAnswer` (`isStatusWriteHanging = false`) with the new
 mode of the double (*Test files*): advance to one tick before the reply timeout (not completed), then one tick; assert
 the problem `NoAnswer`, exactly one `Replay sending failed: server does not answer` entry and no
 `Replay sending failed: server connection lost` entry. It must fail on the unfixed code in step 5 on every run.
+
+AC3's test, Arranged as AC1's but with `HoldSendsEndingOnAbort` (*Test files*): the same two advances, the last one
+must not throw; assert the problem `NoAnswer` and exactly one `Replay sending failed: server does not answer` entry.
+The Tester runs it on `ee4d0b1` first and confirms it fails there because `Advance` throws (an
+`ObjectDisposedException` of `writeCancel`, possibly inside an `AggregateException`), not by an assert.
 
 ## Approach
 
@@ -67,8 +76,12 @@ Record the failure before anything can abort the socket. In `SendCoreAsync`:
 3. Register on `writeTimeout.Token` one callback that calls `Fail(ReplaySendProblemKind.NoAnswer)` first — which
    records `NoAnswer`, raises `Failed`, then aborts the socket (fact 5) — and then `writeCancel.Cancel()`, which ends a
    lock wait or a write on any socket, whether or not its abort ends it (fact 2: it does for the real one). Declare
-   the registration after `writeCancel` so it is disposed first; disposing it waits for a running callback, so
-   `writeCancel` is never cancelled after its disposal.
+   the registration after `writeCancel` so it is disposed first; disposing it waits for a callback running on
+   another thread, but not for one on its own thread: when the abort inside `Fail` ends the write at once on the
+   timer's thread, the send path leaves its `using` blocks inside the callback and `writeCancel` is already disposed
+   when the callback cancels it. The callback therefore wraps `writeCancel.Cancel()` in
+   `try { … } catch (ObjectDisposedException) { … }`, with a comment inside the catch block saying the write has
+   already ended (AC3). An unhandled exception there would end the process.
 4. The existing catch maps the resulting `OperationCanceledException` (caller not cancelled, `writeTimeout` cancelled)
    to `TimeoutException` → `Fail(NoAnswer)`, a no-op now; any other exception of the aborted write reaches
    `Fail(ConnectionLost)`, also a no-op. The receive loop's `Fail(ConnectionLost)` after the abort is a no-op too.
@@ -84,7 +97,10 @@ Early draft PR: no
 ## Options considered
 
 - **Chosen: the timeout's callback records `NoAnswer` before the write is cancelled** — one place, deterministic,
-  independent of how a socket reacts to cancellation.
+  independent of how a socket reacts to cancellation or abort (AC3 covers an abort that ends the write inline).
+- **Tolerate the disposed `writeCancel` with a flag that the send path sets before it leaves the scope**, checked by
+  the callback before `Cancel` (round-1 finding): lost — correct only together with the dispose-waits rule for
+  other threads, while the `ObjectDisposedException` catch is correct on its own and local to the callback.
 - **Register a callback on the existing linked timeout token and rely on callback order** (LIFO on one
   `CancellationTokenSource`): lost — the order of callbacks is an implementation detail of the runtime, not a
   documented guarantee.
@@ -119,6 +135,14 @@ None: the change is private to `IngestClient.SendCoreAsync`; no skeleton (step 4
   deliberate worst-case ordering (the real receive ends asynchronously), chosen so the receive loop reaches `Fail`
   before the send path on the unfixed code on every run. Its XML documentation says both. `HoldSends` and the
   existing tests are unchanged.
+- `tests/Censio.Companion.Core.Tests/SendFailingWebSocket.cs` — new public method `public void HoldSendsEndingOnAbort()`
+  (Tester, amendment AC3): every following message send is held as by `HoldSends`, and `Abort()` ends a held send at
+  once with an `OperationCanceledException`, through a `TaskCompletionSource` created **without**
+  `RunContinuationsAsynchronously`, so the send's awaiting continuation runs on the aborting thread (the reviewer's
+  probe, `/tmp/claude-0/s/444654161379/scratchpad/odeprobe/Program.cs`, shows the shape). The cancellation of the
+  held send's token also ends it, as in `HoldSends`. The existing double cannot cover AC3: in
+  `HoldSendsAbortingOnCancellation`, `Abort()` ends only the receive, and the held send ends from the token's own
+  callback, after `Cancel` has started. XML documentation says it models an abort that completes the write inline.
 
 Existing test code that calls a changed signature: none.
 
@@ -197,3 +221,9 @@ Relevant files:
 - /home/user/Censio/src/Censio.Companion.Core/IngestClient.cs
 - /home/user/Censio/tests/Censio.Companion.Core.Tests/SendFailingWebSocket.cs
 - /home/user/Censio/tests/Censio.Companion.Core.Tests/ReplaySenderTests.cs
+
+## Amendments
+
+| Criterion | Change | Reason | Step | Decided by |
+| --------- | ------ | ------ | ---- | ---------- |
+| AC3 | added: the write timeout tolerates an abort that ends the write inline on the timer's thread | review round 1 (non-blocking): `writeCancel.Cancel()` after its disposal threw `ObjectDisposedException` on the timer thread in a probe | 8 | Lead |
