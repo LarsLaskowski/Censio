@@ -263,7 +263,6 @@ public sealed class IngestClientTests
     /// </summary>
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
-    [TestCategory("AC1")]
     public async Task IngestClientCancellationAfterDisposeIsRethrownWithoutFailure()
     {
         // Arrange
