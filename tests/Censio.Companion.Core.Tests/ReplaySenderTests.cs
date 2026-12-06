@@ -359,6 +359,7 @@ public sealed class ReplaySenderTests
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
     [TestCategory("AC7")]
+    [TestCategory("AC2")]
     [DataRow(false)]
     [DataRow(true)]
     public async Task ReplaySenderSendNeverCompletesGivesNoAnswer(bool isStatusWriteHanging)
@@ -399,6 +400,50 @@ public sealed class ReplaySenderTests
         Assert.IsFalse(isCompletedBefore, "The sender should still wait before the reply timeout");
         Assert.AreEqual(ReplaySendProblemKind.NoAnswer, problem, "A write that does not complete within the reply timeout should be no answer");
         Assert.AreEqual(1, socket.FailedSendCount, "Only the first held write should have reached the socket");
+    }
+
+    /// <summary>
+    /// A write that is still pending at the reply timeout on a socket that aborts itself when the token of the write is
+    /// cancelled, and whose pending receive then fails, is no answer, logged once, and not a lost connection.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task ReplaySenderWriteTimeoutOnAbortingSocketGivesNoAnswer()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(server.ClientSocket);
+        var timeProvider = CreateTimeProvider();
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(socket), timeProvider, logger, null);
+
+        await ConnectAcceptedAsync(sender, server);
+        socket.HoldSendsAbortingOnCancellation();
+
+        var replyTimers = CountReplyTimers(timeProvider);
+
+        // Act
+        var sending = sender.SendTickAsync(CreateTick(1), TestContext.CancellationToken);
+        var hasTimer = await WaitForReplyTimersAsync(timeProvider, replyTimers + 1);
+
+        Assert.IsTrue(hasTimer, "The write of the tick should be limited by the reply timeout");
+
+        timeProvider.Advance(ReplaySender.ReplyTimeout - TimeSpan.FromTicks(1));
+
+        var isCompletedBefore = sending.IsCompleted;
+
+        timeProvider.Advance(TimeSpan.FromTicks(1));
+
+        var problem = await sending.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        var messages = logger.Entries.Select(entry => entry.Message).ToArray();
+
+        Assert.IsFalse(isCompletedBefore, "The sender should still wait before the reply timeout");
+        Assert.AreEqual(ReplaySendProblemKind.NoAnswer, problem, "A write that does not complete within the reply timeout should be no answer, whatever the aborted socket's receive reports");
+        Assert.ContainsSingle(message => message == "Replay sending failed: server does not answer", messages, "The failure should be logged once, as no answer");
+        Assert.DoesNotContain("Replay sending failed: server connection lost", messages, "The aborted socket should not be logged as a lost connection");
     }
 
     /// <summary>
@@ -1057,6 +1102,7 @@ public sealed class ReplaySenderTests
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
     [TestCategory("AC10")]
+    [TestCategory("AC2")]
     [DataRow("connect")]
     [DataRow("send")]
     [DataRow("close")]
