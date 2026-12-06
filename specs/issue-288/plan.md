@@ -174,3 +174,39 @@ may or may not be stored as before, and real failures are still recorded once (A
 
 - A `DisposeAsync` during a pending send (no caller's cancellation) still records `ConnectionLost`; no product flow does
   that — both senders cancel or finish their sends before disposing — so it stays as it is.
+
+## Challenge notes
+
+### Devil's Advocate: plan review for issue #288 (`specs/issue-288/plan.md`)
+
+The plan holds up. I read issue #288 through the REST API, and it matches the plan's description. I checked the plan's claims against `/home/user/Censio/src/Censio.Companion.Core/IngestClient.cs` and found them correct:
+- The caller's cancellation aborts the socket first: line 409 calls `AbortSocket()`, and `DisposeAsync` only ends `_lifetime` later, at line 815.
+- The receive loop's only guards are the lifetime and `IsClosing()` (line 702).
+- A cancelled pending write aborts the socket inside the token callback, because `writeCancel` is linked to the caller's token (line 612).
+- The status send stays silent only for an `OperationCanceledException` thrown after the lifetime has ended (line 678).
+
+On the other points:
+- **Fact 8 (live sending):** confirmed. `LiveSender.cs:1039` only completes a `TaskCompletionSource`, and the cancellation is rethrown at `:1059`.
+- **Fact 7 (connect and close):** confirmed.
+- **Scope:** the open and close catches are covered. Ordering the end of the lifetime before every abort closes both the pending-write path and the status-send path.
+- **Step 3 deadlocks:** I traced the risks of the new registration on the caller's token. Disposing it from its own callback, or from another thread while `_lifetime.Cancel()` runs, does not wait on anything the disposing thread holds.
+- **AC5:** the write-timeout tests are unaffected. The filter at `:633` still turns the timeout into `NoAnswer`, because `writeTimeout` is cancelled before `writeCancel`.
+
+No major objections. Three minor ones, each written as an instruction:
+
+1. **(minor) Test the client's own state, not only the replay log.** The plan rejects the fix in `ReplaySender` because it "leaves `IngestClient.Failure` wrong". Yet no criterion checks `Failure` or `Failed`, and live sending reads `client.Failure` (`LiveSender.cs:1470`, `:1533`, `:1651`).
+   - Tester: in `/home/user/Censio/tests/Censio.Companion.Core.Tests/IngestClientTests.cs`, add one test for the caller's cancellation while a write is pending (`HoldSendsAbortingOnCancellation`).
+   - It asserts that `Failure` is null and `Failed` is never raised, even after `DisposeAsync`.
+   - Why minor: the replay log tests already detect the defect; this only pins the contract the plan gives as its reason.
+
+2. **(minor) The `ObjectDisposedException` catch in `EndLifetime` can be reached, and no test covers it.** The plan says no file of the change is beyond unit tests, but names no test for this branch.
+   - How it is reached: a send waits for its acknowledgement (line 639), the client is disposed (`_lifetime.Dispose()` at line 823), and then the caller cancels. The catch at line 407 then calls `AbortForCaller()`, and `Cancel()` on a disposed `CancellationTokenSource` throws `ObjectDisposedException`.
+   - Tester: cover it with a dispose-then-cancel test. Otherwise the Dev should list the branch under *Files of the change no unit test can cover*.
+   - Why minor: it is a coverage detail, not a design change.
+
+3. **(minor) The opening sentence of *Acceptance criteria* is wrong for AC3.** `SendFailingWebSocket.Abort` ends the pending receive inline only in `HoldSendsAbortingOnCancellation` mode (`/home/user/Censio/tests/Censio.Companion.Core.Tests/SendFailingWebSocket.cs:254-257`), not in AC3's `HoldSendsEndingOnAbort`.
+   - On the current code, AC3 still fails every time, but through the status send. `Abort` ends the held status write inline (`:252`), and `SendStatusAsync`'s catch at `IngestClient.cs:682` calls `Fail(ConnectionLost)` before the cancellation is rethrown.
+   - Tester: write AC3 expecting that path, not the receive loop. Correct the sentence to say that inline receive ending applies to AC1, and to AC2 through the new `EndReceivesOnAbort` mode.
+   - Why minor: a wording fix the Tester can follow without changing the plan.
+
+Fact 9 (a token source marks itself cancelled before it runs any callback) matches how .NET's `CancellationTokenSource` works, but I did not read the runtime source, so the plan's step 6 check should stay.
