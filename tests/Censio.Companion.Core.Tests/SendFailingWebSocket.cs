@@ -21,6 +21,11 @@ public sealed class SendFailingWebSocket : WebSocket
     private readonly TaskCompletionSource _failedSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
+    /// Completed when the first send passed to the inner socket completed successfully.
+    /// </summary>
+    private readonly TaskCompletionSource _passedSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
     /// Completed when a send is held.
     /// </summary>
     private readonly TaskCompletionSource _heldSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -92,6 +97,11 @@ public sealed class SendFailingWebSocket : WebSocket
     /// Gets a task that completes when the first send failed.
     /// </summary>
     public Task FailedSend => _failedSend.Task;
+
+    /// <summary>
+    /// Gets a task that completes when the first send passed to the inner socket completed successfully.
+    /// </summary>
+    public Task PassedSend => _passedSend.Task;
 
     /// <summary>
     /// Gets a task that completes when the first send was held.
@@ -188,6 +198,21 @@ public sealed class SendFailingWebSocket : WebSocket
         {
             receive.TrySetResult(inner.Result);
         }
+    }
+
+    /// <summary>
+    /// Passes a send to the inner socket and records that it completed.
+    /// </summary>
+    /// <param name="buffer">The message</param>
+    /// <param name="messageType">The type of the message</param>
+    /// <param name="endOfMessage">Whether the message ends here</param>
+    /// <param name="cancellationToken">The token of the send</param>
+    /// <returns>A task that completes when the inner send completed</returns>
+    private async ValueTask PassSendAsync(ReadOnlyMemory<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
+    {
+        await _inner.SendAsync(buffer, messageType, endOfMessage, cancellationToken).ConfigureAwait(false);
+
+        _passedSend.TrySetResult();
     }
 
     /// <summary>
@@ -346,7 +371,7 @@ public sealed class SendFailingWebSocket : WebSocket
             return ValueTask.FromException(new IOException("The connection's writes failed."));
         }
 
-        return _inner.SendAsync(buffer, messageType, endOfMessage, cancellationToken);
+        return PassSendAsync(buffer, messageType, endOfMessage, cancellationToken);
     }
 
     #endregion // WebSocket

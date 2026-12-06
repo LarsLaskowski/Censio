@@ -266,7 +266,9 @@ public sealed class IngestClientTests
     public async Task IngestClientCancellationAfterDisposeIsRethrownWithoutFailure()
     {
         // Arrange
-        var (client, server) = await OpenAsync(null);
+        SendFailingWebSocket? socket = null;
+
+        var (client, server) = await OpenAsync(null, inner => socket = new SendFailingWebSocket(inner));
 
         var id = Guid.NewGuid();
         var raised = new List<ReplaySendProblemKind>();
@@ -277,6 +279,9 @@ public sealed class IngestClientTests
         var sending = client.SendAsync(CreateUpload(id), id, cancellation.Token);
 
         await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+
+        // The message is written completely, so the disposal cannot cancel the write and end the send with a failure.
+        await socket!.PassedSend.WaitAsync(_guard, TestContext.CancellationToken);
         await client.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
 
         // Act
