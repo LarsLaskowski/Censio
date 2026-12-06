@@ -75,7 +75,10 @@ together, created before the write:
    helloTimeout.IsCancellationRequested)` returning `Fail(ReplaySendProblemKind.NoAnswer)` around the wait is allowed
    for clarity; the `TimeoutException` catch of today's wait goes, as the wait no longer throws it.
 5. The timeout sources and the registration are disposed before `HandleHelloReply` starts the receive loop, so a timer
-   firing after an accepted answer cannot fail the connection that was just accepted.
+   firing after an accepted answer cannot fail the connection that was just accepted. After disposing the
+   registration (whose `Dispose` waits for a callback running on another thread), `OpenCoreAsync` returns
+   `GetFailure()` when it is not null, before `HandleHelloReply`, so a deadline that fired after the answer arrived
+   ends the hello as `NoAnswer` instead of accepting it; a code comment says why, as `SendCoreAsync` does.
 6. Caller cancellation is unchanged: `OpenAsync` aborts the socket and rethrows when the caller's token is cancelled.
 
 The resource bound (one write over the network) is observed through the injected `TimeProvider`: the tests count the
@@ -158,3 +161,52 @@ Related defect found while planning, proposed as a linked issue (orchestrator cr
   frame with only the caller's token; the 2-second wait for the server's close starts after both. A server that stops
   reading at the end of a run hangs the close until Exit, although `docs/areas/replay-sending.md` (*Order of a run*,
   step 6) bounds it by 2 seconds. Found while planning #287.
+
+## Challenge notes
+
+Devil's Advocate, plan mode, issue #287 (`/home/user/Censio/specs/issue-287/plan.md`). I read the issue through the REST API. Its text matches the plan's problem statement.
+
+The plan holds up on the main points:
+- **Root cause confirmed.** `src/Censio.Companion.Core/IngestClient.cs:463` writes the hello with only the caller's token. The 30-second wait (`:470`) starts after that write.
+- **Fact 3 is correct.** `Fail` keeps the first problem (`:277-302`), so the catch-all in `OpenAsync` (`:174-177`) returns the `NoAnswer` the timeout already recorded.
+- **The timer count stays the same.** `new CancellationTokenSource(TimeSpan, TimeProvider)` creates its timer through `RecordingTimeProvider.CreateTimer` (`tests/Censio.Pipe.Tests/RecordingTimeProvider.cs:171`). That timer replaces the timer of today's `WaitAsync(ReplyTimeout, _timeProvider, …)`, so tests that count or step through timers (`ReplaySenderTests.cs:310`, `:1811-1838`, `LiveSenderTests.cs:2049`) still see one `ReplyTimeout` timer per hello.
+- **AC3's 1 s first retry is correct.** `LiveSender.RetryDelays[0]` (`LiveSender.cs:251`, `:972`) applies after a failed attempt, `Retrying` is set at `:964`, and the menu text is in `TrayMenu.cs:353`.
+- **The rejected option, alternatives, scope and tier are sound.** The sibling unbounded writes (`CloseAsync`, `SendStatusAsync`) are already in the proposed follow-up issue.
+
+Objection 1 (minor): Approach step 5 claims that "a timer firing after an accepted answer cannot fail the connection that was just accepted". Disposing the timeout sources first does not guarantee that. Today `receiving.WaitAsync(ReplyTimeout, …)` (`IngestClient.cs:470`) ends one way only: with the answer or with a `TimeoutException`. With the new design, the deadline timer can fire after `receiving.WaitAsync(linked token)` has returned the answer and before the registration is disposed. Its callback then calls `Fail(NoAnswer)`, which aborts the socket and raises `Failed`. `HandleHelloReply` would still return `null` (accepted) and start the receive loop on an aborted socket, so `OpenAsync` reports an accepted hello while `Failure` is `NoAnswer`. Why minor: the Dev can close this window without changing the plan. Instruction for the Dev: dispose the timeout registration (its `Dispose` waits for a callback running on another thread) before `HandleHelloReply`. After that, if `GetFailure()` is not null, return it instead of handling the reply. Write a code comment saying why, as `SendCoreAsync` (`:572-577`) does for its own ordering.
+
+## Security notes
+
+Security plan review, issue #287: `/home/user/Censio/specs/issue-287/plan.md` at HEAD dabe8ce
+
+I read the plan alongside `src/Censio.Companion.Core/IngestClient.cs` (`OpenAsync` :162-178, `Fail` :277-302, `OpenCoreAsync` :441-485, `HandleHelloReply`, `SendCoreAsync` :571-613), `.squad/routing.md` (*Tiers*) and `.squad/project.md` (*Security areas*, Outbound calls). I ran no probes and no measurements; none were needed (see Measurements).
+
+**Tier and areas**
+- `standard` is correct. The change adds a time bound so a server that never reads cannot hold the Companion's outbound connection. That is robustness on an outbound call. It creates, changes or removes no security control: the token, the hello's content, the target address and the network exposure all stay the same.
+- *Security areas touched* lists Outbound calls (`IngestClient`, used by `ReplaySender` and `LiveSender`). That is complete:
+  - The user-visible text is unchanged (`server does not answer`, `Server: not answering, retrying`).
+  - No exception text reaches the status or the log, because `OpenAsync`'s catch-all maps everything to a kind.
+  - No log call is added.
+
+**Failure handling (fail closed)**
+- On the deadline, the callback calls `Fail(NoAnswer)` before it cancels the write. `Fail` keeps the first problem (:283-284) and returns `GetFailure()`. So any later `Fail(ConnectionLost)` still returns `NoAnswer`, whether it comes from `OpenAsync`'s catch-all or from `HandleHelloReply` after the aborted read. This holds for all three hold modes of `SendFailingWebSocket` and whatever exception type the real `ClientWebSocket` throws (fact 9).
+- When the user exits (the caller cancels), the `when (cancellationToken.IsCancellationRequested)` filter still aborts the socket and rethrows (AC4).
+- Reusing the existing `SendCoreAsync` callback through one shared helper avoids a second copy of the abort logic.
+
+**Measurements**
+- Fact 6 (a `CancellationTokenSource(TimeSpan, TimeProvider)` timer is recorded by `RecordingTimeProvider.CreateTimer`) is already confirmed by an existing passing test that counts the catalog write's bound (`LiveSenderCatalogTests.cs:564`).
+- Fact 9 is deliberately not relied on: the outcome depends on the timeout's state, not on which exception the write throws.
+- No security property in the plan rests on an unmeasured library behavior.
+
+**Findings**
+
+1. [NON-BLOCKING] Plan, *Approach* step 5: the claim "a timer firing after an accepted answer cannot fail the connection that was just accepted" does not hold as written.
+   - Today, `receiving.WaitAsync(ReplyTimeout, …)` (`IngestClient.cs:470`) settles the race in one step: either the wait times out or it returns the answer.
+   - Under the plan, the deadline is a separate callback. It can fire after `receiving` has completed with `ContractHelloAccepted` but before the registration is disposed. It then runs `Fail(NoAnswer)`: it records the failure, raises `Failed` (which `ReplaySender.OnClientFailed` logs as `Replay sending failed: server does not answer`; `LiveSender` :1039 sets `failed`) and aborts the socket.
+   - `HandleHelloReply` then still takes the `ContractHelloAccepted` branch and returns `null`, and it starts `ReceiveLoopAsync` on the aborted socket. `OpenAsync` therefore reports "accepted" while `Failure` is `NoAnswer`.
+   - The fail-safe parts hold (the socket is aborted, and later sends return `null`), but the caller sees two contradictory outcomes.
+   - Smallest fix: add one sentence to step 5 of *Approach*: "After disposing the registration (whose `Dispose` waits for a callback running on another thread), `OpenCoreAsync` returns `GetFailure()` when it is not null, before `HandleHelloReply`, so a deadline that fired after the answer arrived ends the hello as `NoAnswer` instead of accepting it." No new test is required; the Tester may pin it if the window can be reached deterministically.
+   Recommendation: fix now
+
+2. [NON-BLOCKING] *Out of scope / follow-ups*: the proposed issue for the unbounded writes in `CloseAsync` (`IngestClient.cs:241`, `:255`, and `SendStatusAsync` :648 with only `_lifetime.Token`) is the right place for that defect. A status write with no time bound is the same hang class on the same outbound connection, so the issue should be created as written. It is not part of this change.
+   Recommendation: issue
