@@ -49,7 +49,7 @@ server) and an operator who reads the log rely on it. The connection rules share
   version 3, the Companion's version, the token of the setting (none without `serverToken`), and the identity and the name
   of a profile ([`contract.md`](contract.md), *Versions and the frozen form*), the profile of *Profiles on the connection*. The connection obeys the rules of
   [`replay-sending.md`](replay-sending.md) (*Connection*): direct, never through a system proxy, no redirect, no `Origin`,
-  the system's certificate checks for `wss://`, 30 seconds for the upgrade and for the hello's answer.
+  the system's certificate checks for `wss://`, 30 seconds for the upgrade and from the hello's write to its answer.
 - The menu line reads `Server: connecting` from the start until the first attempt ends, then `Server: connected` after
   `helloAccepted`.
 - The profiles are the Companion's own ([`companion-profiles.md`](companion-profiles.md)): `Live` with the built-in

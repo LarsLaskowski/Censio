@@ -86,7 +86,7 @@ what the server does with them in [`ingest.md`](ingest.md).
   (none without `--token-file`), a new profile identity and the profile name `Replay <yyyy-MM-dd HH:mm:ss>`, the local
   time at which the run began, in the invariant culture. A second run creates a second profile; the first stays
   ([`server-state.md`](server-state.md)). No figure name is sent (record 0041).
-- It waits at most 30 seconds for the answer. `helloAccepted` starts the replay; `helloRefused` ends the run with its
+- It waits at most 30 seconds for the answer, counted from the start of the hello's write. `helloAccepted` starts the replay; `helloRefused` ends the run with its
   reason (*Limits and errors*).
 
 ### What is sent
@@ -163,7 +163,7 @@ below are done by the Companion at once.
 | token refused | The server answered `helloRefused` `tokenRefused` |
 | another Companion is connected | `helloRefused` `companionConnected` |
 | server does not support contract version 3 | `helloRefused` `unsupportedVersion`, a server of release 0.3.0 that reads version 1 among them |
-| server does not answer | No `helloAccepted` or `helloRefused` within 30 seconds of the hello, a message the server does not take within 30 seconds, or no acknowledgement within 30 seconds of a message |
+| server does not answer | No `helloAccepted` or `helloRefused` within 30 seconds of the start of the hello (also a hello the server does not take), a message the server does not take within 30 seconds, or no acknowledgement within 30 seconds of a message |
 | server connection lost | The connection ends after the hello (a close frame, a failed send or receive, a server that stops) |
 | local server not running | Local mode only: the hosted server did not start (its port is in use, it failed, or the settings are invalid) |
 | invalid server reply | A frame that is not a readable contract message, is binary, is larger than 65,536 bytes (the acknowledgement of a live catalog upload may be larger, [`live-sending.md`](live-sending.md), *Limits and errors*), is of a type the server does not send at that point, or acknowledges another message than the awaited one, also one that arrives while nothing is awaited |
