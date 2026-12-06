@@ -113,7 +113,7 @@ public sealed partial class ServerState : IProfileStateSource
     /// <summary>
     /// Gets the identities of the held profiles.
     /// </summary>
-    public IReadOnlyCollection<Guid> HeldProfiles => [.. GetSnapshot().Held.Keys];
+    public IEnumerable<Guid> HeldProfiles => GetSnapshot().Held.Keys;
 
     /// <summary>
     /// Gets the identity of the catalog while it is usable and all its icons are stored, otherwise <see langword="null"/>.

@@ -160,6 +160,7 @@ public sealed class CompanionProfiles
     /// <summary>
     /// Gets the profiles, <c>Live</c> first.
     /// </summary>
+#pragma warning disable S2365 // A snapshot taken under the lock, so a caller never sees a list that changes
     public IReadOnlyList<CompanionProfile> Profiles
     {
         get
@@ -170,6 +171,7 @@ public sealed class CompanionProfiles
             }
         }
     }
+#pragma warning restore S2365
 
     /// <summary>
     /// Gets the active profile.
@@ -224,6 +226,7 @@ public sealed class CompanionProfiles
     /// <summary>
     /// Gets the identities of the deleted profiles whose history the server has not confirmed yet, oldest first.
     /// </summary>
+#pragma warning disable S2365 // A snapshot taken under the lock, so a caller never sees a list that changes
     public IReadOnlyList<Guid> WaitingDeletions
     {
         get
@@ -234,6 +237,7 @@ public sealed class CompanionProfiles
             }
         }
     }
+#pragma warning restore S2365
 
     /// <summary>
     /// Gets a value indicating whether as many removals, deletions and merges, wait as <see cref="MaxDeletions" /> allows.
@@ -252,6 +256,7 @@ public sealed class CompanionProfiles
     /// <summary>
     /// Gets the removals the server has not confirmed yet, oldest first.
     /// </summary>
+#pragma warning disable S2365 // A snapshot taken under the lock, so a caller never sees a list that changes
     public IReadOnlyList<ProfileRemoval> WaitingRemovals
     {
         get
@@ -262,10 +267,12 @@ public sealed class CompanionProfiles
             }
         }
     }
+#pragma warning restore S2365
 
     /// <summary>
     /// Gets the identities of the merged profiles whose history the server has not moved yet, oldest first.
     /// </summary>
+#pragma warning disable S2365 // A snapshot taken under the lock, so a caller never sees a list that changes
     public IReadOnlyList<Guid> WaitingMerges
     {
         get
@@ -276,6 +283,7 @@ public sealed class CompanionProfiles
             }
         }
     }
+#pragma warning restore S2365
 
     #endregion // Properties
 
