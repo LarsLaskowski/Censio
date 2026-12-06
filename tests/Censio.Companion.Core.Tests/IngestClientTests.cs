@@ -258,6 +258,39 @@ public sealed class IngestClientTests
     }
 
     /// <summary>
+    /// The caller's cancellation after the client is disposed, while the acknowledgement is awaited, is rethrown and
+    /// records no failure.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IngestClientCancellationAfterDisposeIsRethrownWithoutFailure()
+    {
+        // Arrange
+        var (client, server) = await OpenAsync(null);
+
+        var id = Guid.NewGuid();
+        var raised = new List<ReplaySendProblemKind>();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        client.Failed += (_, kind) => raised.Add(kind);
+
+        var sending = client.SendAsync(CreateUpload(id), id, cancellation.Token);
+
+        await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+        await client.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Act
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sending.WaitAsync(_guard, TestContext.CancellationToken), "The caller's cancellation should be rethrown");
+
+        // Assert
+        Assert.IsNull(client.Failure, "The cancellation should record no failure");
+        Assert.IsEmpty(raised, "The cancellation should raise no Failed");
+    }
+
+    /// <summary>
     /// The caller's cancellation while a write is pending, on a socket that aborts itself when the write's token is
     /// cancelled, is rethrown and records no failure: <c>Failure</c> stays <c>null</c> and <c>Failed</c> is never raised,
     /// also after the client is disposed.
