@@ -28,7 +28,7 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
 - Top to bottom: the heading; in the ready state the profile's shown name as on the region overview; the Companion banner
   and the as-of line of the latest tick; then the status text of the page ([`web-pages.md`](web-pages.md), *Texts of a page
   that shows no figures*) or the search field `Search goods` / `Waren suchen` and, below it, the list or the result.
-- The field shows the typed text only itself: the text is never put into an address or a link. Selecting a good, and any
+- Only the field shows the typed text: the text is never put into an address or a link. Selecting a good, and any
   other change of the good in the address, empties the field; a reload or a copied address of a result shows the same
   profile and good with an empty field.
 

@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-07
-- **Area:** web-pages
+- **Area:** web-goods
 - **Source:** Issue #48
 - **Supersedes:** —
 
