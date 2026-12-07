@@ -1,6 +1,6 @@
 # 0123: Goods search on a page of its own that keeps the latest tick's goods and matches both shown names
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-07
 - **Area:** web-goods
 - **Source:** Issue #48
