@@ -258,6 +258,88 @@ public sealed class IngestClientTests
     }
 
     /// <summary>
+    /// The caller's cancellation after the client is disposed, while the acknowledgement is awaited, is rethrown and
+    /// records no failure.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    public async Task IngestClientCancellationAfterDisposeIsRethrownWithoutFailure()
+    {
+        // Arrange
+        SendFailingWebSocket? socket = null;
+
+        var (client, server) = await OpenAsync(null, inner => socket = new SendFailingWebSocket(inner));
+
+        var id = Guid.NewGuid();
+        var raised = new List<ReplaySendProblemKind>();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        client.Failed += (_, kind) => raised.Add(kind);
+        socket!.TrackPassedSends();
+
+        Assert.IsFalse(socket.PassedSend.IsCompleted, "The hello should not count as a passed send");
+
+        var sending = client.SendAsync(CreateUpload(id), id, cancellation.Token);
+
+        await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+
+        // The upload is written completely, so the disposal cannot cancel the write and end the send with a failure.
+        await socket.PassedSend.WaitAsync(_guard, TestContext.CancellationToken);
+        await client.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Act
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sending.WaitAsync(_guard, TestContext.CancellationToken), "The caller's cancellation should be rethrown");
+
+        // Assert
+        Assert.IsNull(client.Failure, "The cancellation should record no failure");
+        Assert.IsEmpty(raised, "The cancellation should raise no Failed");
+    }
+
+    /// <summary>
+    /// The caller's cancellation while a write is pending, on a socket that aborts itself when the write's token is
+    /// cancelled, is rethrown and records no failure: <c>Failure</c> stays <c>null</c> and <c>Failed</c> is never raised,
+    /// also after the client is disposed.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IngestClientCancellationDuringPendingWriteRecordsNoFailure()
+    {
+        // Arrange
+        SendFailingWebSocket? socket = null;
+
+        var (client, _) = await OpenAsync(null, inner => socket = new SendFailingWebSocket(inner));
+
+        var raised = new List<ReplaySendProblemKind>();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        client.Failed += (_, kind) => raised.Add(kind);
+        socket!.HoldSendsAbortingOnCancellation();
+
+        var sending = client.SendAsync(CreateUpload(Guid.NewGuid()), Guid.NewGuid(), cancellation.Token);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Act
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sending.WaitAsync(_guard, TestContext.CancellationToken), "The caller's cancellation should be rethrown");
+
+        var failureBefore = client.Failure;
+        var raisedBefore = raised.Count;
+
+        await client.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.IsNull(failureBefore, "The cancellation should record no failure");
+        Assert.AreEqual(0, raisedBefore, "The cancellation should raise no Failed");
+        Assert.IsNull(client.Failure, "The disposal should record no failure");
+        Assert.IsEmpty(raised, "The disposal should raise no Failed");
+    }
+
+    /// <summary>
     /// Writes the catalog upload message of a small catalog.
     /// </summary>
     /// <param name="id">The id of the message</param>
@@ -297,7 +379,18 @@ public sealed class IngestClientTests
     /// </summary>
     /// <param name="identity">The identity of the catalog the server names, or <c>null</c></param>
     /// <returns>The client and the server</returns>
-    private async Task<(IngestClient Client, ScriptedIngestServer Server)> OpenAsync(string? identity)
+    private Task<(IngestClient Client, ScriptedIngestServer Server)> OpenAsync(string? identity)
+    {
+        return OpenAsync(identity, null);
+    }
+
+    /// <summary>
+    /// Opens a client against a scripted server that accepts the hello, over a socket the test wraps.
+    /// </summary>
+    /// <param name="identity">The identity of the catalog the server names, or <c>null</c></param>
+    /// <param name="wrap">Wraps the server's client socket, or <c>null</c> to use it as it is</param>
+    /// <returns>The client and the server</returns>
+    private async Task<(IngestClient Client, ScriptedIngestServer Server)> OpenAsync(string? identity, Func<WebSocket, WebSocket>? wrap)
     {
         var connector = new QueuedIngestConnector();
         var server = ScriptedIngestServer.Create();
@@ -312,7 +405,7 @@ public sealed class IngestClientTests
 
         _servers.Add(server);
         _clients.Add(client);
-        connector.Enqueue(server.ClientSocket);
+        connector.Enqueue(wrap is null ? server.ClientSocket : wrap(server.ClientSocket));
 
         var opening = client.OpenAsync(_address, hello, TestContext.CancellationToken);
 

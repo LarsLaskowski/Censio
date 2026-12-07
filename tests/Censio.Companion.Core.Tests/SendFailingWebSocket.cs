@@ -21,6 +21,11 @@ public sealed class SendFailingWebSocket : WebSocket
     private readonly TaskCompletionSource _failedSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
+    /// Completed when the first send passed to the inner socket after <see cref="TrackPassedSends" /> completed successfully.
+    /// </summary>
+    private readonly TaskCompletionSource _passedSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
     /// Completed when a send is held.
     /// </summary>
     private readonly TaskCompletionSource _heldSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -29,6 +34,11 @@ public sealed class SendFailingWebSocket : WebSocket
     /// Completed when the held sends are released.
     /// </summary>
     private readonly TaskCompletionSource _releasedSends = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Whether completed sends are recorded in <see cref="PassedSend" />.
+    /// </summary>
+    private volatile bool _isTrackingPassedSends;
 
     /// <summary>
     /// Whether sends fail.
@@ -49,6 +59,11 @@ public sealed class SendFailingWebSocket : WebSocket
     /// Whether <see cref="Abort" /> ends a held send at once, on the aborting thread.
     /// </summary>
     private volatile bool _isEndingOnAbort;
+
+    /// <summary>
+    /// Whether <see cref="Abort" /> ends the pending receive at once, on the aborting thread, while sends pass through.
+    /// </summary>
+    private volatile bool _isEndingReceivesOnAbort;
 
     /// <summary>
     /// The held send that <see cref="Abort" /> ends, or <see langword="null" />. Created without
@@ -89,6 +104,12 @@ public sealed class SendFailingWebSocket : WebSocket
     public Task FailedSend => _failedSend.Task;
 
     /// <summary>
+    /// Gets a task that completes when the first send passed to the inner socket after <see cref="TrackPassedSends" />
+    /// completed successfully.
+    /// </summary>
+    public Task PassedSend => _passedSend.Task;
+
+    /// <summary>
     /// Gets a task that completes when the first send was held.
     /// </summary>
     public Task HeldSend => _heldSend.Task;
@@ -101,6 +122,15 @@ public sealed class SendFailingWebSocket : WebSocket
     #endregion // Properties
 
     #region Methods
+
+    /// <summary>
+    /// Starts recording the sends passed to the inner socket in <see cref="PassedSend" />; the sends before it, such as
+    /// the hello, are not recorded.
+    /// </summary>
+    public void TrackPassedSends()
+    {
+        _isTrackingPassedSends = true;
+    }
 
     /// <summary>
     /// Makes every following send, the close frame included, fail with an <see cref="IOException" />.
@@ -146,6 +176,17 @@ public sealed class SendFailingWebSocket : WebSocket
     }
 
     /// <summary>
+    /// Makes <see cref="Abort" /> end the pending receive of <see cref="ReceiveAsync(ArraySegment{byte}, CancellationToken)" />
+    /// at once, on the aborting thread, with an <see cref="OperationCanceledException" />, while writes pass through: a
+    /// deliberate worst-case ordering (the real receive ends asynchronously) that lets a receive loop reach its failure
+    /// before the code that aborted the socket continues.
+    /// </summary>
+    public void EndReceivesOnAbort()
+    {
+        _isEndingReceivesOnAbort = true;
+    }
+
+    /// <summary>
     /// Lets the held sends fail.
     /// </summary>
     public void ReleaseSends()
@@ -171,6 +212,24 @@ public sealed class SendFailingWebSocket : WebSocket
         else
         {
             receive.TrySetResult(inner.Result);
+        }
+    }
+
+    /// <summary>
+    /// Passes a send to the inner socket and records that it completed.
+    /// </summary>
+    /// <param name="buffer">The message</param>
+    /// <param name="messageType">The type of the message</param>
+    /// <param name="endOfMessage">Whether the message ends here</param>
+    /// <param name="cancellationToken">The token of the send</param>
+    /// <returns>A task that completes when the inner send completed</returns>
+    private async ValueTask PassSendAsync(ReadOnlyMemory<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
+    {
+        await _inner.SendAsync(buffer, messageType, endOfMessage, cancellationToken).ConfigureAwait(false);
+
+        if (_isTrackingPassedSends)
+        {
+            _passedSend.TrySetResult();
         }
     }
 
@@ -250,7 +309,7 @@ public sealed class SendFailingWebSocket : WebSocket
 
         _abortableSend?.TrySetException(new OperationCanceledException("The socket was aborted."));
 
-        if (_isAbortingOnCancellation)
+        if (_isAbortingOnCancellation || _isEndingReceivesOnAbort)
         {
             _pendingReceive?.TrySetException(new OperationCanceledException("The socket was aborted."));
         }
@@ -330,7 +389,7 @@ public sealed class SendFailingWebSocket : WebSocket
             return ValueTask.FromException(new IOException("The connection's writes failed."));
         }
 
-        return _inner.SendAsync(buffer, messageType, endOfMessage, cancellationToken);
+        return PassSendAsync(buffer, messageType, endOfMessage, cancellationToken);
     }
 
     #endregion // WebSocket

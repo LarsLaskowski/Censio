@@ -1244,6 +1244,7 @@ public sealed class ReplaySenderTests
     [TestMethod]
     [TestCategory("AC10")]
     [TestCategory("AC2")]
+    [TestCategory("AC4")]
     [DataRow("connect")]
     [DataRow("send")]
     [DataRow("close")]
@@ -1251,7 +1252,8 @@ public sealed class ReplaySenderTests
     {
         // Arrange
         await using var server = ScriptedIngestServer.Create();
-        await using var sender = CreateSender(new DuplexReplayConnector(server.ClientSocket), CreateTimeProvider(), new RecordingLogger(), null);
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(server.ClientSocket), CreateTimeProvider(), logger, null);
         using var cancellation = new CancellationTokenSource();
 
         // Act
@@ -1260,6 +1262,124 @@ public sealed class ReplaySenderTests
         // Assert
         await Assert.ThrowsAsync<OperationCanceledException>(() => running.WaitAsync(_guard, TestContext.CancellationToken), $"The cancelled {step} should rethrow the cancellation");
         Assert.AreEqual(WebSocketState.Aborted, server.ClientSocket.State, $"The cancelled {step} should end the connection");
+
+        await sender.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        Assert.DoesNotContain(entry => entry.Message.StartsWith("Replay sending failed", StringComparison.Ordinal), logger.Entries, $"The cancelled {step} should record no problem");
+    }
+
+    /// <summary>
+    /// The caller's cancellation while a tick's write is pending, on a socket that aborts itself when the write's token is
+    /// cancelled, is rethrown, aborts the socket and logs no failure, also after the sender is disposed.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task ReplaySenderCancellationDuringPendingWriteLogsNoFailure()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(server.ClientSocket);
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(socket), CreateTimeProvider(), logger, null);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        await ConnectAcceptedAsync(sender, server);
+        socket.HoldSendsAbortingOnCancellation();
+
+        var sending = sender.SendTickAsync(CreateTick(1), cancellation.Token);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Act
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sending.WaitAsync(_guard, TestContext.CancellationToken), "The caller's cancellation should be rethrown");
+
+        var linesBefore = CountFailureLines(logger);
+
+        await sender.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreEqual(WebSocketState.Aborted, server.ClientSocket.State, "The socket should be aborted");
+        Assert.AreEqual(0, linesBefore, "The cancellation should log no failure");
+        Assert.AreEqual(0, CountFailureLines(logger), "The disposal should log no failure");
+    }
+
+    /// <summary>
+    /// The caller's cancellation while a tick's acknowledgement is awaited, on a socket whose abort ends the pending
+    /// receive inline, is rethrown, aborts the socket and logs no failure, also after the sender is disposed.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task ReplaySenderCancellationAwaitingAcknowledgementLogsNoFailure()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(server.ClientSocket);
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(socket), CreateTimeProvider(), logger, null);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        await ConnectAcceptedAsync(sender, server);
+        socket.EndReceivesOnAbort();
+
+        var sending = sender.SendTickAsync(CreateTick(1), cancellation.Token);
+
+        await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Act
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sending.WaitAsync(_guard, TestContext.CancellationToken), "The caller's cancellation should be rethrown");
+
+        var linesBefore = CountFailureLines(logger);
+
+        await sender.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreEqual(WebSocketState.Aborted, server.ClientSocket.State, "The socket should be aborted");
+        Assert.AreEqual(0, linesBefore, "The cancellation should log no failure");
+        Assert.AreEqual(0, CountFailureLines(logger), "The disposal should log no failure");
+    }
+
+    /// <summary>
+    /// The caller's cancellation of a tick send that waits behind a pending status send is rethrown and logs no failure,
+    /// also after the sender is disposed.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task ReplaySenderCancellationDuringStatusSendLogsNoFailure()
+    {
+        // Arrange
+        await using var server = ScriptedIngestServer.Create();
+        var socket = new SendFailingWebSocket(server.ClientSocket);
+        var logger = new RecordingLogger();
+        await using var sender = CreateSender(new DuplexReplayConnector(socket), CreateTimeProvider(), logger, null);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        await ConnectAcceptedAsync(sender, server);
+        socket.HoldSendsEndingOnAbort();
+        sender.NotifyState(PipeConnectionState.Connected);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+
+        var sending = sender.SendTickAsync(CreateTick(1), cancellation.Token);
+
+        // Act
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sending.WaitAsync(_guard, TestContext.CancellationToken), "The caller's cancellation should be rethrown");
+
+        var linesBefore = CountFailureLines(logger);
+
+        await sender.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreEqual(0, linesBefore, "The cancellation should log no failure");
+        Assert.AreEqual(0, CountFailureLines(logger), "The disposal should log no failure");
     }
 
     /// <summary>
@@ -1605,6 +1725,16 @@ public sealed class ReplaySenderTests
         timeProvider.SetLocalTimeZone(_localZone);
 
         return timeProvider;
+    }
+
+    /// <summary>
+    /// Counts the failure lines of a sender's log.
+    /// </summary>
+    /// <param name="logger">The logger</param>
+    /// <returns>The number of entries that start with the failure text</returns>
+    private static int CountFailureLines(RecordingLogger logger)
+    {
+        return logger.Entries.Count(entry => entry.Message.StartsWith("Replay sending failed", StringComparison.Ordinal));
     }
 
     /// <summary>
