@@ -41,7 +41,7 @@ The feature of [spec.md](spec.md), criteria AC1 to AC8.
 | AC5 | `UiTextsGoodsTextsMatchSpec`; `MainLayoutListsGoodsEntryBetweenRegionsAndTradeRoutes` (and the adapted `MainLayoutListsTradeRoutesEntryAfterRegions`); `PageAddressGoodsEntryLinkFollowsProfileOfAddress`; `GoodsSearchWithoutProfileFollowsNewestProfile` (switch, text kept), `GoodsSearchRenderShowsHeadingAndTitle` (list, result, E2, list over a result; English and German), `GoodsSearchRenderShowsNoDeleteButton` | `UiTextsTests.cs`, `MainLayoutTests.cs`, `PageAddressTests.cs`, `GoodsSearchTests.cs` |
 | AC6 | `GoodsMatcherNormalizeTrimsAndEmptiesWhiteSpace`, `GoodsMatcherNormalizeKeepsHundredUnitsWithoutSplittingPair`, `GoodsMatcherFindMatchesEitherNameIgnoringCase` (`Ä`/`ä` included), `GoodsMatcherFindMatchesFallbackNames`, `GoodsMatcherFindTakesPatternCharactersLiterally`, `GoodsMatcherFindFoldsNoAccentsOrSharpS`, `GoodsMatcherFindOrdersByShownNameAndCapsAt500`; `GoodsSearchTypingFiltersList`, `GoodsSearchRenderShowsCapLine`, `GoodsSearchFieldHasMaxLength` | `GoodsMatcherTests.cs`, `GoodsSearchTests.cs` |
 | AC7 | `PageAddressGoodsLinksCarryProfileAndGood`; `GoodsSearchAddressNamingNothingShowsNotFound` (malformed profile, malformed good, unknown profile), `GoodsSearchStatusTextShowsRegionsHeading`, `GoodsSearchResultLinksIslandGoodPageAndRegion`, `GoodsSearchResultAddressShowsGoodWithEmptyField`, `GoodsSearchSelectingGoodClearsField`, `GoodsSearchTypingOverResultShowsListThenResult`, `GoodsSearchRenderOrdersRegionsAndIslandsByName` (unnamed island, equal region names); `PageNamesOrderIslandsOrdersByNameThenKey` | `PageAddressTests.cs`, `GoodsSearchTests.cs`, `PageNamesTests.cs` |
-| AC8 | `GoodsSearchTypingReadsNothing` (an unheld profile of `FakeProfileStateSource`: `Reads` unchanged after typing), `GoodsSearchSearchTextInNoLinkOrLog` (a recording logger provider through `configureServices`: no line; no `href` contains the text) | `GoodsSearchTests.cs` |
+| AC8 | `ProfileViewBuilderGoodsViewHoldsNoState` (7-parameter `Build` with a `GoodsRequest` naming a carried good, `view.Goods?.Result` not null, weak references to state and tick collected, the `BuildAndForget` pattern; in `ProfileViewBuilderTests.cs`); `GoodsSearchTypingReadsNothing` (an unheld profile of `FakeProfileStateSource`: `Reads` unchanged after typing), `GoodsSearchSearchTextInNoLinkOrLog` (a recording logger provider through `configureServices`: no line; no `href` contains the text) | `GoodsSearchTests.cs` |
 
 ## Approach
 
@@ -61,7 +61,8 @@ item named and iconed as a carried one would be. The view holds no reference to 
 when it is a high surrogate; it is applied to the field's value before every match, so the `maxlength` of the field is
 not trusted. `GoodsMatcher.Find(goods, text, language)` keeps the items whose `Name.English` or `Name.German` contains the
 text (`StringComparison.OrdinalIgnoreCase`; the empty text keeps all), orders them by `Name.For(language)`
-(`StringComparer.OrdinalIgnoreCase`), then product GUID, and returns the first `MaxShown` (500) with the count.
+(`StringComparer.OrdinalIgnoreCase`), then product GUID, and returns the first `MaxShown` (500) with the count. The page computes the `GoodsMatch` only when the normalized text,
+the shown `View` or the `Language` changes, keeps it in a field and renders from that field, never calling `Find` per render.
 
 **Page.** `Components/Pages/GoodsSearch.razor(.cs)`, routes `/goods`, `/profiles/{Profile}/goods`,
 `/profiles/{Profile}/goods/{Good}`, inherits `DataPageBase` like `TradeRoutes` (`FollowsNewestProfile => Profile is null`,
@@ -99,7 +100,11 @@ Release, median of 10 runs after a warm-up, on two ticks: 256 islands of 2,048 d
 goods, no catalog, so every name is a fallback) and 256 islands carrying the same 2,048 goods: the build's time and
 allocation (`GC.GetAllocatedBytesForCurrentThread`), the bytes the kept `GoodsView` holds (`GC.GetTotalMemory(true)` with
 and without the view held), and the time of `GoodsMatcher.Find` with the empty text and with `1`. The numbers go into
-`web-goods.md` with the accepted risk. A kept view over 256 MiB is reported to the Lead before the documentation is
+`web-goods.md` with the accepted risk, that `Find` runs once per change of text, view or language (not per render), and,
+after the numbers, verbatim: "Every search, the empty field included, runs over all goods the page keeps and orders the
+matches in the page, outside the reader's gate; the number of searches a browser sends is not limited. Accepted risk: anyone
+who reaches the server can make it pay the search time above for each event of each open tab while the profile's latest tick
+is that large; restricting who reaches the port is the remedy (`SECURITY.md`)." A kept view over 256 MiB is reported to the Lead before the documentation is
 written (mode `decide`).
 
 Early draft PR: no
@@ -154,10 +159,16 @@ No name ends in Flags or Enum, no nested type, at most seven parameters, no para
 ## Test files
 
 `tests/Censio.Server.Tests/GoodsViewBuilderTests.cs`, `GoodsMatcherTests.cs`, `GoodsSearchTests.cs` (new);
-`PageReaderTests.cs`, `PageAddressTests.cs`, `PageNamesTests.cs`, `UiTextsTests.cs`, `MainLayoutTests.cs` (extended).
+`PageReaderTests.cs`, `PageAddressTests.cs`, `PageNamesTests.cs`, `UiTextsTests.cs`, `MainLayoutTests.cs`, `ProfileViewBuilderTests.cs` (extended).
+
+Typing tests (`GoodsSearchTypingFiltersList`, `GoodsSearchTypingReadsNothing`, `GoodsSearchTypingOverResultShowsListThenResult`, the
+field-text checks of AC4 and AC5) drive the 300 ms debounce through a `FakeTimeProvider` registered as `TimeProvider` via
+`PageTestHost.CreateAsync(configureServices: …)` and advanced past the interval; if MudBlazor does not take it from DI, the
+Tester reports to the Lead instead of waiting on the real clock.
 
 Existing test code that calls a changed signature: none — the `Build` and `ReadAsync` overloads stay. Adapted:
-`MainLayoutTests.MainLayoutListsTradeRoutesEntryAfterRegions` (its `entries` rows gain `Goods` / `Waren`), Tester. The tests
+`MainLayoutTests.MainLayoutListsTradeRoutesEntryAfterRegions` (its `entries` rows gain `Goods` / `Waren`) and
+`RegionBalanceTests.RegionBalanceRenderShowsNoDeleteButton` (four navigation entries, still none ending in `/balance`), Tester, task 5. The tests
 of `RegionIslands` and `RegionBalanceBuilder` stay unchanged: their ordering and sums keep their inputs and results.
 
 Files no unit test can cover: none.
@@ -185,6 +196,10 @@ All by the Dev once the code is green, except `.squad/project.md`:
   `/profiles/{profile}/goods` and `/profiles/{profile}/goods/{good}` and `[web-goods](../docs/areas/web-goods.md)`;
   *Parsing of external input* adds `GoodsMatcher`; *Logging and showing external data* adds `GoodsSearch`,
   `GoodsViewBuilder`, `GoodsMatcher` and the `web-goods` link.
+- `SECURITY.md` line 51 becomes, verbatim: "- The server's HTTP endpoints (the start page, the data pages under `/regions`,
+  `/goods`, `/trade-routes` and `/profiles/`, `/icons/{reference}`, `/health`, the Blazor hub, the static assets), the deletion of a
+  profile's history from a data page and its host rule (`AllowedHosts`), and through `/ingest` with the token, and the merge of a
+  profile's history into another through `/ingest` with the token" (one line).
 - `docs/decisions/0123-…`: written (Proposed); the index row is in.
 
 ## Architecture check
@@ -210,97 +225,18 @@ with the latest tick's distinct goods, an accepted risk of record 0123 stated in
 
 The spec's *Out of scope*. No follow-up issue.
 
-## Security notes
+## Challenge
 
-Security plan review, feature #48 goods search (mode `plan`)
+- 1 (minor, `RegionBalanceRenderShowsNoDeleteButton` breaks on four entries): accepted; *Test files* names it, Tester, task 5.
+- 2 (minor, debounce without the real clock): accepted; *Test files* prescribes a `FakeTimeProvider` through
+  `configureServices`, with a report to the Lead if MudBlazor does not take it from DI.
+- 3 (minor, `Find` per render): accepted; *Approach* (*Search*) computes the match only on a change of text, view or
+  language, and *Resource bound* has `web-goods.md` state it.
 
-Inputs read: /home/user/Censio/specs/feature-48-goods-search/spec.md, /home/user/Censio/specs/feature-48-goods-search/plan.md, /home/user/Censio/docs/decisions/0123-goods-search-page-keeps-the-latest-ticks-goods-and-matches-both-shown-names.md, /home/user/Censio/.squad/project.md (*Security areas*), /home/user/Censio/SECURITY.md, and the area documents /home/user/Censio/docs/areas/web-pages.md (*Addresses*, *Reads and memory*, *Logging*) and /home/user/Censio/docs/areas/web-balance.md (*Limits and errors*). Code read: /home/user/Censio/src/Censio.Server/PageAddress.cs, /home/user/Censio/src/Censio.Server/PageReader.cs, /home/user/Censio/src/Censio.Server/appsettings.json, /home/user/Censio/tests/Censio.Server.Tests/ProfileViewBuilderTests.cs.
+## Security review
 
-The plan has no blocking findings. Three non-blocking findings follow, all with `Recommendation: fix now`.
-
-### What I checked and found sound
-
-- **Tier and areas.** The tier `security` is correct, because the plan adds three routes reachable without login. *Security areas touched* lists all three areas the plan touches: Network exposure, Parsing of external input and Logging and showing external data. I found no area it touches that it leaves out. The planned `.squad/project.md` update adds the routes, `GoodsMatcher`, `GoodsSearch`, `GoodsViewBuilder` and `web-goods.md` to the right entries.
-- **Good segment.** The plan reuses `PageAddress.TryParseGood`, which forwards to `TryParseSession` (PageAddress.cs:50-56, 153-156).
-  - It rejects any segment over 11 characters and accepts only ASCII digits after an optional `-`.
-  - `int.TryParse` with `AllowLeadingSign` and the invariant culture rejects overflow.
-  - The segment is checked after ASP.NET Core percent-decodes it, as web-pages.md *Addresses* says.
-  - This adds no new parsing surface, and a malformed segment gives `Not found.` without echoing the address.
-- **Search text: compare only.**
-  - `Normalize` trims and then cuts to 100 UTF-16 units on the server, so the field's `maxlength` is not trusted. The SignalR hub's default receive size already bounds what reaches the trim.
-  - Matching uses `string.Contains` with `OrdinalIgnoreCase`. It has no regex, no `LIKE` and no database query, so `<`, `*` and `%` can only match themselves. This is true by construction, not a claim about measured behavior.
-  - A lone surrogate in the text can at worst fail to match. It cannot change what the server reads or shows.
-- **Search text: never shown, linked or logged.**
-  - The text lives only in the component field. It never goes into the address, a link or the view (`GoodsResultLink` and `GoodLink` are built from `Guid` and `int` only).
-  - Rejecting the `?q=` option in record 0123 keeps the text out of browser history and proxy logs.
-  - E1's text does not echo it. The cap line shows only numbers.
-- **Showing names.** Good, island, region and profile names are rendered by Razor as text in `MudLink`, `h2` and `h3` content. The tab title and `h1` are constants from `UiTexts`.
-- **Logging.** The page and builder take no logger, consistent with web-pages.md *Logging*. AC8 pins this with a recording logger provider and an `href` check. `appsettings.json` keeps `Microsoft.AspNetCore` at `Warning`, so the framework does not log event arguments.
-- **Reads.** Typing reads nothing, a read goes through the one gate (record 0074), and `GoodsRequest` is compared in the re-check and in `IsShownViewStale`. `PageReader` keeps no cross-page cache keyed by profile (PageReader.cs:83-129), so a request cannot be served another page's view.
-- **Measurements.** I ran none. No security property in the plan rests on measured or library behavior:
-  - The literal match is true by construction.
-  - Fact 14 (`OrdinalIgnoreCase` in invariant mode) is about matching quality, not security, and the Tester pins it.
-  - Percent-decoding is already in web-pages.md.
-  - The resource figures for N2 are a Dev measurement. I will check them in mode `diff` against `web-goods.md`.
-
-### Findings
-
-1. [NON-BLOCKING] SECURITY.md:51, the list of in-scope HTTP endpoints, names "the data pages under `/regions`, `/trade-routes` and `/profiles/`". The new route `/goods` is outside `/profiles/` and is not on the list, so a reporter would read it as out of scope. Plan *Documentation updates* (plan.md:176-188) does not include SECURITY.md. Smallest fix: add SECURITY.md to *Documentation updates* with this replacement for line 51, verbatim:
-   `- The server's HTTP endpoints (the start page, the data pages under `/regions`, `/goods`, `/trade-routes` and `/profiles/`, `/icons/{reference}`, `/health`, the Blazor hub, the static assets), the deletion of a profile's history from a data page and its host rule (`AllowedHosts`), and through `/ingest` with the token, and the merge of a profile's history into another through `/ingest` with the token`
-   Recommendation: fix now
-
-2. [NON-BLOCKING] The accepted risk in spec N2 (spec.md:88-91), and in record 0123 *Consequences*, covers only that a tab holds the goods and rebuilds them on each stored tick. It does not cover the cost of each search.
-   - `GoodsMatcher.Find` (plan.md:62-64) runs on every value event of the field. It scans all kept goods (up to 524,288, two names each) and sorts the matches with `OrdinalIgnoreCase`. With an empty text, that means sorting every kept good on each event.
-   - It runs on the circuit, outside the reader's gate. Neither `DebounceInterval` nor `maxlength` limits how many events a client sends.
-   - The plan already measures the time of `Find` with the empty text and with `1` (plan.md:101), but nothing says the number of searches is unlimited or that this is an accepted risk.
-   Smallest fix: in plan *Resource bound and its measurement (N2)*, require `web-goods.md` to carry this sentence after the measured numbers, verbatim:
-   `Every search, the empty field included, runs over all goods the page keeps and orders the matches in the page, outside the reader's gate; the number of searches a browser sends is not limited. Accepted risk: anyone who reaches the server can make it pay the search time above for each event of each open tab while the profile's latest tick is that large; restricting who reaches the port is the remedy (`SECURITY.md`).`
-   Recommendation: fix now
-
-3. [NON-BLOCKING] Spec N2 (spec.md:86-87) and plan *Approach* (plan.md:58, "The view holds no reference to the tick or the state") claim that the goods view keeps no reference to the profile state or the latest tick for the life of the tab. No test pins this.
-   - The existing `ProfileViewBuilderViewHoldsNoState` (tests/Censio.Server.Tests/ProfileViewBuilderTests.cs:258) uses `BuildAndForget` (line 441-447). That helper calls `Build` without a `GoodsRequest`, so `GoodsViewBuilder` never runs in it.
-   - Neither *Tests per criterion* nor *Test files* lists a test for this.
-   Smallest fix: add `ProfileViewBuilderGoodsViewHoldsNoState` to the tests table for AC8/N1 in `ProfileViewBuilderTests.cs`. It should call the 7-parameter `Build` with a `GoodsRequest` naming a carried good, assert `view.Goods?.Result` is not null, and assert that the weak references to the state and the tick are collected, using the existing `BuildAndForget` pattern.
-   Recommendation: fix now
-
-## Challenge notes
-
-Plan challenge for #48 (mode `plan`). Files read: `/home/user/Censio/specs/feature-48-goods-search/plan.md`, `spec.md`, `tasks.md` and `/home/user/Censio/docs/decisions/0123-goods-search-page-keeps-the-latest-ticks-goods-and-matches-both-shown-names.md`.
-
-The plan holds up on substance. I checked these facts in the code and they are correct:
-- **Facts 2–8, 10, 15 and 16:**
-  - `ProfileViewBuilder.Build` has 4-, 5- and 6-parameter overloads and builds the balance only when `balanceSession` is set.
-  - `BalanceAccumulator.Sum` is the private `(sum ?? 0) + added`.
-  - The icon rule is duplicated in `ProfileViewBuilder.CreateRow` and `RegionBalanceBuilder.CreateRow`.
-  - `RegionIslands.OrderedIslands` is private.
-  - `MainLayout.razor.cs:196-197` builds the entry links.
-  - `TradeRoutes` and `Regions` both use `FollowsNewestProfile => Profile is null`.
-  - `TryParseGood` forwards to `TryParseSession`.
-  - No page takes a logger.
-- **Read path:** `DataPageBase.ReadOnceAsync` and `IsShownViewStale` (`DataPageBase.cs:232-235, 296-341`) can take a `GoodsRequest` the same way they take `BalanceSession`. With value equality, `AddressKey` `(Profile, Good)` and `OnParametersSetAsync`, typing and a language switch read nothing.
-- **Routes:** the three new routes clash with none of the existing `@page` templates.
-- **Need:** there is no no-change outcome. The goods balance covers one region and only goods in deficit or surplus (`RegionBalanceBuilder.IsListed`), so it does not answer the issue.
-
-Facts 12, 14 and 17 are still unverified, as the plan itself says. I did not check them.
-
-Objections:
-
-1. **minor** — An existing test the plan does not list will break. `tests/Censio.Server.Tests/RegionBalanceTests.cs:245` (`RegionBalanceRenderShowsNoDeleteButton`) asserts `Assert.HasCount(3, navigation, "The navigation should keep its three entries")`. The new `Goods` entry makes that four. The plan's *Test files* section names `MainLayoutListsTradeRoutesEntryAfterRegions` as the only adapted test.
-   - Why minor: the Tester finds it on the first run, and no plan change is needed.
-   - Instruction: Tester, in task 5, adapt `RegionBalanceRenderShowsNoDeleteButton` to the new entry count and keep its check that no entry ends in `/balance`.
-
-2. **minor** — The plan does not say how the typing tests get past the 300 ms debounce without the real clock.
-   - Typing tests affected: `GoodsSearchTypingFiltersList`, `GoodsSearchTypingReadsNothing`, `GoodsSearchTypingOverResultShowsListThenResult`, and the "field text kept" checks of AC4 and AC5.
-   - The page uses `MudTextField` with `DebounceInterval="300"`. No existing page has a text field (`grep MudTextField|DebounceInterval src/Censio.Server/Components` finds nothing).
-   - `PageTestHost` registers no `TimeProvider` in DI. The only one is the `HistoryRetention` fake at `PageTestHost.cs:175`.
-   - `docs/UNIT_TESTS.md:119` forbids the real clock.
-   - MudBlazor 9.14.0 keeps a `TimeProvider` in its debounce (`DebounceDispatcher._timeProvider` and a `TimeProvider` property, from the strings in `MudBlazor.dll`). I have not checked how it is injected.
-   - Why minor: it is a test-technique detail the Tester can settle alone.
-   - Instruction: Tester, drive the debounce through a `FakeTimeProvider` registered as `TimeProvider` via `configureServices` and advance it past the interval. If MudBlazor does not take it from DI, report that to the Lead instead of waiting on the real clock.
-
-3. **minor** — The plan does not say where `GoodsMatcher.Find` runs, and that cost matters.
-   - With an empty field it filters and sorts up to 524,288 items (two `OrdinalIgnoreCase` `Contains` per item plus the ordering).
-   - Called from the markup, it reruns on every render: each `StateHasChanged`, a theme switch, a notice that ends in an unchanged view, and the `Loading` → `Ready` sequence in `DataPageBase.Show`.
-   - The balance build on the same bound already costs 209 ms (`docs/areas/web-balance.md:114`).
-   - Why minor: the result stays correct, and the Dev can follow this without a plan change.
-   - Instruction: Dev, compute the `GoodsMatch` only when the normalized text, the shown `View` or `Language` changes. Store it in a field and render from that field. Time `Find` in the task 6 measurement as the plan says, and state in `web-goods.md` that it runs once per change of text, view or language, not once per render.
+- 1 (`SECURITY.md` line 51 lacks `/goods`): fix now; *Documentation updates* carries the verbatim line, Dev, task 7.
+- 2 (the cost of each search unstated as a risk): fix now; *Resource bound and its measurement* requires the verbatim
+  sentence in `web-goods.md` after the numbers.
+- 3 (no test that the goods view holds no state): fix now; `ProfileViewBuilderGoodsViewHoldsNoState` is in *Tests per
+  criterion* (AC8) and `ProfileViewBuilderTests.cs` in *Test files*.
