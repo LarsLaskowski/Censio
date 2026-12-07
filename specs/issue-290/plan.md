@@ -181,3 +181,28 @@ during a switch's close now ends with the cancellation instead of waiting for th
 ## Out of scope / follow-ups
 
 - none.
+
+## Challenge notes
+
+Plan challenge, issue #290 (/home/user/Censio/specs/issue-290/plan.md)
+
+I checked the plan's facts against the code and they hold:
+- `CloseAsync` awaits `_statusSend` with no token (IngestClient.cs:241).
+- The status write uses only `_lifetime.Token` (:670, :674).
+- The close frame is sent with only the caller's token (:255).
+- The 2-second timer starts only inside `WaitForCloseAsync` (:569).
+- The receive loop and `SendStatusAsync` stay silent once the lifetime has ended (:705, :681).
+- `AbortForCaller` has exactly three callers (:170, :260, :409).
+- `LiveSender.CloseAsync` (LiveSender.cs:593-603) swallows every exception, so the rethrown cancellation does not change the switch.
+- Ending the lifetime at the deadline, where today only `AbortSocket` runs (:573), does not break reuse: each `IngestClient` is opened once (ReplaySender.cs:116/234, LiveSender.cs:1035/1041). It also stops a later status write on the aborted socket from recording a failure.
+- The existing tests that wait for a 2-second timer as the sign that a close has started (ReplaySenderTests.cs:1405; `HoldSwitchAsync` in LiveSenderProfileTests.cs:2070) still find one 2-second timer. The CTS constructor and `WaitAsync(TimeSpan, TimeProvider)` both create it through `TimeProvider.CreateTimer`. The plan already makes the Tester responsible for confirming them.
+
+Objections:
+
+1. minor: "the socket is aborted before `CloseAsync` returns" depends on the order the token's callbacks run in. Approach step 2 relies on disposing the registration waiting for a running callback. But when the deadline fires, `closeTimeout.Token` runs two callbacks: the linked `closeCancel` and the abort registration. If `closeCancel` runs first, `statusSend.WaitAsync(token)` or `receiveLoop.WaitAsync(token)` can complete, and with `ConfigureAwait(false)` its continuation can run inline on the timer thread. `CloseAsync` then reaches the deadline catch and disposes the registration before the abort callback has started. `CancellationTokenRegistration.Dispose` waits only for a callback that is already running, not for one still waiting its turn. So `CloseAsync` can return before the socket is aborted, and AC1/AC2's assertion that it is aborted could fail sometimes. Today the order is safe only because .NET runs callbacks last-registered-first and the plan registers the abort after creating the linked source; nothing documents that order. Instruction for the Dev: in the catch for `closeTimeout.IsCancellationRequested`, also call `EndLifetimeAndAbort()` before `return GetFailure()`. Both calls are idempotent, so the abort before return no longer depends on callback order, and the registration stays only to end a write that does not observe its token. Keep creating the registration after the linked source.
+
+The rest of the plan holds:
+- The tier is right.
+- The scope is right: the live switch close is fixed through the same method, and there is no sibling close path.
+- The rejected alternatives are argued from the area documents.
+- AC1-AC4 would catch the reported hang. With plain `HoldSends()` (SendFailingWebSocket.cs:147, :283) the held status write ends through the lifetime token, and the AC1 test also asserts the socket was aborted, so it is not vacuous.

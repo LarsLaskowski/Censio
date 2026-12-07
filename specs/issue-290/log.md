@@ -7,3 +7,6 @@ are quoted in full.
 | ---- | ---- | ------ | ------ |
 | 2026-12-07 08:28 | 1 Intake | Orchestrator | Issue 290 (bug, open, milestone M8): IngestClient.CloseAsync hangs on unbounded status/close write. Branch ccr-4d17e15f-kwp1hc off main 4bac784. |
 | 2026-12-07 08:35 | 2 Plan | Lead | RESULT: DONE. Tier standard; security area Outbound calls; plan.md written, plan-check passes; challenge and security plan review due. (opus/medium · 156,243 tokens · 48 tool uses · 398 s · 84 in · 39,567 out · 4,091,009 cache read · 148,768 cache write · 1,176,859 weighted) |
+| 2026-12-07 08:42 | 2 Plan challenge | Devil's Advocate | VERDICT: OBJECTIONS 0 major, 1 minor. Minor: abort before return must not depend on callback order; call EndLifetimeAndAbort in the deadline catch. (opus/medium · 52,312 tokens · 10 tool uses · 92 s · 20 in · 9,606 out · 341,759 cache read · 50,933 cache write · 257,608 weighted) |
+| 2026-12-07 08:42 | 3 Plan security | Security | VERDICT: APPROVED. No findings; Abort ending pending write/close frame measured on Linux. (opus/medium · 52,355 tokens · 13 tool uses · 422 s · 24 in · 11,895 out · 375,084 cache read · 79,597 cache write · 355,499 weighted) |
+| 2026-12-07 08:42 | 2 Challenge notes | Orchestrator | minor objections appended verbatim to plan.md |
