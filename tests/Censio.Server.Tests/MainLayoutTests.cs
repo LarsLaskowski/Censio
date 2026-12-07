@@ -538,7 +538,7 @@ public sealed class MainLayoutTests
     }
 
     /// <summary>
-    /// The navigation lists the trade-routes entry after the Regions entry in the language shown, leading to the trade
+    /// The navigation lists the trade-routes entry after the Regions and goods entries in the language shown, leading to the trade
     /// routes of the profile the address carries, or to <c>/trade-routes</c> elsewhere, and marked on its own address.
     /// </summary>
     /// <param name="language">The language shown</param>
@@ -549,10 +549,10 @@ public sealed class MainLayoutTests
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
     [TestCategory("AC3")]
-    [DataRow(UiLanguage.English, "/profiles/" + FirstProfileText + "/islands/3245/1/0", "Home|Regions|Trade routes", FirstTradeRoutesLink, false)]
-    [DataRow(UiLanguage.German, "/", "Startseite|Regionen|Handelsrouten", "/trade-routes", false)]
-    [DataRow(UiLanguage.English, FirstTradeRoutesLink, "Home|Regions|Trade routes", FirstTradeRoutesLink, true)]
-    [DataRow(UiLanguage.German, "/trade-routes", "Startseite|Regionen|Handelsrouten", "/trade-routes", true)]
+    [DataRow(UiLanguage.English, "/profiles/" + FirstProfileText + "/islands/3245/1/0", "Home|Regions|Goods|Trade routes", FirstTradeRoutesLink, false)]
+    [DataRow(UiLanguage.German, "/", "Startseite|Regionen|Waren|Handelsrouten", "/trade-routes", false)]
+    [DataRow(UiLanguage.English, FirstTradeRoutesLink, "Home|Regions|Goods|Trade routes", FirstTradeRoutesLink, true)]
+    [DataRow(UiLanguage.German, "/trade-routes", "Startseite|Regionen|Waren|Handelsrouten", "/trade-routes", true)]
     public async Task MainLayoutListsTradeRoutesEntryAfterRegions(UiLanguage language, string address, string entries, string expectedLink, bool marked)
     {
         // Arrange
@@ -567,7 +567,7 @@ public sealed class MainLayoutTests
         var links = layout.FindAll(".mud-nav-link");
         var entry = links[^1];
 
-        Assert.AreEqual(entries, string.Join('|', links.Select(link => link.TextContent.Trim())), "The navigation should list the trade-routes entry after the Regions entry");
+        Assert.AreEqual(entries, string.Join('|', links.Select(link => link.TextContent.Trim())), "The navigation should list the trade-routes entry last, after the Regions and goods entries");
         Assert.AreEqual(expectedLink, entry.GetAttribute("href"), "The trade-routes entry should lead to the trade routes of the shown profile, or of the newest");
         Assert.AreEqual(marked, entry.ClassList.Contains("active"), "The trade-routes entry should be marked on its own address only");
     }

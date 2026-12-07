@@ -242,7 +242,7 @@ public sealed class RegionBalanceTests
         var navigation = layout.FindAll(".mud-nav-link").Select(link => link.GetAttribute("href") ?? string.Empty).ToList();
 
         Assert.IsEmpty(layout.FindAll("button").Where(button => button.TextContent.Trim() == "Delete history").ToList(), "The page should offer no Delete history button");
-        Assert.HasCount(3, navigation, "The navigation should keep its three entries");
+        Assert.HasCount(4, navigation, "The navigation should keep its four entries");
         Assert.IsEmpty(navigation.Where(link => link.EndsWith("/balance", StringComparison.Ordinal)).ToList(), "The navigation should have no entry of the goods balance");
     }
 
