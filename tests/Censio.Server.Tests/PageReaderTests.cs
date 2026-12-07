@@ -30,6 +30,12 @@ public sealed class PageReaderTests : IDisposable
     /// </summary>
     private const int MergedRegionGuid = 900001;
 
+    /// <summary>
+    /// The product GUID of a good that islands of all three regions of the fixture carry in its last tick with data
+    /// (found by a scratch run; the goods search test asserts it as a precondition).
+    /// </summary>
+    private const int FixtureGood = 2069;
+
     #endregion // Constants
 
     #region Fields
@@ -381,6 +387,41 @@ public sealed class PageReaderTests : IDisposable
     }
 
     /// <summary>
+    /// Up to the fixture's last tick with data, with a catalog naming one good that islands of at least two regions carry,
+    /// a search for a part of its English name and one for a part of its German name, each in another letter case and
+    /// neither part in the other language's name, list that good and no other; its result lists exactly the islands that
+    /// carry it in that tick, grouped by their regions, with that tick's production, consumption, delta and buildings.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task PageReaderFixtureGoodsSearchFindsGoodByEitherName()
+    {
+        // Arrange
+        var ticks = UpToLastTickWithData(await ReplayFixtureAsync());
+        var state = await StoreTicksAsync(ticks);
+        var (upload, document) = CreateGoodCatalog();
+
+        await state.StoreCatalogAsync(upload, document, TestContext.CancellationToken);
+
+        var reader = new PageReader(state);
+        var expected = ExpectedGoodRows(ticks[^1]);
+
+        // Act
+        var read = await reader.ReadAsync(_fixtureProfile, null, false, null, new GoodsRequest(FixtureGood), TestContext.CancellationToken);
+        var goods = read.View?.Goods?.Goods ?? [];
+        var byEnglish = GoodsMatcher.Find(goods, GoodsMatcher.Normalize("PHORA w"), UiLanguage.English);
+        var byGerman = GoodsMatcher.Find(goods, GoodsMatcher.Normalize("kRUGw"), UiLanguage.German);
+
+        // Assert
+        Assert.IsGreaterThan(1, expected.Select(line => line.Split(' ')[0]).Distinct(StringComparer.Ordinal).Count(), "Islands of at least two regions should carry the good in the last tick with data, or the test would prove less");
+        Assert.IsGreaterThan(1, goods.Count, "The goods list should hold more goods than the searched one, or the search would prove less");
+        Assert.AreSequenceEqual([FixtureGood], byEnglish.Shown.Select(item => item.ProductGuid).ToList(), "A part of the English name in another letter case should list the good and no other");
+        Assert.AreSequenceEqual([FixtureGood], byGerman.Shown.Select(item => item.ProductGuid).ToList(), "A part of the German name in another letter case should list the good and no other");
+        Assert.AreSequenceEqual(expected, DescribeGoodRows(read.View?.Goods?.Result), "The result should list exactly the islands carrying the good, grouped by region, with the tick's values");
+    }
+
+    /// <summary>
     /// A read without the trade-routes flag gives a view without trade routes even when the state holds a set, for a held
     /// profile and for one read from the source, through the overload with the flag and through the one without it.
     /// </summary>
@@ -706,6 +747,71 @@ public sealed class PageReaderTests : IDisposable
                     Document = bytes
                 },
                 document);
+    }
+
+    /// <summary>
+    /// Creates a catalog naming the good <see cref="FixtureGood" /> <c>Amphora Wine</c> / <c>Krugwein</c>, without region
+    /// entries.
+    /// </summary>
+    /// <returns>The upload and its document</returns>
+    private static (ContractCatalogUpload Upload, CatalogDocument Document) CreateGoodCatalog()
+    {
+        var entry = string.Create(CultureInfo.InvariantCulture, $"{{\"guid\":{FixtureGood},\"kind\":\"good\",\"names\":{{\"de\":\"Krugwein\",\"en\":\"Amphora Wine\"}},\"regionGuid\":null,\"regionTypes\":null,\"icon\":null}}");
+        var bytes = Encoding.UTF8.GetBytes($"{{\"schemaVersion\":1,\"gameVersion\":null,\"entries\":[{entry}]}}");
+        var document = CatalogDocumentReader.Read(bytes).Document ?? throw new InvalidOperationException("The test catalog should be read");
+
+        return (new ContractCatalogUpload
+                {
+                    Id = Guid.NewGuid(),
+                    Document = bytes
+                },
+                document);
+    }
+
+    /// <summary>
+    /// Describes the expected result rows of <see cref="FixtureGood" /> in a tick: one line per island that carries it, with
+    /// the session GUID as the region (no catalog region entries), the key, the name and the values of its first entry.
+    /// </summary>
+    /// <param name="tick">The tick</param>
+    /// <returns>The lines, ordered ordinally</returns>
+    private static List<string> ExpectedGoodRows(ContractTick tick)
+    {
+        return [
+                   .. tick.Islands.Where(island => island.Entries.Any(entry => entry.ProductGuid == FixtureGood))
+                                  .Select(island => DescribeGoodRow(island.SessionGuid, new IslandKey(island.SessionGuid, island.IslandId, island.AreaIndex), island.Name, island.Entries.First(entry => entry.ProductGuid == FixtureGood)))
+                                  .Order(StringComparer.Ordinal)
+               ];
+    }
+
+    /// <summary>
+    /// Describes the rows of a goods search result, one line per island with its region GUID.
+    /// </summary>
+    /// <param name="result">The result, or <see langword="null" /></param>
+    /// <returns>The lines, ordered ordinally</returns>
+    private static List<string> DescribeGoodRows(GoodResultView? result)
+    {
+        if (result is null)
+        {
+            return ["<no result>"];
+        }
+
+        return [
+                   .. result.Regions.SelectMany(region => region.Islands.Select(row => string.Create(CultureInfo.InvariantCulture, $"{region.Region.RegionGuid} {row.Key.SessionGuid}/{row.Key.IslandId}/{row.Key.AreaIndex} {row.Name}: {Bits(row.Production)} {Bits(row.Consumption)} {Bits(row.Delta)} {row.Buildings}")))
+                                    .Order(StringComparer.Ordinal)
+               ];
+    }
+
+    /// <summary>
+    /// Describes a result row expected from a tick entry, its values as their bit patterns.
+    /// </summary>
+    /// <param name="regionGuid">The region GUID</param>
+    /// <param name="key">The island key</param>
+    /// <param name="name">The island name</param>
+    /// <param name="entry">The entry</param>
+    /// <returns>The text</returns>
+    private static string DescribeGoodRow(int regionGuid, IslandKey key, string name, ContractTickEntry entry)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{regionGuid} {key.SessionGuid}/{key.IslandId}/{key.AreaIndex} {name}: {Bits(entry.Generation)} {Bits(entry.Consumption)} {Bits(entry.Delta)} {entry.BuildingCount}");
     }
 
     /// <summary>

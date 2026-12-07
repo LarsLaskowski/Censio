@@ -80,6 +80,11 @@ public sealed class MainLayoutTests
     /// </summary>
     private const string FirstTradeRoutesLink = "/profiles/" + FirstProfileText + "/trade-routes";
 
+    /// <summary>
+    /// The address of the goods search of <see cref="_firstProfile" />.
+    /// </summary>
+    private const string FirstGoodsLink = "/profiles/" + FirstProfileText + "/goods";
+
     #endregion // Constants
 
     #region Fields
@@ -538,7 +543,7 @@ public sealed class MainLayoutTests
     }
 
     /// <summary>
-    /// The navigation lists the trade-routes entry after the Regions entry in the language shown, leading to the trade
+    /// The navigation lists the trade-routes entry after the Regions and goods entries in the language shown, leading to the trade
     /// routes of the profile the address carries, or to <c>/trade-routes</c> elsewhere, and marked on its own address.
     /// </summary>
     /// <param name="language">The language shown</param>
@@ -549,10 +554,10 @@ public sealed class MainLayoutTests
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
     [TestCategory("AC3")]
-    [DataRow(UiLanguage.English, "/profiles/" + FirstProfileText + "/islands/3245/1/0", "Home|Regions|Trade routes", FirstTradeRoutesLink, false)]
-    [DataRow(UiLanguage.German, "/", "Startseite|Regionen|Handelsrouten", "/trade-routes", false)]
-    [DataRow(UiLanguage.English, FirstTradeRoutesLink, "Home|Regions|Trade routes", FirstTradeRoutesLink, true)]
-    [DataRow(UiLanguage.German, "/trade-routes", "Startseite|Regionen|Handelsrouten", "/trade-routes", true)]
+    [DataRow(UiLanguage.English, "/profiles/" + FirstProfileText + "/islands/3245/1/0", "Home|Regions|Goods|Trade routes", FirstTradeRoutesLink, false)]
+    [DataRow(UiLanguage.German, "/", "Startseite|Regionen|Waren|Handelsrouten", "/trade-routes", false)]
+    [DataRow(UiLanguage.English, FirstTradeRoutesLink, "Home|Regions|Goods|Trade routes", FirstTradeRoutesLink, true)]
+    [DataRow(UiLanguage.German, "/trade-routes", "Startseite|Regionen|Waren|Handelsrouten", "/trade-routes", true)]
     public async Task MainLayoutListsTradeRoutesEntryAfterRegions(UiLanguage language, string address, string entries, string expectedLink, bool marked)
     {
         // Arrange
@@ -567,9 +572,50 @@ public sealed class MainLayoutTests
         var links = layout.FindAll(".mud-nav-link");
         var entry = links[^1];
 
-        Assert.AreEqual(entries, string.Join('|', links.Select(link => link.TextContent.Trim())), "The navigation should list the trade-routes entry after the Regions entry");
+        Assert.AreEqual(entries, string.Join('|', links.Select(link => link.TextContent.Trim())), "The navigation should list the trade-routes entry last, after the Regions and goods entries");
         Assert.AreEqual(expectedLink, entry.GetAttribute("href"), "The trade-routes entry should lead to the trade routes of the shown profile, or of the newest");
         Assert.AreEqual(marked, entry.ClassList.Contains("active"), "The trade-routes entry should be marked on its own address only");
+    }
+
+    /// <summary>
+    /// The navigation lists the goods entry in the language shown between the Regions and trade-routes entries, leading to the
+    /// goods search of the profile the address carries, or to <c>/goods</c> elsewhere, and marked on the goods addresses only.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="address">The address of the page</param>
+    /// <param name="neighbours">The texts of the entries before the goods entry, the goods entry and the entry after it</param>
+    /// <param name="expectedLink">The address the goods entry should lead to</param>
+    /// <param name="marked">Whether the goods entry should be marked</param>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow(UiLanguage.English, "/profiles/" + FirstProfileText + "/islands/3245/1/0", "Regions|Goods|Trade routes", FirstGoodsLink, false, DisplayName = "Island address, English")]
+    [DataRow(UiLanguage.German, "/", "Regionen|Waren|Handelsrouten", "/goods", false, DisplayName = "Start page, German")]
+    [DataRow(UiLanguage.German, FirstTradeRoutesLink, "Regionen|Waren|Handelsrouten", FirstGoodsLink, false, DisplayName = "Trade routes of a profile, German")]
+    [DataRow(UiLanguage.English, FirstGoodsLink, "Regions|Goods|Trade routes", FirstGoodsLink, true, DisplayName = "Goods of a profile, English")]
+    [DataRow(UiLanguage.German, FirstGoodsLink + "/7", "Regionen|Waren|Handelsrouten", FirstGoodsLink, true, DisplayName = "Result of a profile, German")]
+    [DataRow(UiLanguage.English, "/goods", "Regions|Goods|Trade routes", "/goods", true, DisplayName = "Goods of the newest profile, English")]
+    public async Task MainLayoutListsGoodsEntryBetweenRegionsAndTradeRoutes(UiLanguage language, string address, string neighbours, string expectedLink, bool marked)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        host.Context.Services.GetRequiredService<BunitNavigationManager>().NavigateTo(address);
+
+        var goodsText = neighbours.Split('|')[1];
+
+        // Act
+        var layout = RenderLayout(host.Context, UiTheme.Light, language);
+
+        // Assert
+        var links = layout.FindAll(".mud-nav-link");
+        var index = links.ToList().FindIndex(link => link.TextContent.Trim() == goodsText);
+
+        Assert.IsGreaterThan(0, index, "The navigation should list the goods entry after another entry");
+        Assert.IsLessThan(links.Count - 1, index, "The navigation should list another entry after the goods entry");
+        Assert.AreEqual(neighbours, string.Join('|', links.Skip(index - 1).Take(3).Select(link => link.TextContent.Trim())), "The goods entry should stand between the Regions and trade-routes entries");
+        Assert.AreEqual(expectedLink, links[index].GetAttribute("href"), "The goods entry should lead to the goods search of the shown profile, or of the newest");
+        Assert.AreEqual(marked, links[index].ClassList.Contains("active"), "The goods entry should be marked on the goods addresses only");
     }
 
     /// <summary>

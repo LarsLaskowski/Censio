@@ -272,6 +272,29 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// A view built with a goods request naming a carried good carries the goods list and the good's result, and holds no
+    /// reference to the profile state or its tick: both are collected once only the view is kept.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC8")]
+    public void ProfileViewBuilderGoodsViewHoldsNoState()
+    {
+        // Arrange
+        var catalog = CreateCatalog(GoodEntry(1, "Bread", "Brot", StoredIcon));
+
+        // Act
+        var (view, stateReference, tickReference) = BuildGoodsAndForget(catalog);
+
+        CollectGarbage();
+
+        // Assert
+        Assert.IsNotNull(view.Goods?.Result, "The view should keep the good's result, or the test would prove less");
+        Assert.HasCount(1, view.Goods.Result.Regions, "The result should keep the region of the island carrying the good, or the test would prove less");
+        Assert.IsFalse(stateReference.IsAlive, "The goods view should hold no reference to the profile state");
+        Assert.IsFalse(tickReference.IsAlive, "The goods view should hold no reference to the latest tick");
+    }
+
+    /// <summary>
     /// With trade routes asked for, the view carries the latest trade routes row for row as received, under their receive
     /// time: a repeated route ID, lost ships above ships, a negative count and a route without stations kept, each stop
     /// named by the island list, else by the latest tick, else without a name, the island list's own string kept.
@@ -442,6 +465,20 @@ public sealed class ProfileViewBuilderTests
     {
         var state = CreateState(CreateTick(TickIsland(10, 1, "Island 1", Entry(1, 1, -1f))));
         var view = ProfileViewBuilder.Build(state, catalog, new HashSet<string>(StringComparer.Ordinal), new IslandKey(10, 1, 0));
+
+        return (view, new WeakReference(state), new WeakReference(state.LatestTick));
+    }
+
+    /// <summary>
+    /// Builds a view with a goods request naming a carried good, of a state that only weak references reach afterwards.
+    /// </summary>
+    /// <param name="catalog">The catalog lookup</param>
+    /// <returns>The view and weak references to the state and its latest tick</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (ProfileView View, WeakReference State, WeakReference Tick) BuildGoodsAndForget(PageCatalog catalog)
+    {
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Island 1", Entry(1, 1, -1f)), TickIsland(20, 1, "Island 2", Entry(2, 1, 1f))));
+        var view = ProfileViewBuilder.Build(state, catalog, new HashSet<string>(StringComparer.Ordinal), null, false, null, new GoodsRequest(1));
 
         return (view, new WeakReference(state), new WeakReference(state.LatestTick));
     }

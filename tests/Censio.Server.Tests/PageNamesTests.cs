@@ -131,6 +131,37 @@ public sealed class PageNamesTests
     }
 
     /// <summary>
+    /// Islands are ordered by their shown name in a language, ordinally and ignoring case, an island without a name by the
+    /// unnamed text of that language, ties by session GUID, island ID and area index.
+    /// </summary>
+    /// <param name="language">The language</param>
+    /// <param name="expected">The expected labels in order</param>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(UiLanguage.English, "E,D,C,A,G,B,F")]
+    [DataRow(UiLanguage.German, "E,D,C,A,B,G,F")]
+    public void PageNamesOrderIslandsOrdersByNameThenKey(UiLanguage language, string expected)
+    {
+        // Arrange
+        // Unnamed island sorts after Uncia in English, Unbenannte Insel before it in German; Äpfel sorts last ordinally.
+        (string Label, IslandKey Key, string Name)[] islands = [
+                                                                   ("A", new IslandKey(10, 1, 0), "beta"),
+                                                                   ("B", new IslandKey(10, 2, 0), string.Empty),
+                                                                   ("C", new IslandKey(10, 3, 1), "Alpha"),
+                                                                   ("D", new IslandKey(10, 3, 0), "alpha"),
+                                                                   ("E", new IslandKey(5, 9, 0), "ALPHA"),
+                                                                   ("F", new IslandKey(10, 4, 0), "Äpfel"),
+                                                                   ("G", new IslandKey(10, 5, 0), "Uncia")
+                                                               ];
+
+        // Act
+        var ordered = PageNames.OrderIslands(islands, island => island.Key, island => island.Name, language);
+
+        // Assert
+        Assert.AreEqual(expected, string.Join(',', ordered.Select(island => island.Label)), "The islands should be ordered by shown name, ordinally ignoring case, ties by key");
+    }
+
+    /// <summary>
     /// An island shows its name, and an empty name the text of the spec in the shown language.
     /// </summary>
     /// <param name="name">The stored name</param>
@@ -323,6 +354,24 @@ public sealed class PageNamesTests
 
         // Assert
         Assert.AreEqual(expected, string.Join('|', names), "Each shown name should be the name or the spec's fallback");
+    }
+
+    /// <summary>
+    /// Without a set of missing icons, a good shows the icon its catalog entry names.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public void PageNamesGoodIconWithoutMissingIconsGivesCatalogIcon()
+    {
+        // Arrange
+        const string icon = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        var catalog = CreateCatalog($$"""{"guid":1,"kind":"good","names":{"de":"Brot","en":"Bread"},"regionGuid":null,"regionTypes":null,"icon":"{{icon}}"}""");
+
+        // Act
+        var shown = PageNames.GoodIcon(1, catalog, null);
+
+        // Assert
+        Assert.AreEqual(icon, shown, "A good should show its catalog icon when no set of missing icons is given");
     }
 
     /// <summary>

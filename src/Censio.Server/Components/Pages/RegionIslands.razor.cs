@@ -90,10 +90,7 @@ public partial class RegionIslands
     /// <returns>The islands</returns>
     private IEnumerable<IslandView> OrderedIslands(RegionView region)
     {
-        return region.Islands.OrderBy(island => PageNames.Island(island.Name, Language), StringComparer.OrdinalIgnoreCase)
-                             .ThenBy(island => island.Key.SessionGuid)
-                             .ThenBy(island => island.Key.IslandId)
-                             .ThenBy(island => island.Key.AreaIndex);
+        return PageNames.OrderIslands(region.Islands, island => island.Key, island => island.Name, Language);
     }
 
     #endregion // Methods

@@ -133,6 +133,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     protected virtual int? BalanceSession => null;
 
     /// <summary>
+    /// Gets the goods search the page reads, or <see langword="null"/> when the page reads none.
+    /// </summary>
+    protected virtual GoodsRequest? GoodsRequest => null;
+
+    /// <summary>
     /// Gets or sets the server state.
     /// </summary>
     [Inject]
@@ -228,10 +233,14 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <param name="profileId">The profile identity of the address</param>
     /// <param name="island">The island of the address</param>
     /// <param name="balanceSession">The balance session of the address, or <see langword="null" /></param>
+    /// <param name="goods">The goods search of the address, or <see langword="null" /></param>
     /// <returns><see langword="true" /> when the view is dropped before the read</returns>
-    private static bool IsShownViewStale(ProfileView view, Guid profileId, IslandKey? island, int? balanceSession)
+    private static bool IsShownViewStale(ProfileView view, Guid profileId, IslandKey? island, int? balanceSession, GoodsRequest? goods)
     {
-        return view.ProfileId != profileId || view.Island != island || (balanceSession is { } session && view.Balance?.Region.SessionGuids.Contains(session) != true);
+        return view.ProfileId != profileId
+               || view.Island != island
+               || (balanceSession is { } session && view.Balance?.Region.SessionGuids.Contains(session) != true)
+               || (goods is not null && view.Goods?.Request != goods);
     }
 
     /// <summary>
@@ -284,6 +293,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     {
         var target = ResolveTarget(out var profileId, out var island);
         var balanceSession = BalanceSession;
+        var goods = GoodsRequest;
 
         _readProfile = target == PageMode.Loading ? profileId : Guid.Empty;
 
@@ -294,7 +304,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
             return;
         }
 
-        if (View is not null && IsShownViewStale(View, profileId, island, balanceSession))
+        if (View is not null && IsShownViewStale(View, profileId, island, balanceSession, goods))
         {
             View = null;
         }
@@ -307,14 +317,14 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         }
 
         var detailsToken = _detailsToken;
-        var read = await Reader.ReadAsync(profileId, island, ReadsTradeRoutes, balanceSession, _cancellationToken).ConfigureAwait(true);
+        var read = await Reader.ReadAsync(profileId, island, ReadsTradeRoutes, balanceSession, goods, _cancellationToken).ConfigureAwait(true);
 
         if (_isDisposed)
         {
             return;
         }
 
-        if (ResolveTarget(out var profileAgain, out var islandAgain) != target || profileAgain != profileId || islandAgain != island || BalanceSession != balanceSession)
+        if (ResolveTarget(out var profileAgain, out var islandAgain) != target || profileAgain != profileId || islandAgain != island || BalanceSession != balanceSession || GoodsRequest != goods)
         {
             _isPending = true;
             _isDetailsDue |= readsDetails;

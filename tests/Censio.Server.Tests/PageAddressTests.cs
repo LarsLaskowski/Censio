@@ -328,5 +328,62 @@ public sealed class PageAddressTests
         Assert.AreEqual(expected, link, $"The trade-routes entry on '{relativePath}' should lead to {expected}");
     }
 
+    /// <summary>
+    /// The address of a profile's goods search carries the profile, and the address of a good's result the profile and the
+    /// product GUID in the form the good segment parses back.
+    /// </summary>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="expectedSegment">The expected good segment</param>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(2077, "2077")]
+    [DataRow(-5, "-5")]
+    [DataRow(int.MinValue, "-2147483648")]
+    [DataRow(int.MaxValue, "2147483647")]
+    public void PageAddressGoodsLinksCarryProfileAndGood(int productGuid, string expectedSegment)
+    {
+        // Act
+        var searchLink = PageAddress.GoodsLink(new Guid(ProfileText));
+        var resultLink = PageAddress.GoodsResultLink(new Guid(ProfileText), productGuid);
+
+        // Assert
+        var parsed = PageAddress.TryParseGood(expectedSegment, out var parsedGuid);
+
+        Assert.AreEqual($"/profiles/{ProfileText}/goods", searchLink, "The goods search's address should carry the profile");
+        Assert.AreEqual($"/profiles/{ProfileText}/goods/{expectedSegment}", resultLink, "The result's address should carry the profile and the good");
+        Assert.IsTrue(parsed, "The good segment of the result's address should parse as the good's page parses it");
+        Assert.AreEqual(productGuid, parsedGuid, "The good segment should parse back to the product GUID");
+    }
+
+    /// <summary>
+    /// The goods entry links to the goods search of the profile an address carries, query and fragment ignored, and to
+    /// <c>/goods</c> on an address without a well-formed profile.
+    /// </summary>
+    /// <param name="relativePath">The base-relative address</param>
+    /// <param name="expected">The address the entry should lead to</param>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow("profiles/" + ProfileText + "/regions", "/profiles/" + ProfileText + "/goods")]
+    [DataRow("profiles/" + ProfileText + "/goods", "/profiles/" + ProfileText + "/goods")]
+    [DataRow("profiles/" + ProfileText + "/goods/2077", "/profiles/" + ProfileText + "/goods")]
+    [DataRow("profiles/" + ProfileText + "/islands/3245/1/0", "/profiles/" + ProfileText + "/goods")]
+    [DataRow("profiles/" + ProfileText + "/trade-routes?x=1#top", "/profiles/" + ProfileText + "/goods")]
+    [DataRow("profiles/" + ProfileText, "/profiles/" + ProfileText + "/goods")]
+    [DataRow("", "/goods")]
+    [DataRow("goods", "/goods")]
+    [DataRow("regions", "/goods")]
+    [DataRow("trade-routes", "/goods")]
+    [DataRow("profiles/x/goods", "/goods")]
+    [DataRow("profiles/", "/goods")]
+    [DataRow(null, "/goods")]
+    public void PageAddressGoodsEntryLinkFollowsProfileOfAddress(string? relativePath, string expected)
+    {
+        // Act
+        var link = PageAddress.GoodsEntryLink(relativePath);
+
+        // Assert
+        Assert.AreEqual(expected, link, $"The goods entry on '{relativePath}' should lead to {expected}");
+    }
+
     #endregion // Methods
 }

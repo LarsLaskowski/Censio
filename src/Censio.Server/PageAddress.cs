@@ -123,6 +123,37 @@ public static class PageAddress
     }
 
     /// <summary>
+    /// Gives the address of the goods search of a profile.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <returns>The address</returns>
+    public static string GoodsLink(Guid profileId)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/goods");
+    }
+
+    /// <summary>
+    /// Gives the address of the result of a good in the goods search of a profile.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="productGuid">The product GUID of the good</param>
+    /// <returns>The address</returns>
+    public static string GoodsResultLink(Guid profileId, int productGuid)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/goods/{productGuid}");
+    }
+
+    /// <summary>
+    /// Gives the address the goods navigation entry leads to: the goods search of the profile the address shows, or the one of the newest profile.
+    /// </summary>
+    /// <param name="relativePath">The base-relative address, query and fragment included</param>
+    /// <returns>The address</returns>
+    public static string GoodsEntryLink(string? relativePath)
+    {
+        return TryParseProfileOfAddress(relativePath, out var profileId) ? GoodsLink(profileId) : "/goods";
+    }
+
+    /// <summary>
     /// Gives the address of the island list of the region that holds a session.
     /// </summary>
     /// <param name="profileId">The profile identity</param>

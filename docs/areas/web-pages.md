@@ -3,7 +3,7 @@
 ## Scope
 
 The server's data pages: the region overview, the island list of a region, the island detail with its goods table, the
-routes of the trade-routes and goods-balance pages (their pages are in [`web-trade-routes.md`](web-trade-routes.md) and [`web-balance.md`](web-balance.md)), the key figures, names and their fallbacks, the number and time formats, the row and profile limits, the live updates, the
+routes of the trade-routes, goods-balance and goods-search pages (their pages are in [`web-trade-routes.md`](web-trade-routes.md), [`web-balance.md`](web-balance.md) and [`web-goods.md`](web-goods.md)), the key figures, names and their fallbacks, the number and time formats, the row and profile limits, the live updates, the
 as-of line and the banner, the addresses and their failures, the bounded reads of profiles, the icon route, deleting a
 profile's history with the host rule that guards it, and what is logged. The good's page and the charts have their own
 document, [`web-charts.md`](web-charts.md); this one holds their route, address and logging rules. Users of the web
@@ -13,7 +13,7 @@ application rely on it.
 
 ### Pages and routes
 
-- Eight routes show data, all inside the frame of [`web-ui.md`](web-ui.md), none needs a login ([record 0006](../decisions/0006-server-plain-http-and-open-health.md); only the deletion of a profile's history has a rule of its own, *Deleting a profile's history*):
+- Eleven routes show data, all inside the frame of [`web-ui.md`](web-ui.md), none needs a login ([record 0006](../decisions/0006-server-plain-http-and-open-health.md); only the deletion of a profile's history has a rule of its own, *Deleting a profile's history*):
 
   | Route | Page |
   | ----- | ---- |
@@ -25,6 +25,9 @@ application rely on it.
   | `/profiles/{profile}/sessions/{session}/balance` | the goods balance of the region that holds the session ([`web-balance.md`](web-balance.md)) |
   | `/trade-routes` | the trade routes of the profile whose latest tick is newest; it follows that profile live ([`web-trade-routes.md`](web-trade-routes.md)) |
   | `/profiles/{profile}/trade-routes` | the trade routes of the named profile |
+  | `/goods` | the goods search of the profile whose latest tick is newest; it follows that profile live ([`web-goods.md`](web-goods.md)) |
+  | `/profiles/{profile}/goods` | the goods search of the named profile |
+  | `/profiles/{profile}/goods/{good}` | the islands that carry one good in the named profile's latest tick |
 
 - The profile in an address is a picked profile: it stays until another is picked, and every link a page offers carries
   the profile the page shows, so a reload and a copied address show the same profile ([record 0077](../decisions/0077-page-address-carries-the-shown-profile.md)).
@@ -32,7 +35,7 @@ application rely on it.
   address, whichever of its sessions that is.
 - The browser's tab title of every page is `Censio – <heading>`. The heading is the page's `h1`: `Regions` / `Regionen`
   on the overview, the region's name on the island list, the island's name on the detail, the good's shown name on the
-  good's page, `Goods balance` / `Warenbilanz` on the balance page, `Trade routes` / `Handelsrouten` on the trade-routes page, and `Regions` / `Regionen` while one of the other pages shows
+  good's page, `Goods balance` / `Warenbilanz` on the balance page, `Trade routes` / `Handelsrouten` on the trade-routes page, `Goods` / `Waren` on every address of the goods search that shows figures, and `Regions` / `Regionen` while one of the other pages shows
   no data, a loading text or an error text.
 - Every name is shown as text, never as markup.
 
@@ -248,8 +251,8 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
   36-character form of a GUID (`D`), the session an integer of at most ten digits with an optional leading minus, the
   island and the area a byte of at most ten digits, all digits ASCII, nothing else. Any other segment, of any length
   and with any characters, is not found.
-- The good of the good's page is a session-style integer: at most ten ASCII digits with an optional leading minus.
-- `Not found.` is shown for an address that matches one of the eight routes but names a profile, region, island or good
+- The good of the good's page and of the goods search's result is a session-style integer: at most ten ASCII digits with an optional leading minus.
+- `Not found.` is shown for an address that matches one of the eleven routes but names a profile, region, island or good
   that is malformed, or a profile, region or island that is unknown (a well-formed good the island never carried is not
   unknown, [`web-charts.md`](web-charts.md)). The address is neither echoed nor logged. A path that matches none of the routes keeps the
   empty `404` of [`server.md`](server.md), because the router has no content for it.
@@ -275,7 +278,7 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
   from this reader ([`web-charts.md`](web-charts.md), *The reads*); a page keeps the points of its charts besides the view,
   and the island list and the goods table keep their trends: at most 240 samples for each shown row, which are at most 500
   goods or the region's islands ([`web-trends.md`](web-trends.md), *Limits and errors*).
-- The balance page keeps at most 500 rows of its region, the trade-routes page one stop per station of its set; every other page keeps none of them, as the reader and the view builder build them only when a page asks: [`web-balance.md`](web-balance.md), [`web-trade-routes.md`](web-trade-routes.md).
+- The balance page keeps at most 500 rows of its region, the trade-routes page one stop per station of its set, the goods search one item per distinct good of the latest tick; every other page keeps none of them, as the reader and the view builder build them only when a page asks: [`web-balance.md`](web-balance.md), [`web-trade-routes.md`](web-trade-routes.md), [`web-goods.md`](web-goods.md).
 - The bytes of an icon stay in memory after the icon read is released, until the response is written: up to 17,825,792
   bytes for each request in flight ([`contract.md`](contract.md), *Bounds*). The number of requests in flight is not
   limited, like the uploads of an accepted risk of [`ingest.md`](ingest.md) (*Accepted risks*).
@@ -311,5 +314,5 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
 - What the Companion sends and how it is stored: [`ingest.md`](ingest.md), [`contract.md`](contract.md).
 - The stored history and the series read: [`history.md`](history.md); the deletion's rules: [`history-deletion.md`](history-deletion.md).
 - The charts, their range, gaps, tooltip, colours and reads: [`web-charts.md`](web-charts.md).
-- The goods balance of a region: [`web-balance.md`](web-balance.md); the trade routes page: [`web-trade-routes.md`](web-trade-routes.md).
-- Efficiency, economics, workforce, search, the phone layout and sorting by column: later features (#48 to #51, #53). The trend column's sparklines and arrows: [`web-trends.md`](web-trends.md).
+- The goods balance of a region: [`web-balance.md`](web-balance.md); the trade routes page: [`web-trade-routes.md`](web-trade-routes.md); the goods search: [`web-goods.md`](web-goods.md).
+- Efficiency, economics, workforce, the phone layout and sorting by column: later features (#49 to #51, #53). The trend column's sparklines and arrows: [`web-trends.md`](web-trends.md).

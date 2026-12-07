@@ -49,6 +49,22 @@ public static class ProfileViewBuilder
     /// <returns>The view</returns>
     public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island, bool tradeRoutes, int? balanceSession)
     {
+        return Build(state, catalog, missingIcons, island, tradeRoutes, balanceSession, null);
+    }
+
+    /// <summary>
+    /// Builds the view of a profile.
+    /// </summary>
+    /// <param name="state">The profile state</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="island">The shown island, or <see langword="null"/> for none</param>
+    /// <param name="tradeRoutes">Whether the view carries the trade routes</param>
+    /// <param name="balanceSession">A session GUID of the region whose balance the view carries, or <see langword="null"/> for none</param>
+    /// <param name="goods">The goods search the view carries, or <see langword="null"/> for none</param>
+    /// <returns>The view</returns>
+    public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island, bool tradeRoutes, int? balanceSession, GoodsRequest? goods)
+    {
         var tick = state.LatestTick;
         var tickIslands = new Dictionary<IslandKey, ContractTickIsland>();
         var names = new Dictionary<IslandKey, string>();
@@ -109,7 +125,8 @@ public static class ProfileViewBuilder
                    Rows = [.. entries.Take(ProfileView.MaxRows).Select(entry => CreateRow(entry, catalog, missingIcons))],
                    RowCount = entries.Count,
                    TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null,
-                   Balance = balance
+                   Balance = balance,
+                   Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
                };
     }
 
@@ -222,13 +239,11 @@ public static class ProfileViewBuilder
     /// <returns>The row</returns>
     private static GoodRow CreateRow(ContractTickEntry entry, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
-        var icon = catalog?.Find(entry.ProductGuid)?.IconReference;
-
         return new GoodRow
                {
                    ProductGuid = entry.ProductGuid,
                    Name = PageNames.Good(entry.ProductGuid, catalog),
-                   IconReference = icon is not null && missingIcons?.Contains(icon) != true ? icon : null,
+                   IconReference = PageNames.GoodIcon(entry.ProductGuid, catalog, missingIcons),
                    Production = entry.Generation,
                    Consumption = entry.Consumption,
                    Delta = entry.Delta,

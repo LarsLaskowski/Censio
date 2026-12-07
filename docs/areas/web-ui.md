@@ -19,9 +19,9 @@ data is in [`web-pages.md`](web-pages.md).
 - The app bar shows, from left to right, the navigation button, the name `Censio`, the profile switch, the language
   switch and the theme switch.
 - The navigation is open when a page opens and lists the start page (`Home` / `Startseite`, link `/`), the region
-  overview (`Regions` / `Regionen`) and the trade routes (`Trade routes` / `Handelsrouten`), in this order. The Regions entry
+  overview (`Regions` / `Regionen`), the goods search (`Goods` / `Waren`) and the trade routes (`Trade routes` / `Handelsrouten`), in this order. The Regions entry
   leads to the region overview of the profile whose page is shown (`/profiles/{profile}/regions`, followed as the address
-  changes) and to `/regions` on every other address; the Trade routes entry likewise to `/profiles/{profile}/trade-routes`
+  changes) and to `/regions` on every other address; the Goods entry likewise to `/profiles/{profile}/goods` and to `/goods`, the Trade routes entry to `/profiles/{profile}/trade-routes`
   and to `/trade-routes`. Each is marked on every address that starts with its link. The navigation button
   closes and opens it; while it is closed the content takes the freed width.
 - The profile switch is a menu in the app bar with the text `Profile` / `Profil`. It is disabled while no profile
@@ -136,6 +136,7 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 | Navigation button (accessible name) | `Open or close the navigation` | `Navigation öffnen oder schließen` |
 | Navigation entry of `/` | `Home` | `Startseite` |
 | Navigation entry of the region overview | `Regions` | `Regionen` |
+| Navigation entry of the goods search | `Goods` | `Waren` |
 | Navigation entry of the trade routes | `Trade routes` | `Handelsrouten` |
 | Island without a name | `Unnamed island` | `Unbenannte Insel` |
 | Profile without a name | `Unnamed profile` | `Unbenanntes Profil` |
@@ -156,7 +157,7 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 The texts come from a table of the application itself (`UiTexts`); the web UI creates no culture and uses no resource
 files or request localization, so both languages render in the Docker image, which runs without culture data
 ([record 0072](../decisions/0072-web-ui-texts-from-an-own-table-without-culture-data.md)). A new page or UI text adds
-its English and German text there and to this table; the texts of the data pages are in [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md) and [`web-trade-routes.md`](web-trade-routes.md), and
+its English and German text there and to this table; the texts of the data pages are in [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-goods.md`](web-goods.md) and [`web-trade-routes.md`](web-trade-routes.md), and
 those of the charts in [`web-charts.md`](web-charts.md).
 
 ### Resources
@@ -194,5 +195,5 @@ those of the charts in [`web-charts.md`](web-charts.md).
 ## Not here
 
 - The HTTP surface, the start page's title, heading and version line: [`server.md`](server.md).
-- The data pages, their texts, formats, live updates and the as-of line and banner: [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-trade-routes.md`](web-trade-routes.md).
+- The data pages, their texts, formats, live updates and the as-of line and banner: [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-goods.md`](web-goods.md), [`web-trade-routes.md`](web-trade-routes.md).
 - The phone layout: a later feature (#53).

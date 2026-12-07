@@ -105,7 +105,53 @@ public static class PageNames
     /// <returns>The ordered regions</returns>
     public static IReadOnlyList<RegionView> OrderRegions(IReadOnlyList<RegionView> regions, UiLanguage language)
     {
-        return [.. regions.OrderBy(region => region.Name.For(language), StringComparer.OrdinalIgnoreCase).ThenBy(region => region.RegionGuid)];
+        return OrderRegions(regions, region => region, language);
+    }
+
+    /// <summary>
+    /// Orders items by the name of their region in a language, then by the region GUID.
+    /// </summary>
+    /// <typeparam name="T">The type of the items</typeparam>
+    /// <param name="items">The items</param>
+    /// <param name="region">The region of an item</param>
+    /// <param name="language">The language</param>
+    /// <returns>The ordered items</returns>
+    public static IReadOnlyList<T> OrderRegions<T>(IEnumerable<T> items, Func<T, RegionView> region, UiLanguage language)
+    {
+        return [.. items.OrderBy(item => region(item).Name.For(language), StringComparer.OrdinalIgnoreCase).ThenBy(item => region(item).RegionGuid)];
+    }
+
+    /// <summary>
+    /// Gets the icon reference of a good that a page shows.
+    /// </summary>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/></param>
+    /// <param name="missingIcons">The references of the icons not stored yet, or <see langword="null"/></param>
+    /// <returns>The icon reference, or <see langword="null"/> when there is none or it is not stored</returns>
+    public static string? GoodIcon(int productGuid, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
+    {
+        var icon = catalog?.Find(productGuid)?.IconReference;
+
+        return icon is not null && missingIcons?.Contains(icon) != true ? icon : null;
+    }
+
+    /// <summary>
+    /// Orders items by the shown name of their island in a language, then by the island key.
+    /// </summary>
+    /// <typeparam name="T">The type of the items</typeparam>
+    /// <param name="items">The items</param>
+    /// <param name="key">The island key of an item</param>
+    /// <param name="name">The island name of an item</param>
+    /// <param name="language">The language</param>
+    /// <returns>The ordered items</returns>
+    public static IReadOnlyList<T> OrderIslands<T>(IEnumerable<T> items, Func<T, IslandKey> key, Func<T, string> name, UiLanguage language)
+    {
+        return [
+                   .. items.OrderBy(item => Island(name(item), language), StringComparer.OrdinalIgnoreCase)
+                           .ThenBy(item => key(item).SessionGuid)
+                           .ThenBy(item => key(item).IslandId)
+                           .ThenBy(item => key(item).AreaIndex)
+               ];
     }
 
     /// <summary>

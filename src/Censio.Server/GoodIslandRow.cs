@@ -1,0 +1,41 @@
+namespace Censio.Server;
+
+/// <summary>
+/// The first entry of a good on an island.
+/// </summary>
+public sealed class GoodIslandRow
+{
+    #region Properties
+
+    /// <summary>
+    /// Gets the island key.
+    /// </summary>
+    public required IslandKey Key { get; init; }
+
+    /// <summary>
+    /// Gets the island name.
+    /// </summary>
+    public required string Name { get; init; }
+
+    /// <summary>
+    /// Gets the production.
+    /// </summary>
+    public required float? Production { get; init; }
+
+    /// <summary>
+    /// Gets the consumption.
+    /// </summary>
+    public required float? Consumption { get; init; }
+
+    /// <summary>
+    /// Gets the delta.
+    /// </summary>
+    public required float? Delta { get; init; }
+
+    /// <summary>
+    /// Gets the number of buildings.
+    /// </summary>
+    public required int Buildings { get; init; }
+
+    #endregion // Properties
+}
