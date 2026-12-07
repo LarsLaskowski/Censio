@@ -125,7 +125,8 @@ public static class ProfileViewBuilder
                    Rows = [.. entries.Take(ProfileView.MaxRows).Select(entry => CreateRow(entry, catalog, missingIcons))],
                    RowCount = entries.Count,
                    TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null,
-                   Balance = balance
+                   Balance = balance,
+                   Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
                };
     }
 
@@ -238,13 +239,11 @@ public static class ProfileViewBuilder
     /// <returns>The row</returns>
     private static GoodRow CreateRow(ContractTickEntry entry, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
-        var icon = catalog?.Find(entry.ProductGuid)?.IconReference;
-
         return new GoodRow
                {
                    ProductGuid = entry.ProductGuid,
                    Name = PageNames.Good(entry.ProductGuid, catalog),
-                   IconReference = icon is not null && missingIcons?.Contains(icon) != true ? icon : null,
+                   IconReference = PageNames.GoodIcon(entry.ProductGuid, catalog, missingIcons),
                    Production = entry.Generation,
                    Consumption = entry.Consumption,
                    Delta = entry.Delta,

@@ -122,7 +122,6 @@ public static class PageAddress
         return TryParseProfileOfAddress(relativePath, out var profileId) ? TradeRoutesLink(profileId) : "/trade-routes";
     }
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gives the address of the goods search of a profile.
     /// </summary>
@@ -130,11 +129,9 @@ public static class PageAddress
     /// <returns>The address</returns>
     public static string GoodsLink(Guid profileId)
     {
-        throw new NotImplementedException();
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/goods");
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gives the address of the result of a good in the goods search of a profile.
     /// </summary>
@@ -143,11 +140,9 @@ public static class PageAddress
     /// <returns>The address</returns>
     public static string GoodsResultLink(Guid profileId, int productGuid)
     {
-        throw new NotImplementedException();
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/goods/{productGuid}");
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gives the address the goods navigation entry leads to: the goods search of the profile the address shows, or the one of the newest profile.
     /// </summary>
@@ -155,9 +150,8 @@ public static class PageAddress
     /// <returns>The address</returns>
     public static string GoodsEntryLink(string? relativePath)
     {
-        throw new NotImplementedException();
+        return TryParseProfileOfAddress(relativePath, out var profileId) ? GoodsLink(profileId) : "/goods";
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
     /// <summary>
     /// Gives the address of the island list of the region that holds a session.

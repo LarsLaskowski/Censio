@@ -31,7 +31,6 @@ public sealed class GoodSums
 
     #region Methods
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Sums the figures of islands.
     /// </summary>
@@ -39,9 +38,27 @@ public sealed class GoodSums
     /// <returns>The sums</returns>
     public static GoodSums Of(IEnumerable<GoodIslandRow> rows)
     {
-        throw new NotImplementedException();
+        double? production = null;
+        double? consumption = null;
+        double? delta = null;
+        long buildings = 0;
+
+        foreach (var row in rows)
+        {
+            production = FigureSum.Add(production, row.Production);
+            consumption = FigureSum.Add(consumption, row.Consumption);
+            delta = FigureSum.Add(delta, row.Delta);
+            buildings += row.Buildings;
+        }
+
+        return new GoodSums
+               {
+                   Production = production,
+                   Consumption = consumption,
+                   Delta = delta,
+                   Buildings = buildings
+               };
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
     #endregion // Methods
 }

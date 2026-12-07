@@ -7,7 +7,6 @@ internal static class FigureSum
 {
     #region Methods
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Adds a value to a sum.
     /// </summary>
@@ -16,9 +15,10 @@ internal static class FigureSum
     /// <returns>The new sum</returns>
     public static double? Add(double? sum, float? value)
     {
-        throw new NotImplementedException();
+        return value is { } added
+                   ? (sum ?? 0) + added
+                   : sum;
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
     #endregion // Methods
 }

@@ -105,10 +105,9 @@ public static class PageNames
     /// <returns>The ordered regions</returns>
     public static IReadOnlyList<RegionView> OrderRegions(IReadOnlyList<RegionView> regions, UiLanguage language)
     {
-        return [.. regions.OrderBy(region => region.Name.For(language), StringComparer.OrdinalIgnoreCase).ThenBy(region => region.RegionGuid)];
+        return OrderRegions(regions, region => region, language);
     }
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Orders items by the name of their region in a language, then by the region GUID.
     /// </summary>
@@ -119,11 +118,9 @@ public static class PageNames
     /// <returns>The ordered items</returns>
     public static IReadOnlyList<T> OrderRegions<T>(IEnumerable<T> items, Func<T, RegionView> region, UiLanguage language)
     {
-        throw new NotImplementedException();
+        return [.. items.OrderBy(item => region(item).Name.For(language), StringComparer.OrdinalIgnoreCase).ThenBy(item => region(item).RegionGuid)];
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gets the icon reference of a good that a page shows.
     /// </summary>
@@ -133,11 +130,11 @@ public static class PageNames
     /// <returns>The icon reference, or <see langword="null"/> when there is none or it is not stored</returns>
     public static string? GoodIcon(int productGuid, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
-        throw new NotImplementedException();
-    }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
+        var icon = catalog?.Find(productGuid)?.IconReference;
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
+        return icon is not null && missingIcons?.Contains(icon) != true ? icon : null;
+    }
+
     /// <summary>
     /// Orders items by the shown name of their island in a language, then by the island key.
     /// </summary>
@@ -149,9 +146,13 @@ public static class PageNames
     /// <returns>The ordered items</returns>
     public static IReadOnlyList<T> OrderIslands<T>(IEnumerable<T> items, Func<T, IslandKey> key, Func<T, string> name, UiLanguage language)
     {
-        throw new NotImplementedException();
+        return [
+                   .. items.OrderBy(item => Island(name(item), language), StringComparer.OrdinalIgnoreCase)
+                           .ThenBy(item => key(item).SessionGuid)
+                           .ThenBy(item => key(item).IslandId)
+                           .ThenBy(item => key(item).AreaIndex)
+               ];
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
     /// <summary>
     /// Gets the text of a region in a list of regions.

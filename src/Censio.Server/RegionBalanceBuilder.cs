@@ -130,13 +130,11 @@ public static class RegionBalanceBuilder
     /// <returns>The row</returns>
     private static BalanceRow CreateRow(BalanceAccumulator accumulator, BalanceStatus status, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
-        var icon = catalog?.Find(accumulator.ProductGuid)?.IconReference;
-
         return new BalanceRow
                {
                    ProductGuid = accumulator.ProductGuid,
                    Name = PageNames.Good(accumulator.ProductGuid, catalog),
-                   IconReference = icon is not null && missingIcons?.Contains(icon) != true ? icon : null,
+                   IconReference = PageNames.GoodIcon(accumulator.ProductGuid, catalog, missingIcons),
                    Production = accumulator.Production,
                    Consumption = accumulator.Consumption,
                    Delta = accumulator.Delta,

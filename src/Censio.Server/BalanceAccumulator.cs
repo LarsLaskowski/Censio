@@ -64,9 +64,9 @@ internal sealed class BalanceAccumulator
     /// <param name="delta">The delta, or <see langword="null"/></param>
     public void Add(IslandKey key, string name, float? production, float? consumption, float? delta)
     {
-        Production = Sum(Production, production);
-        Consumption = Sum(Consumption, consumption);
-        Delta = Sum(Delta, delta);
+        Production = FigureSum.Add(Production, production);
+        Consumption = FigureSum.Add(Consumption, consumption);
+        Delta = FigureSum.Add(Delta, delta);
 
         if (delta is not { } value)
         {
@@ -83,19 +83,6 @@ internal sealed class BalanceAccumulator
         {
             Surpluses.Add(CreateIsland(key, name, value));
         }
-    }
-
-    /// <summary>
-    /// Adds a value to a sum.
-    /// </summary>
-    /// <param name="sum">The sum, or <see langword="null"/> when nothing was added yet</param>
-    /// <param name="value">The value, or <see langword="null"/> when there is none</param>
-    /// <returns>The new sum</returns>
-    private static double? Sum(double? sum, float? value)
-    {
-        return value is { } added
-                   ? (sum ?? 0) + added
-                   : sum;
     }
 
     /// <summary>
