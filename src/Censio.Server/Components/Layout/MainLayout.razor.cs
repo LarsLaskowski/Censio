@@ -85,6 +85,11 @@ public sealed partial class MainLayout : IDisposable
     private string _regionsLink = "/regions";
 
     /// <summary>
+    /// The address the goods navigation entry leads to.
+    /// </summary>
+    private string _goodsLink = "/goods";
+
+    /// <summary>
     /// The address the trade-routes navigation entry leads to.
     /// </summary>
     private string _tradeRoutesLink = "/trade-routes";
@@ -187,13 +192,14 @@ public sealed partial class MainLayout : IDisposable
     }
 
     /// <summary>
-    /// Points the Regions and trade-routes navigation entries at the address now shown.
+    /// Points the Regions, goods and trade-routes navigation entries at the address now shown.
     /// </summary>
     private void RefreshRegionsLink()
     {
         var path = Navigation.ToBaseRelativePath(Navigation.Uri);
 
         _regionsLink = PageAddress.RegionsEntryLink(path);
+        _goodsLink = PageAddress.GoodsEntryLink(path);
         _tradeRoutesLink = PageAddress.TradeRoutesEntryLink(path);
     }
 
