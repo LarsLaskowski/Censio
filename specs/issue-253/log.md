@@ -9,3 +9,4 @@ are quoted in full.
 | 2026-12-07 14:28 | 1 Triage batch | squad-triage | RESULT: GROUPS 1 - #253 and #278 in one shared run (sonnet/medium · 18,285 tokens · 2 tool uses · 9 s · 4 in · 965 out · 14,289 cache read · 17,469 cache write · 28,094 weighted) |
 | 2026-12-07 14:28 | 2 Plan | Lead | RESULT: DONE - tier patch/security; one-line edit of the Outbound calls entry, 38 prose words; grouping #253+#278 confirmed (opus/medium · 37,803 tokens · 6 tool uses · 43 s · 12 in · 4,313 out · 140,481 cache read · 35,803 cache write · 146,710 weighted) |
 | 2026-12-07 14:29 | 2 Patch edit | Orchestrator | Applied the Lead's exact edit to the Outbound calls entry; config-check.py clean |
+| 2026-12-07 14:29 | 7 Gate stamp | Orchestrator | PASS on 061208d2ad40e1cfe2bac478e90acd6134236716 (tier patch/security): Format check pass; scope-check.py --tier patch pass |
