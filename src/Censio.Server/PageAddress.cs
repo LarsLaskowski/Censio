@@ -122,6 +122,43 @@ public static class PageAddress
         return TryParseProfileOfAddress(relativePath, out var profileId) ? TradeRoutesLink(profileId) : "/trade-routes";
     }
 
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gives the address of the goods search of a profile.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <returns>The address</returns>
+    public static string GoodsLink(Guid profileId)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003 // Skeleton: removed with the implementation
+
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gives the address of the result of a good in the goods search of a profile.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="productGuid">The product GUID of the good</param>
+    /// <returns>The address</returns>
+    public static string GoodsResultLink(Guid profileId, int productGuid)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003 // Skeleton: removed with the implementation
+
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gives the address the goods navigation entry leads to: the goods search of the profile the address shows, or the one of the newest profile.
+    /// </summary>
+    /// <param name="relativePath">The base-relative address, query and fragment included</param>
+    /// <returns>The address</returns>
+    public static string GoodsEntryLink(string? relativePath)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003 // Skeleton: removed with the implementation
+
     /// <summary>
     /// Gives the address of the island list of the region that holds a session.
     /// </summary>

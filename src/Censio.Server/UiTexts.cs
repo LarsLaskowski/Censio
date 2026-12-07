@@ -61,6 +61,14 @@ public sealed class UiTexts
                                                    Loading = "Loading…",
                                                    ReadFailed = "The data cannot be read right now. Reload the page to try again.",
                                                    ShowingGoodsFormat = "Showing {0} of {1} goods.",
+                                                   GoodsEntry = "Goods",
+                                                   SearchGoods = "Search goods",
+                                                   NoGoodMatches = "No good matches the search.",
+                                                   NoIslandCarriesGood = "No island carries this good in the latest tick.",
+                                                   NoGoodsInTick = "No goods in the latest tick.",
+                                                   RowSum = "Sum",
+                                                   RowTotal = "Total",
+                                                   ChartsLink = "Charts",
                                                    GoodsBalance = "Goods balance",
                                                    ColumnStatus = "Status",
                                                    ColumnIslandsInDeficit = "Islands in deficit",
@@ -155,6 +163,14 @@ public sealed class UiTexts
                                                   Loading = "Wird geladen…",
                                                   ReadFailed = "Die Daten können gerade nicht gelesen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
                                                   ShowingGoodsFormat = "{0} von {1} Waren angezeigt.",
+                                                  GoodsEntry = "Waren",
+                                                  SearchGoods = "Waren suchen",
+                                                  NoGoodMatches = "Keine Ware passt zur Suche.",
+                                                  NoIslandCarriesGood = "Keine Insel führt diese Ware im letzten Tick.",
+                                                  NoGoodsInTick = "Keine Waren im letzten Tick.",
+                                                  RowSum = "Summe",
+                                                  RowTotal = "Gesamt",
+                                                  ChartsLink = "Diagramme",
                                                   GoodsBalance = "Warenbilanz",
                                                   ColumnStatus = "Status",
                                                   ColumnIslandsInDeficit = "Inseln im Defizit",
@@ -443,6 +459,46 @@ public sealed class UiTexts
     /// Gets the format of the line under a cut goods table; the shown count is argument 0, the total argument 1.
     /// </summary>
     public required string ShowingGoodsFormat { get; init; }
+
+    /// <summary>
+    /// Gets the text of the navigation entry of the goods search, also its heading.
+    /// </summary>
+    public required string GoodsEntry { get; init; }
+
+    /// <summary>
+    /// Gets the label of the goods search field.
+    /// </summary>
+    public required string SearchGoods { get; init; }
+
+    /// <summary>
+    /// Gets the text shown when no good matches the search.
+    /// </summary>
+    public required string NoGoodMatches { get; init; }
+
+    /// <summary>
+    /// Gets the text shown when no island carries the good of the address.
+    /// </summary>
+    public required string NoIslandCarriesGood { get; init; }
+
+    /// <summary>
+    /// Gets the text shown when the latest tick carries no goods.
+    /// </summary>
+    public required string NoGoodsInTick { get; init; }
+
+    /// <summary>
+    /// Gets the label of the sum row of a region in the goods search result.
+    /// </summary>
+    public required string RowSum { get; init; }
+
+    /// <summary>
+    /// Gets the label of the total row of the goods search result.
+    /// </summary>
+    public required string RowTotal { get; init; }
+
+    /// <summary>
+    /// Gets the text of the link to the good's page of an island.
+    /// </summary>
+    public required string ChartsLink { get; init; }
 
     /// <summary>
     /// Gets the heading of the goods balance of a region.

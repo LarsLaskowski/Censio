@@ -80,7 +80,22 @@ public sealed class PageReader
     /// <param name="balanceSession">A session GUID of the region whose balance the view carries, or <see langword="null"/> for none</param>
     /// <param name="cancellationToken">The cancellation token</param>
     /// <returns>The read result</returns>
-    public async Task<PageRead> ReadAsync(Guid profileId, IslandKey? island, bool tradeRoutes, int? balanceSession, CancellationToken cancellationToken)
+    public Task<PageRead> ReadAsync(Guid profileId, IslandKey? island, bool tradeRoutes, int? balanceSession, CancellationToken cancellationToken)
+    {
+        return ReadAsync(profileId, island, tradeRoutes, balanceSession, null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the view of a profile.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="island">The shown island, or <see langword="null"/> for none</param>
+    /// <param name="tradeRoutes">Whether the view carries the trade routes</param>
+    /// <param name="balanceSession">A session GUID of the region whose balance the view carries, or <see langword="null"/> for none</param>
+    /// <param name="goods">The goods search the view carries, or <see langword="null"/> for none</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>The read result</returns>
+    public async Task<PageRead> ReadAsync(Guid profileId, IslandKey? island, bool tradeRoutes, int? balanceSession, GoodsRequest? goods, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 

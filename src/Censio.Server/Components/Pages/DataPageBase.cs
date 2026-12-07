@@ -133,6 +133,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     protected virtual int? BalanceSession => null;
 
     /// <summary>
+    /// Gets the goods search the page reads, or <see langword="null"/> when the page reads none.
+    /// </summary>
+    protected virtual GoodsRequest? GoodsRequest => null;
+
+    /// <summary>
     /// Gets or sets the server state.
     /// </summary>
     [Inject]

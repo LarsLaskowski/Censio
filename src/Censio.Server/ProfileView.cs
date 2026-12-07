@@ -61,5 +61,10 @@ public sealed class ProfileView
     /// </summary>
     public RegionBalanceView? Balance { get; init; }
 
+    /// <summary>
+    /// Gets the goods search, or <see langword="null"/> when the page asks for none.
+    /// </summary>
+    public GoodsView? Goods { get; init; }
+
     #endregion // Properties
 }
