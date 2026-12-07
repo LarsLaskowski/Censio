@@ -63,6 +63,9 @@ not trusted. `GoodsMatcher.Find(goods, text, language)` keeps the items whose `N
 text (`StringComparison.OrdinalIgnoreCase`; the empty text keeps all), orders them by `Name.For(language)`
 (`StringComparer.OrdinalIgnoreCase`), then product GUID, and returns the first `MaxShown` (500) with the count. The page computes the `GoodsMatch` only when the normalized text,
 the shown `View` or the `Language` changes, keeps it in a field and renders from that field, never calling `Find` per render.
+After every render that showed no list (`OnAfterRender`), the page drops the match and its goods, so it never references a
+view other than `View` (N2). A click on a list link empties the field itself, since a link to the address already shown
+changes no parameter.
 
 **Page.** `Components/Pages/GoodsSearch.razor(.cs)`, routes `/goods`, `/profiles/{Profile}/goods`,
 `/profiles/{Profile}/goods/{Good}`, inherits `DataPageBase` like `TradeRoutes` (`FollowsNewestProfile => Profile is null`,
