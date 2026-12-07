@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
 using AngleSharp.Dom;
@@ -755,6 +756,72 @@ public sealed class GoodsSearchTests
         Assert.AreEqual($"Censio – {heading}", head.Find("title").TextContent, "The tab title should be the regions title");
         Assert.HasCount(1, page.FindComponents<DataStatus>(), "The page should show the banner as the other data pages do");
         Assert.IsEmpty(page.FindAll("table"), "The page should show no table");
+    }
+
+    /// <summary>
+    /// The page without a profile in its address, before any profile holds a tick, shows the text of a page without data
+    /// under the regions heading and no table.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="heading">The regions heading of the language</param>
+    /// <param name="expected">The text of a page without data</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(UiLanguage.English, "Regions", "No data yet. The pages fill once the Companion sends data.")]
+    [DataRow(UiLanguage.German, "Regionen", "Noch keine Daten. Die Seiten füllen sich, sobald der Companion Daten sendet.")]
+    public async Task GoodsSearchWithoutProfileBeforeAnyTickShowsNoDataText(UiLanguage language, string heading, string expected)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        // Act
+        var page = Render(host, language, null, null);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains(expected, PageTestHost.Text(page), "The page should show the text of a page without data"), PageTestHost.WaitBound);
+
+        Assert.AreEqual(heading, page.Find("h1").TextContent.Trim(), "The heading should be the regions heading");
+        Assert.IsEmpty(page.FindAll("table"), "The page should show no table");
+        Assert.IsEmpty(page.FindAll(ListSelector), "The page should list no good");
+    }
+
+    /// <summary>
+    /// A new good in the address while the read of the old one is in flight discards that read: the page never shows the old
+    /// good's result and ends at the new good's after one more read.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    public async Task GoodsSearchGoodChangedDuringReadShowsOnlyNewGood()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        using var source = new FakeProfileStateSource(true);
+
+        source.Store(_profile, StoredRead(CreateState(PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(Wood, 3f, 3f, -1f, 1, 100f), PageTestHost.Entry(Clay, 2f, 2f, 5f, 4, 100f)))));
+
+        await using var host = await CreateHostAsync(clock, source);
+
+        var page = Render(host, UiLanguage.English, ProfileText, WoodText);
+        var markups = new ConcurrentQueue<string>();
+
+        page.OnMarkupUpdated += (_, _) => markups.Enqueue(page.Markup);
+
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+        // Act
+        page.Render(parameters => parameters.Add(search => search.Good, ClayText));
+        source.ReleaseReads();
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+5.00|4", "Sum|2.00|2.00|+5.00|4", "Total|2.00|2.00|+5.00|4"), Describe(page), "The page should show the result of the good of its new address"), PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual([_profile, _profile], source.Reads.ToList(), "The page should read the new good once the old read ended");
+        Assert.IsEmpty(markups.Where(markup => markup.Contains("-1.00", StringComparison.Ordinal)).ToList(), "The page should never show the result of the good of its old address");
     }
 
     /// <summary>
