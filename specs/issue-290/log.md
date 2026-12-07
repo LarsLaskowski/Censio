@@ -14,3 +14,4 @@ are quoted in full.
 | 2026-12-07 08:49 | 6 Implement | Dev | RESULT: DONE. CloseAsync bounded by one 2 s deadline (CloseCoreAsync, EndLifetimeAndAbort); docs step 6 updated; AC1-AC3 green, full suite, coverage gate 100% of new lines, analyzer 0. (sonnet/medium · 82,890 tokens · 7 tool uses · 182 s · 14 in · 3,733 out · 503,826 cache read · 34,662 cache write · 112,389 weighted) |
 | 2026-12-07 08:51 | 6 Coverage skipped | Orchestrator | skipped — gate passes (100% of 25 new lines, 4/4 conditions, overall 98.5%), no uncovered lines, no deferred test, no open test documentation |
 | 2026-12-07 08:51 | 6 Documentation | Orchestrator | written in 6 Implement (docs/areas/replay-sending.md step 6) |
+| 2026-12-07 08:53 | 7 Gate stamp | Orchestrator | PASS on d4272554c53c292a58572af194d062f09dd8089b (tier standard): Format check pass; Analyzer gate pass; Test with coverage pass; Coverage gate pass; decision-check.py pass; scope-check.py pass · figure-check.py 0 hit(s) |
