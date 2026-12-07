@@ -993,7 +993,7 @@ public sealed class GoodsSearchTests
         await page.WaitForAssertionAsync(() => Assert.AreEqual(string.Empty, FieldText(page), "Selecting the shown good from the list should empty the field"), PageTestHost.WaitBound);
 
         Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result heading of the good should show again");
-        Assert.HasCount(1, page.FindAll("table"), "The result table should show again");
+        Assert.HasCount(2, page.FindAll("table"), "The result tables of the region and the total should show again");
         Assert.IsEmpty(page.FindAll(ListSelector), "The result should show in place of the list");
     }
 
