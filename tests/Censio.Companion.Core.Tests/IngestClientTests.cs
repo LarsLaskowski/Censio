@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.WebSockets;
 
 using Censio.Contracts;
+using Censio.Pipe;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -340,6 +341,133 @@ public sealed class IngestClientTests
     }
 
     /// <summary>
+    /// A close that starts while a status send's write does not end returns without a problem exactly 2 seconds after it
+    /// was called, with the socket aborted and no failure recorded.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IngestClientCloseBehindHeldStatusSendEndsAfterTwoSeconds()
+    {
+        // Arrange
+        SendFailingWebSocket? socket = null;
+
+        var time = new FakeTimeProvider(_start);
+        var (client, _) = await OpenAsync(null, inner => socket = new SendFailingWebSocket(inner), time);
+
+        var raised = new List<ReplaySendProblemKind>();
+
+        client.Failed += (_, kind) => raised.Add(kind);
+        socket!.HoldSends();
+        client.NotifyState(PipeConnectionState.Connected);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Act
+        var closing = client.CloseAsync(TestContext.CancellationToken);
+
+        time.Advance(TimeSpan.FromSeconds(2) - TimeSpan.FromTicks(1));
+
+        var isEndedEarly = closing.IsCompleted;
+
+        time.Advance(TimeSpan.FromTicks(1));
+
+        var problem = await closing.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.IsFalse(isEndedEarly, "The close should not end one tick before the 2 seconds");
+        Assert.IsNull(problem, "The deadline should end the close without a problem");
+        Assert.AreEqual(WebSocketState.Aborted, socket.State, "The socket should be aborted");
+        Assert.IsNull(client.Failure, "The deadline should record no failure");
+        Assert.IsEmpty(raised, "The deadline should raise no Failed");
+    }
+
+    /// <summary>
+    /// A close whose close-frame write does not end returns without a problem exactly 2 seconds after it was called, with
+    /// the socket aborted and no failure recorded.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task IngestClientCloseWithHeldCloseFrameEndsAfterTwoSeconds()
+    {
+        // Arrange
+        SendFailingWebSocket? socket = null;
+
+        var time = new FakeTimeProvider(_start);
+        var (client, _) = await OpenAsync(null, inner => socket = new SendFailingWebSocket(inner), time);
+
+        var raised = new List<ReplaySendProblemKind>();
+
+        client.Failed += (_, kind) => raised.Add(kind);
+        socket!.HoldCloseFrame();
+
+        // Act
+        var closing = client.CloseAsync(TestContext.CancellationToken);
+
+        await socket.HeldCloseFrame.WaitAsync(_guard, TestContext.CancellationToken);
+
+        time.Advance(TimeSpan.FromSeconds(2) - TimeSpan.FromTicks(1));
+
+        var isEndedEarly = closing.IsCompleted;
+
+        time.Advance(TimeSpan.FromTicks(1));
+
+        var problem = await closing.WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.IsFalse(isEndedEarly, "The close should not end one tick before the 2 seconds");
+        Assert.IsNull(problem, "The deadline should end the close without a problem");
+        Assert.AreEqual(WebSocketState.Aborted, socket.State, "The socket should be aborted");
+        Assert.IsNull(client.Failure, "The deadline should record no failure");
+        Assert.IsEmpty(raised, "The deadline should raise no Failed");
+    }
+
+    /// <summary>
+    /// The caller's cancellation while the close waits for a status send whose write does not end makes the close throw
+    /// the cancellation at once, aborts the socket and records no failure, also after the client is disposed.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task IngestClientCancellationDuringCloseBehindStatusSendRecordsNoFailure()
+    {
+        // Arrange
+        SendFailingWebSocket? socket = null;
+
+        var time = new FakeTimeProvider(_start);
+        var (client, _) = await OpenAsync(null, inner => socket = new SendFailingWebSocket(inner), time);
+
+        var raised = new List<ReplaySendProblemKind>();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        client.Failed += (_, kind) => raised.Add(kind);
+        socket!.HoldSends();
+        client.NotifyState(PipeConnectionState.Connected);
+
+        await socket.HeldSend.WaitAsync(_guard, TestContext.CancellationToken);
+
+        var closing = client.CloseAsync(cancellation.Token);
+
+        // Act
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => closing.WaitAsync(_guard, TestContext.CancellationToken), "The caller's cancellation should be rethrown without the time advancing");
+
+        var failureBefore = client.Failure;
+        var raisedBefore = raised.Count;
+
+        await client.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreEqual(WebSocketState.Aborted, socket.State, "The socket should be aborted");
+        Assert.IsNull(failureBefore, "The cancellation should record no failure");
+        Assert.AreEqual(0, raisedBefore, "The cancellation should raise no Failed");
+        Assert.IsNull(client.Failure, "The disposal should record no failure");
+        Assert.IsEmpty(raised, "The disposal should raise no Failed");
+    }
+
+    /// <summary>
     /// Writes the catalog upload message of a small catalog.
     /// </summary>
     /// <param name="id">The id of the message</param>
@@ -390,11 +518,23 @@ public sealed class IngestClientTests
     /// <param name="identity">The identity of the catalog the server names, or <c>null</c></param>
     /// <param name="wrap">Wraps the server's client socket, or <c>null</c> to use it as it is</param>
     /// <returns>The client and the server</returns>
-    private async Task<(IngestClient Client, ScriptedIngestServer Server)> OpenAsync(string? identity, Func<WebSocket, WebSocket>? wrap)
+    private Task<(IngestClient Client, ScriptedIngestServer Server)> OpenAsync(string? identity, Func<WebSocket, WebSocket>? wrap)
+    {
+        return OpenAsync(identity, wrap, new FakeTimeProvider(_start));
+    }
+
+    /// <summary>
+    /// Opens a client against a scripted server that accepts the hello, over a socket the test wraps.
+    /// </summary>
+    /// <param name="identity">The identity of the catalog the server names, or <c>null</c></param>
+    /// <param name="wrap">Wraps the server's client socket, or <c>null</c> to use it as it is</param>
+    /// <param name="time">The time provider of the client, which the test advances</param>
+    /// <returns>The client and the server</returns>
+    private async Task<(IngestClient Client, ScriptedIngestServer Server)> OpenAsync(string? identity, Func<WebSocket, WebSocket>? wrap, FakeTimeProvider time)
     {
         var connector = new QueuedIngestConnector();
         var server = ScriptedIngestServer.Create();
-        var client = new IngestClient(connector, new FakeTimeProvider(_start));
+        var client = new IngestClient(connector, time);
         var hello = new ContractHello
                     {
                         Token = null,

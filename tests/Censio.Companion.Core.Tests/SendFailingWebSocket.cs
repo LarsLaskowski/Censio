@@ -36,6 +36,16 @@ public sealed class SendFailingWebSocket : WebSocket
     private readonly TaskCompletionSource _releasedSends = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
+    /// Completed when a close frame is held.
+    /// </summary>
+    private readonly TaskCompletionSource _heldCloseFrame = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Completed by <see cref="Abort" />, which ends a held close frame.
+    /// </summary>
+    private readonly TaskCompletionSource _abortedSocket = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
     /// Whether completed sends are recorded in <see cref="PassedSend" />.
     /// </summary>
     private volatile bool _isTrackingPassedSends;
@@ -54,6 +64,11 @@ public sealed class SendFailingWebSocket : WebSocket
     /// Whether the cancellation of a held send aborts the socket first, and an abort ends the pending receive at once.
     /// </summary>
     private volatile bool _isAbortingOnCancellation;
+
+    /// <summary>
+    /// Whether a close frame is held until <see cref="Abort" /> or the cancellation of its token.
+    /// </summary>
+    private volatile bool _isHoldingCloseFrame;
 
     /// <summary>
     /// Whether <see cref="Abort" /> ends a held send at once, on the aborting thread.
@@ -113,6 +128,11 @@ public sealed class SendFailingWebSocket : WebSocket
     /// Gets a task that completes when the first send was held.
     /// </summary>
     public Task HeldSend => _heldSend.Task;
+
+    /// <summary>
+    /// Gets a task that completes when the first close frame was held.
+    /// </summary>
+    public Task HeldCloseFrame => _heldCloseFrame.Task;
 
     /// <summary>
     /// Gets the number of message sends that failed or were held.
@@ -187,6 +207,16 @@ public sealed class SendFailingWebSocket : WebSocket
     }
 
     /// <summary>
+    /// Makes every following <see cref="CloseOutputAsync" /> wait until <see cref="Abort" /> or the cancellation of its
+    /// token and then throw an <see cref="OperationCanceledException" />, as a close frame a peer does not take, which
+    /// only the abort ends. <see cref="HeldCloseFrame" /> completes when a close frame is held.
+    /// </summary>
+    public void HoldCloseFrame()
+    {
+        _isHoldingCloseFrame = true;
+    }
+
+    /// <summary>
     /// Lets the held sends fail.
     /// </summary>
     public void ReleaseSends()
@@ -213,6 +243,21 @@ public sealed class SendFailingWebSocket : WebSocket
         {
             receive.TrySetResult(inner.Result);
         }
+    }
+
+    /// <summary>
+    /// Holds a close frame until the socket is aborted or the token is cancelled, then ends it with a cancellation.
+    /// </summary>
+    /// <param name="cancellationToken">The token of the close frame</param>
+    /// <returns>A task that is cancelled when the socket is aborted or the token is cancelled</returns>
+    /// <exception cref="OperationCanceledException">The socket was aborted or the token was cancelled</exception>
+    private async Task HoldCloseFrameAsync(CancellationToken cancellationToken)
+    {
+        _heldCloseFrame.TrySetResult();
+
+        await _abortedSocket.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        throw new OperationCanceledException("The socket was aborted.");
     }
 
     /// <summary>
@@ -306,6 +351,7 @@ public sealed class SendFailingWebSocket : WebSocket
     public override void Abort()
     {
         _inner.Abort();
+        _abortedSocket.TrySetResult();
 
         _abortableSend?.TrySetException(new OperationCanceledException("The socket was aborted."));
 
@@ -324,6 +370,11 @@ public sealed class SendFailingWebSocket : WebSocket
     /// <inheritdoc />
     public override Task CloseOutputAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken)
     {
+        if (_isHoldingCloseFrame)
+        {
+            return HoldCloseFrameAsync(cancellationToken);
+        }
+
         if (_isFailingSends)
         {
             _failedSend.TrySetResult();
