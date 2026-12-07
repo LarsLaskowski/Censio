@@ -83,6 +83,25 @@ public sealed class GoodsViewBuilderTests
     }
 
     /// <summary>
+    /// A request without a good gives the list of the carried goods and no result (S1).
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public void GoodsViewBuilderRequestWithoutGoodGivesListWithoutResult()
+    {
+        // Arrange
+        var regions = new[] { CreateRegion(500, Listed(10, 1, IsleA)) };
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(AskedGood, 1f, 1f, 0f, 1), Entry(8, 1f, 1f, 0f, 1)));
+
+        // Act
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(null));
+
+        // Assert
+        Assert.IsNull(view.Result, "A request without a good should give no result");
+        Assert.AreSequenceEqual(["7 Good 7 | Ware 7 icon <none>", "8 Good 8 | Ware 8 icon <none>"], DescribeGoods(view), "A request without a good should still list every carried good");
+    }
+
+    /// <summary>
     /// A region's row of an island holds that island's first entry of the good, and the region's sums are the islands' raw
     /// values widened to <see cref="double" />, each island counting with its first entry only (E4).
     /// </summary>

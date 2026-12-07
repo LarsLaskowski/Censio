@@ -357,6 +357,24 @@ public sealed class PageNamesTests
     }
 
     /// <summary>
+    /// Without a set of missing icons, a good shows the icon its catalog entry names.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public void PageNamesGoodIconWithoutMissingIconsGivesCatalogIcon()
+    {
+        // Arrange
+        const string icon = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        var catalog = CreateCatalog($$"""{"guid":1,"kind":"good","names":{"de":"Brot","en":"Bread"},"regionGuid":null,"regionTypes":null,"icon":"{{icon}}"}""");
+
+        // Act
+        var shown = PageNames.GoodIcon(1, catalog, null);
+
+        // Assert
+        Assert.AreEqual(icon, shown, "A good should show its catalog icon when no set of missing icons is given");
+    }
+
+    /// <summary>
     /// Creates a trade route with one ship and no stations.
     /// </summary>
     /// <param name="id">The route ID</param>

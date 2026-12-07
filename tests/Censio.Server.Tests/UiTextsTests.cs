@@ -248,6 +248,34 @@ public sealed class UiTextsTests
     }
 
     /// <summary>
+    /// Every fixed text of the goods search and its navigation entry exists in English and German, each exactly the one
+    /// of the spec (S1, S3, S4, S8, E1, E2, E3).
+    /// </summary>
+    /// <param name="textName">The name of the text property</param>
+    /// <param name="english">The English text</param>
+    /// <param name="german">The German text</param>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow(nameof(UiTexts.GoodsEntry), "Goods", "Waren")]
+    [DataRow(nameof(UiTexts.SearchGoods), "Search goods", "Waren suchen")]
+    [DataRow(nameof(UiTexts.NoGoodMatches), "No good matches the search.", "Keine Ware passt zur Suche.")]
+    [DataRow(nameof(UiTexts.NoIslandCarriesGood), "No island carries this good in the latest tick.", "Keine Insel führt diese Ware im letzten Tick.")]
+    [DataRow(nameof(UiTexts.NoGoodsInTick), "No goods in the latest tick.", "Keine Waren im letzten Tick.")]
+    [DataRow(nameof(UiTexts.RowSum), "Sum", "Summe")]
+    [DataRow(nameof(UiTexts.RowTotal), "Total", "Gesamt")]
+    [DataRow(nameof(UiTexts.ChartsLink), "Charts", "Diagramme")]
+    public void UiTextsGoodsTextsMatchSpec(string textName, string english, string german)
+    {
+        // Act
+        var shownInEnglish = ReadText(UiTexts.For(UiLanguage.English), textName);
+        var shownInGerman = ReadText(UiTexts.For(UiLanguage.German), textName);
+
+        // Assert
+        Assert.AreEqual(english, shownInEnglish, $"The goods-search text {textName} should read as the spec gives it in English");
+        Assert.AreEqual(german, shownInGerman, $"The goods-search text {textName} should read as the spec gives it in German");
+    }
+
+    /// <summary>
     /// Reads a text property by its name.
     /// </summary>
     /// <param name="texts">The texts</param>
