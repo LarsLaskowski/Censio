@@ -1,7 +1,7 @@
 # Spec: Search for a good across all islands
 
 Source: Issue #48
-Status: Draft (revised after the spec challenge)
+Status: Approved by Lead
 
 ## Problem
 
@@ -148,6 +148,7 @@ names and their fallbacks, ordering of regions and islands and the texts of a pa
   *Reads and memory* (which pages keep rows), *Not here*, and the "later features" line without #48.
 - `docs/areas/web-ui.md`: the navigation's entries and their order, the *Texts* row of the new entry and the pointer
   to `web-goods.md` for the page's texts.
+- `docs/areas/web-balance.md`: *Not here* points to `web-goods.md` for goods across regions.
 - `docs/areas/README.md`: the index row of `web-goods.md`.
 - `README.md` (the page lists at lines 22 and 255, English and German) and `docs/USER_GUIDE.md` (*Web interface* /
   *Weboberfläche*: the navigation line and a `Goods` paragraph, English then German), as the issue's *Documentation* asks.
