@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
 using AngleSharp.Dom;
@@ -962,6 +963,86 @@ public sealed class GoodsSearchTests
     }
 
     /// <summary>
+    /// On a result's address, typing a part of the good's name shows the list in place of the result; clicking the good's
+    /// list link, which leads to the address already shown, empties the field and shows the result again.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    public async Task GoodsSearchSelectingShownGoodFromListClearsFieldAndShowsResult()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, WoodText);
+
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+        await TypeAsync(page, clock, "woo");
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(PageAddress.GoodsResultLink(_profile, Wood)), ListLinks(page), "The list should link the good to the address already shown"), PageTestHost.WaitBound);
+
+        // Act
+        await page.Find($"{ListSelector} a").ClickAsync(new MouseEventArgs());
+        page.Render(parameters => parameters.Add(search => search.Good, WoodText));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual(string.Empty, FieldText(page), "Selecting the shown good from the list should empty the field"), PageTestHost.WaitBound);
+
+        Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result heading of the good should show again");
+        Assert.HasCount(1, page.FindAll("table"), "The result table should show again");
+        Assert.IsEmpty(page.FindAll(ListSelector), "The result should show in place of the list");
+    }
+
+    /// <summary>
+    /// Once a result replaced the list and a tick replaced the view the list was found in, that view's goods search is
+    /// collected: the page keeps no view other than the shown one (N2).
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    public async Task GoodsSearchResultAfterListKeepsNoEarlierView()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = host.Render<GoodsSearchProbe>(UiLanguage.English, parameters => parameters.Add(search => search.Profile, ProfileText).Add(search => search.Good, null));
+
+        await page.WaitForStateAsync(() => page.FindAll(ListSelector).Count == 2, PageTestHost.WaitBound);
+
+        var listedGoods = WeakShownGoods(page);
+
+        page.Render(parameters => parameters.Add(search => search.Good, WoodText));
+
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+
+        // Act
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile, 10, PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(Wood, 2f, 2f, 1f, 1, 100f))));
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+1.00|1", "Sum|2.00|2.00|+1.00|1", "Total|2.00|2.00|+1.00|1"), DescribeShown(page), "The tick should replace the shown view"), PageTestHost.WaitBound);
+
+        // One more render of the same view, so that the renderer's previous render tree, which still holds the frames of the
+        // earlier view, is replaced as well: only what the page itself keeps can hold the earlier view then
+        page.Render();
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+1.00|1", "Sum|2.00|2.00|+1.00|1", "Total|2.00|2.00|+1.00|1"), DescribeShown(page), "The render should show the same result");
+#pragma warning disable S1215 // The test checks that the page leaves an earlier view collectable, which only a collection shows
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+#pragma warning restore S1215
+
+        // Assert
+        Assert.IsFalse(listedGoods.IsAlive, "The page should keep no view other than the shown one, so the goods search of the view its list was found in is collected (N2)");
+    }
+
+    /// <summary>
     /// The result orders its regions by shown name with letter case ignored, equal names told apart and ordered by region
     /// GUID, and each region's islands by shown name, the unnamed island by its fallback, equal names by island key.
     /// </summary>
@@ -1306,6 +1387,27 @@ public sealed class GoodsSearchTests
     private static string DescribeRow(IElement row)
     {
         return string.Join('|', row.QuerySelectorAll("td").Take(FigureCells).Select(cell => Normalize(cell.TextContent)));
+    }
+
+    /// <summary>
+    /// Describes the body rows of a rendered component as the texts of their first five cells joined by <c>|</c>.
+    /// </summary>
+    /// <param name="page">The rendered component</param>
+    /// <returns>The descriptions</returns>
+    private static List<string> DescribeShown(IRenderedComponent<GoodsSearchProbe> page)
+    {
+        return [.. page.FindAll(RowSelector).Select(DescribeRow)];
+    }
+
+    /// <summary>
+    /// Gives a weak reference to the goods search of the view the page shows, so that no strong reference outlives the call.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The weak reference</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference WeakShownGoods(IRenderedComponent<GoodsSearchProbe> page)
+    {
+        return new WeakReference(page.Instance.ShownGoods ?? throw new AssertFailedException("The page should show a view with a goods search"));
     }
 
     /// <summary>
