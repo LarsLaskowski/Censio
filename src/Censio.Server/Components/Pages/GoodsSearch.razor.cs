@@ -7,6 +7,40 @@ namespace Censio.Server.Components.Pages;
 /// </summary>
 public partial class GoodsSearch
 {
+    #region Fields
+
+    /// <summary>
+    /// The good of the address the page last showed.
+    /// </summary>
+    private string? _shownGood;
+
+    /// <summary>
+    /// The text of the search field.
+    /// </summary>
+    private string _searchText = string.Empty;
+
+    /// <summary>
+    /// The match of the last search.
+    /// </summary>
+    private GoodsMatch? _match;
+
+    /// <summary>
+    /// The goods the last search ran over.
+    /// </summary>
+    private GoodsView? _matchedGoods;
+
+    /// <summary>
+    /// The normalized text of the last search.
+    /// </summary>
+    private string _matchedText = string.Empty;
+
+    /// <summary>
+    /// The language of the last search.
+    /// </summary>
+    private UiLanguage _matchedLanguage;
+
+    #endregion // Fields
+
     #region Properties
 
     /// <summary>
@@ -21,7 +55,75 @@ public partial class GoodsSearch
     [Parameter]
     public string? Good { get; set; }
 
+    /// <summary>
+    /// Gets the heading of the page: the goods search while it shows figures, else the regions heading of the data pages.
+    /// </summary>
+    private string Heading => Mode == PageMode.Ready ? Texts.GoodsEntry : Texts.RegionsEntry;
+
     #endregion // Properties
+
+    #region Methods
+
+    /// <summary>
+    /// Determines whether the list of goods is shown in place of the result.
+    /// </summary>
+    /// <param name="goods">The goods search of the shown view</param>
+    /// <returns><see langword="true"/> when the field holds a text or no good is addressed</returns>
+    private bool IsListShown(GoodsView goods)
+    {
+        return GoodsMatcher.Normalize(_searchText).Length > 0 || goods.Request.ProductGuid is null;
+    }
+
+    /// <summary>
+    /// Gets the goods that match the search text, found again only when the text, the goods or the language changed.
+    /// </summary>
+    /// <param name="goods">The goods search of the shown view</param>
+    /// <returns>The match</returns>
+    private GoodsMatch GetMatch(GoodsView goods)
+    {
+        var text = GoodsMatcher.Normalize(_searchText);
+
+        if (_match is null || ReferenceEquals(_matchedGoods, goods) == false || _matchedText != text || _matchedLanguage != Language)
+        {
+            _match = GoodsMatcher.Find(goods.Goods, text, Language);
+            _matchedGoods = goods;
+            _matchedText = text;
+            _matchedLanguage = Language;
+        }
+
+        return _match;
+    }
+
+    /// <summary>
+    /// Gives the tables of a result: one per region with islands, then the total.
+    /// </summary>
+    /// <param name="result">The result</param>
+    /// <returns>The tables with their region, island rows, label of the sum row and sums</returns>
+    private IEnumerable<(GoodRegionView? Region, IReadOnlyList<GoodIslandRow> Rows, string Label, GoodSums Sums)> ResultTables(GoodResultView result)
+    {
+        foreach (var region in PageNames.OrderRegions(result.Regions, item => item.Region, Language))
+        {
+            yield return (region, PageNames.OrderIslands(region.Islands, row => row.Key, row => row.Name, Language), Texts.RowSum, region.Sum);
+        }
+
+        yield return (null, [], Texts.RowTotal, result.Total);
+    }
+
+    #endregion // Methods
+
+    #region ComponentBase
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (Good != _shownGood)
+        {
+            _shownGood = Good;
+            _searchText = string.Empty;
+        }
+    }
+
+    #endregion // ComponentBase
 
     #region DataPageBase
 
@@ -34,29 +136,41 @@ public partial class GoodsSearch
     /// <inheritdoc />
     protected override GoodsRequest? GoodsRequest => new(PageAddress.TryParseGood(Good, out var productGuid) ? productGuid : null);
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <inheritdoc />
     protected override bool HasData(ProfileView view)
     {
-        throw new NotImplementedException();
+        return view.AsOf is not null;
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <inheritdoc />
     protected override PageMode ResolveTarget(out Guid profileId, out IslandKey? island)
     {
-        throw new NotImplementedException();
-    }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
+        island = null;
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
+        if (Profile is not null)
+        {
+            return PageAddress.TryParseProfile(Profile, out profileId) && (Good is null || PageAddress.TryParseGood(Good, out _))
+                       ? PageMode.Loading
+                       : PageMode.NotFound;
+        }
+
+        if (State.NewestProfile is { } newest)
+        {
+            profileId = newest;
+
+            return PageMode.Loading;
+        }
+
+        profileId = Guid.Empty;
+
+        return PageMode.NoData;
+    }
+
     /// <inheritdoc />
     protected override bool IsKnown(ProfileView view)
     {
-        throw new NotImplementedException();
+        return view.Goods is not null;
     }
-#pragma warning restore RH2003 // Skeleton: removed with the implementation
 
     #endregion // DataPageBase
 }

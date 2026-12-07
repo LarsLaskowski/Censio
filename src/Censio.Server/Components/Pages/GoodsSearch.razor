@@ -2,3 +2,114 @@
 @page "/profiles/{Profile}/goods"
 @page "/profiles/{Profile}/goods/{Good}"
 @inherits DataPageBase
+@using System.Globalization
+
+<PageTitle>@($"Censio – {Heading}")</PageTitle>
+
+<h1 class="mud-typography mud-typography-h4">@Heading</h1>
+
+@if (Mode == PageMode.Ready && View is { } view)
+{
+    <p>@ProfileLabel(view)</p>
+}
+@if (Mode != PageMode.NotFound)
+{
+    <DataStatus AsOf="View?.AsOf" />
+}
+@if (StatusText is { } status)
+{
+    <p>@status</p>
+}
+else if (View is { Goods: { } goods } shown)
+{
+    <MudTextField @bind-Value="_searchText" Label="@Texts.SearchGoods" Immediate="true" DebounceInterval="300" MaxLength="@GoodsMatcher.MaxTextLength" Variant="Variant.Outlined" />
+    @if (IsListShown(goods))
+    {
+        var match = GetMatch(goods);
+
+        @if (goods.Goods.Count == 0)
+        {
+            <p>@Texts.NoGoodsInTick</p>
+        }
+        else if (match.Count == 0)
+        {
+            <p>@Texts.NoGoodMatches</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var item in match.Shown)
+                {
+                    <li>
+                        @if (item.IconReference is { } listIcon)
+                        {
+                            <img src="@IslandDetail.IconAddress(listIcon)" alt="" width="24" height="24" />
+                        }
+                        <MudLink Href="@PageAddress.GoodsResultLink(shown.ProfileId, item.ProductGuid)">@item.Name.For(Language)</MudLink>
+                    </li>
+                }
+            </ul>
+            @if (match.Count > match.Shown.Count)
+            {
+                <p>@string.Format(CultureInfo.InvariantCulture, Texts.ShowingGoodsFormat, match.Shown.Count, match.Count)</p>
+            }
+        }
+    }
+    else if (goods.Result is { } result)
+    {
+        <h2 class="mud-typography mud-typography-h5">
+            @if (result.Good.IconReference is { } icon)
+            {
+                <img src="@IslandDetail.IconAddress(icon)" alt="" width="24" height="24" />
+            }
+            @result.Good.Name.For(Language)
+        </h2>
+        @if (result.Regions.Count == 0)
+        {
+            <p>@Texts.NoIslandCarriesGood</p>
+        }
+        else
+        {
+            @foreach (var (region, rows, label, sums) in ResultTables(result))
+            {
+                @if (region is not null)
+                {
+                    <h3 class="mud-typography mud-typography-h6"><MudLink Href="@PageAddress.RegionLink(shown.ProfileId, region.Region.SessionGuids[0])">@PageNames.RegionText(region.Region, shown.Regions, Language)</MudLink></h3>
+                }
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead>
+                        <tr>
+                            <th>@Texts.ColumnIsland</th>
+                            <th class="censio-number">@Texts.ColumnProduction</th>
+                            <th class="censio-number">@Texts.ColumnConsumption</th>
+                            <th class="censio-number">@Texts.ColumnDelta</th>
+                            <th class="censio-number">@Texts.ColumnBuildings</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            <tr>
+                                <td><MudLink Href="@PageAddress.IslandLink(shown.ProfileId, row.Key)">@PageNames.Island(row.Name, Language)</MudLink></td>
+                                <td class="censio-number">@PageFormat.Rate(row.Production, Language)</td>
+                                <td class="censio-number">@PageFormat.Rate(row.Consumption, Language)</td>
+                                <td class="censio-number"><span class="@IslandDetail.DeltaClass(row.Delta)">@PageFormat.Delta(row.Delta, Language)</span></td>
+                                <td class="censio-number">@PageFormat.Count(row.Buildings)</td>
+                                <td><MudLink Href="@PageAddress.GoodLink(shown.ProfileId, row.Key, result.Good.ProductGuid)">@Texts.ChartsLink</MudLink></td>
+                            </tr>
+                        }
+                        <tr>
+                            <td>@label</td>
+                            <td class="censio-number">@PageFormat.Rate(sums.Production, Language)</td>
+                            <td class="censio-number">@PageFormat.Rate(sums.Consumption, Language)</td>
+                            <td class="censio-number"><span class="@IslandDetail.DeltaClass(sums.Delta)">@PageFormat.Delta(sums.Delta, Language)</span></td>
+                            <td class="censio-number">@PageFormat.Count(sums.Buildings)</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </MudSimpleTable>
+            }
+        }
+    }
+}
