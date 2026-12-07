@@ -20,12 +20,12 @@ public partial class GoodsSearch
     private string _searchText = string.Empty;
 
     /// <summary>
-    /// The match of the last search.
+    /// The match of the last search, held only while the list is shown.
     /// </summary>
     private GoodsMatch? _match;
 
     /// <summary>
-    /// The goods the last search ran over.
+    /// The goods the last search ran over, held only while the list is shown.
     /// </summary>
     private GoodsView? _matchedGoods;
 
@@ -112,6 +112,16 @@ public partial class GoodsSearch
     #endregion // Methods
 
     #region ComponentBase
+
+    /// <inheritdoc />
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (View?.Goods is not { } goods || IsListShown(goods) == false)
+        {
+            _match = null;
+            _matchedGoods = null;
+        }
+    }
 
     /// <inheritdoc />
     protected override void OnParametersSet()

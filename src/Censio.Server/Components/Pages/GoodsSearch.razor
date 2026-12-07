@@ -45,7 +45,7 @@ else if (View is { Goods: { } goods } shown)
                         {
                             <img src="@IslandDetail.IconAddress(listIcon)" alt="" width="24" height="24" />
                         }
-                        <MudLink Href="@PageAddress.GoodsResultLink(shown.ProfileId, item.ProductGuid)">@item.Name.For(Language)</MudLink>
+                        <MudLink Href="@PageAddress.GoodsResultLink(shown.ProfileId, item.ProductGuid)" OnClick="@(() => _searchText = string.Empty)">@item.Name.For(Language)</MudLink>
                     </li>
                 }
             </ul>
@@ -112,4 +112,4 @@ else if (View is { Goods: { } goods } shown)
             }
         }
     }
-}
+}
