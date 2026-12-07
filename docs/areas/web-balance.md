@@ -136,4 +136,5 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 
 - The frame, the other data pages, number and time formats, addresses and the as-of line and banner: [`web-pages.md`](web-pages.md), [`web-ui.md`](web-ui.md).
 - The charts of a good over the region and the good's page: [`web-charts.md`](web-charts.md).
-- Whether a trade route moves a good, balances over time, alerts, goods across regions and sorting by column: not offered.
+- The goods of a profile across regions and the islands that carry one good: [`web-goods.md`](web-goods.md).
+- Whether a trade route moves a good, balances over time, alerts and sorting by column: not offered.
