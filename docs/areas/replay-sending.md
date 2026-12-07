@@ -49,7 +49,8 @@ what the server does with them in [`ingest.md`](ingest.md).
    second opening fails, the connection is closed (step 6) before the run ends with `Replay error: file not found`.
 5. At the end of the recording the connection is closed.
 6. Closing: the Companion sends a close frame with status 1000 and waits at most 2 seconds for the server's close, then
-   aborts the connection.
+   aborts the connection. The 2 seconds count from the start of the closing and cover a status still being written, the
+   close frame and the server's close; the run then ends without a problem of its own.
 
 ### Local mode
 
