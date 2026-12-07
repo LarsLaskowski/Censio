@@ -167,7 +167,7 @@ public sealed class IngestClient : IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            AbortForCaller();
+            EndLifetimeAndAbort();
 
             throw;
         }
@@ -231,42 +231,47 @@ public sealed class IngestClient : IAsyncDisposable
     {
         WebSocket? socket;
         Task receiveLoop;
+        Task statusSend;
 
         lock (_stateLock)
         {
             socket = _socket;
             receiveLoop = _receiveLoop;
+            statusSend = _statusSend;
         }
 
-        await _statusSend.ConfigureAwait(false);
-
-        lock (_stateLock)
+        if (socket is null)
         {
-            if (socket is null || _failure is not null)
-            {
-                return _failure;
-            }
+            await statusSend.ConfigureAwait(false);
 
-            _isClosing = true;
+            return GetFailure();
         }
 
-        try
-        {
-            await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, cancellationToken).ConfigureAwait(false);
-            await WaitForCloseAsync(receiveLoop, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            AbortForCaller();
+        using (var closeTimeout = new CancellationTokenSource(_closeTimeout, _timeProvider))
+            using (var closeCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, closeTimeout.Token))
+                using (closeTimeout.Token.Register(EndLifetimeAndAbort))
+                {
+                    try
+                    {
+                        return await CloseCoreAsync(socket, statusSend, receiveLoop, closeCancel.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        EndLifetimeAndAbort();
 
-            throw;
-        }
-        catch (Exception)
-        {
-            return Fail(ReplaySendProblemKind.ConnectionLost);
-        }
+                        throw;
+                    }
+                    catch (Exception) when (closeTimeout.IsCancellationRequested)
+                    {
+                        EndLifetimeAndAbort();
 
-        return null;
+                        return GetFailure();
+                    }
+                    catch (Exception)
+                    {
+                        return Fail(ReplaySendProblemKind.ConnectionLost);
+                    }
+                }
     }
 
     /// <summary>
@@ -406,7 +411,7 @@ public sealed class IngestClient : IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            AbortForCaller();
+            EndLifetimeAndAbort();
 
             throw;
         }
@@ -557,21 +562,31 @@ public sealed class IngestClient : IAsyncDisposable
     }
 
     /// <summary>
-    /// Waits at most the close timeout for the server's close, then aborts the socket.
+    /// Waits for the last status send, writes the close frame and waits for the server's close.
     /// </summary>
+    /// <param name="socket">The socket</param>
+    /// <param name="statusSend">The last status send</param>
     /// <param name="receiveLoop">The receive loop</param>
-    /// <param name="cancellationToken">The cancellation token</param>
-    /// <returns>A task that completes when the connection ended</returns>
-    private async Task WaitForCloseAsync(Task receiveLoop, CancellationToken cancellationToken)
+    /// <param name="cancellationToken">The token of the caller and the close deadline</param>
+    /// <returns>The problem, or <c>null</c> if there is none</returns>
+    private async Task<ReplaySendProblemKind?> CloseCoreAsync(WebSocket socket, Task statusSend, Task receiveLoop, CancellationToken cancellationToken)
     {
-        try
+        await statusSend.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        lock (_stateLock)
         {
-            await receiveLoop.WaitAsync(_closeTimeout, _timeProvider, cancellationToken).ConfigureAwait(false);
+            if (_failure is not null)
+            {
+                return _failure;
+            }
+
+            _isClosing = true;
         }
-        catch (TimeoutException)
-        {
-            AbortSocket();
-        }
+
+        await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, cancellationToken).ConfigureAwait(false);
+        await receiveLoop.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        return null;
     }
 
     /// <summary>
@@ -794,9 +809,9 @@ public sealed class IngestClient : IAsyncDisposable
     }
 
     /// <summary>
-    /// Aborts the socket on behalf of the caller's cancellation, after the lifetime ended.
+    /// Ends the lifetime, then aborts the socket, on behalf of the caller's cancellation or the close deadline.
     /// </summary>
-    private void AbortForCaller()
+    private void EndLifetimeAndAbort()
     {
         EndLifetime();
         AbortSocket();
