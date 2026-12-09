@@ -148,7 +148,7 @@ public sealed class CatalogDocumentReaderTests
             yield return new object[] { "{'schemaVersion':1,'gameVersion':null,'entries':[{'guid':5,'kind':'region','names':{'en':'MARKERNAME'},'regionGuid':7,'regionTypes':['MARKERTYPE'],'icon':'REFMARKER','MARKERNAME':1}]}", CatalogDocumentErrorKind.Malformed };
             yield return new object[] { "{'schemaVersion':1,'gameVersion':null,'entries':[{'guid':5,'kind':'MARKERNAME','names':{'en':'MARKERNAME'},'regionGuid':7,'regionTypes':['MARKERTYPE'],'icon':'REFMARKER'}]}", CatalogDocumentErrorKind.Malformed };
             yield return new object[] { "{'schemaVersion':7,'gameVersion':'MARKERNAME','entries':[{'MARKERTYPE':'REFMARKER','names':{'en':'MARKERNAME'}}]}", CatalogDocumentErrorKind.UnsupportedVersion };
-            yield return new object[] { "{'schemaVersion':1,'gameVersion':null,'entries':[{'guid':5,'kind':'region','names':{" + MarkerNames(17) + "},'regionGuid':7,'regionTypes':['MARKERTYPE'],'icon':'REFMARKER'}]}", CatalogDocumentErrorKind.TooLarge };
+            yield return new object[] { $"{{'schemaVersion':1,'gameVersion':null,'entries':[{{'guid':5,'kind':'region','names':{{{MarkerNames(17)}}},'regionGuid':7,'regionTypes':['MARKERTYPE'],'icon':'REFMARKER'}}]}}", CatalogDocumentErrorKind.TooLarge };
         }
     }
 
