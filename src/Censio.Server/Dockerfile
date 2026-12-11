@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100-alpine3.24-amd64@sha256:8234f4b51a16ff4416c013729616bd5df1211ced20e746067ddc66be7f526063 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24-amd64@sha256:f89d264927e35fc506a9cf49ce0cef3aacc86285e100b3d7fde582858d36bad0 AS build
 WORKDIR /src
 
 COPY global.json ./
@@ -27,7 +27,7 @@ RUN dotnet publish src/Censio.Server/Censio.Server.csproj -c Release --no-restor
 RUN ls /app/publish/wwwroot/_framework/blazor.web*.js > /dev/null 2>&1 \
     || { echo "publish output lacks wwwroot/_framework/blazor.web*.js (see docs/decisions/0007)" >&2; exit 1; }
 
-FROM mcr.microsoft.com/dotnet/aspnet:11.0.0-alpine3.24-amd64@sha256:c25d33205f2064b811c82770635314433c758eac35d364c1f2b6f3711da75bfd
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1-alpine3.24-amd64@sha256:f7c26a053cfd40bc7e108a68b22e0aaa61e03d4b58012af4f1976012959fc04d
 LABEL org.opencontainers.image.base.name="mcr.microsoft.com/dotnet/aspnet:11.0.0-alpine3.24-amd64" \
       org.opencontainers.image.base.digest="sha256:c25d33205f2064b811c82770635314433c758eac35d364c1f2b6f3711da75bfd" \
       org.opencontainers.image.description="Censio server: live state and history of Anno 117 statistics" \
