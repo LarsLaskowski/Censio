@@ -451,6 +451,31 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// With a balance session, through the overload taking the session and through a balance request, the view carries the
+    /// balance of the region and no efficiency.
+    /// </summary>
+    /// <param name="balanceSession">The balance session</param>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow(10)]
+    [DataRow(20)]
+    public void ProfileViewBuilderBuildWithBalanceSessionHoldsNoEfficiency(int balanceSession)
+    {
+        // Arrange
+        var state = CreateBalanceState();
+
+        // Act
+        var bySession = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, balanceSession);
+        var byRequest = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, new RegionPageRequest(balanceSession, RegionPage.Balance), null);
+
+        // Assert
+        Assert.IsNull(bySession.Efficiency, $"The balance session {balanceSession} should give no efficiency");
+        Assert.AreEqual(500, bySession.Balance?.Region.RegionGuid, $"The balance session {balanceSession} should give the balance of region 500");
+        Assert.IsNull(byRequest.Efficiency, $"The balance request of session {balanceSession} should give no efficiency");
+        Assert.AreEqual(500, byRequest.Balance?.Region.RegionGuid, $"The balance request of session {balanceSession} should give the balance of region 500");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>

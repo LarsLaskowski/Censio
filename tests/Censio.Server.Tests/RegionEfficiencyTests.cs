@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 
@@ -506,6 +507,41 @@ public sealed class RegionEfficiencyTests
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("|Good 8|Beta|3.00|4.00|75%|100%|1"), DescribeRows(page, GoodsTable), "After the read the page should show region B's row"), PageTestHost.WaitBound);
 
         Assert.AreEqual($"/profiles/{ProfileText}/sessions/{OtherSession}", RegionLink(page), "The region line should link to region B");
+    }
+
+    /// <summary>
+    /// A change of the address to region B's session while the first read for region A is in flight discards that read:
+    /// the page never shows A's row nor the not-found text and ends at B's rows after one more read.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task RegionEfficiencySessionChangedDuringReadShowsOnlyNewRegion()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(true);
+
+        source.Store(_profile, StoredRead(CreateState(PageTestHost.Island(Session, 1, Alpha, Entry(7, 1f, 2f, 1, 1f, 100f)), PageTestHost.Island(OtherSession, 1, Beta, Entry(8, 3f, 4f, 1, 1f, 100f)))));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        var page = Render(host, UiLanguage.English, Session);
+        var markups = new ConcurrentQueue<string>();
+
+        page.OnMarkupUpdated += (_, _) => markups.Enqueue(page.Markup);
+
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+        // Act
+        page.Render(parameters => parameters.Add(efficiency => efficiency.Session, OtherSession.ToString(CultureInfo.InvariantCulture)));
+        source.ReleaseReads();
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("|Good 8|Beta|3.00|4.00|75%|100%|1"), DescribeRows(page, GoodsTable), "The page should show the rows of the region of its new address"), PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual([_profile, _profile], source.Reads.ToList(), "The page should read the new region once the old read ended");
+        Assert.IsEmpty(markups.Where(markup => markup.Contains(Alpha, StringComparison.Ordinal)).ToList(), "The page should never show the region of its old address");
+        Assert.IsEmpty(markups.Where(markup => markup.Contains("Not found.", StringComparison.Ordinal)).ToList(), "The page should never show the not-found text for the region of its new address");
     }
 
     /// <summary>
