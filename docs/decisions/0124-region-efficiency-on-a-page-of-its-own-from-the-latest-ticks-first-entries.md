@@ -1,6 +1,6 @@
 # 0124: Region efficiency on a page of its own, from the latest tick's first entries
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-17
 - **Area:** web-efficiency
 - **Source:** Issue #49
