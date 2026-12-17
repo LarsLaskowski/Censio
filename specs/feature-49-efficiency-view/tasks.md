@@ -1,0 +1,12 @@
+# Tasks: Efficiency view
+
+Plan: [plan.md](plan.md)
+
+| # | Group | Task | Files | Criteria | Depends on | Owner | Done |
+| - | ----- | ---- | ----- | -------- | ---------- | ----- | ---- |
+| 1 | G1 | Skeleton of every member of *Signatures*: `RegionPage`, `RegionPageRequest`, `RegionEntry`, `RegionEntries` (`HasValues`, `FirstEntries`), `RegionEfficiencyBuilder` (`MaxRows`, `Build`), `RegionEfficiencyView` (`Region`, `HasValues`, `Rows`, `RowCount`, `Islands`, `Productivity`), `EfficiencyRow` (`Island`, `IslandName`, `ProductGuid`, `Name`, `IconReference`, `Production`, `PerfectProduction`, `Efficiency`, `Productivity`, `Buildings`), `EfficiencyIsland` (`Key`, `Name`, `Productivity`), `ProfileView` (`Efficiency`, `RegionOf`), `ProfileViewBuilder.Build`, `PageReader.ReadAsync`, `PageFormat` (`Percent`, `RoundPercent`), `PageAddress.EfficiencyLink`, `UiTexts` (`Efficiency`, `ColumnPerfectProduction`, `RegionProductivityFormat`, `ShowingRowsFormat`), `DataPageBase.RegionRequest` replacing `BalanceSession`, `RegionPageBase` (`Profile`, `Session`, `Page`) with `RegionBalance` moved onto it, `RegionEfficiency` with its route | `src/Censio.Server/*.cs`, `src/Censio.Server/Components/Pages/*` | AC1–AC9 | — | Dev | [ ] |
+| 2 | G1 | Tests first: builder, page format, address, view builder, reader (fixture), page tests; adapt the island list link test | `tests/Censio.Server.Tests/RegionEfficiencyBuilderTests.cs`, `RegionEfficiencyTests.cs`, `PageReaderTests.cs`, `ProfileViewBuilderTests.cs`, `PageFormatTests.cs`, `PageAddressTests.cs`, `RegionIslandsTests.cs` | AC1–AC7, AC9 | 1 | Tester | [ ] |
+| 3 | G1 | Implement: `RegionEntries` with the balance builder on it, the efficiency builder, `RoundPercent` and `Percent(double?)`, the page and the island list link, until the *Coverage gate* passes | `src/Censio.Server/**` | AC1–AC7, AC9 | 2 | Dev | [ ] |
+| 4 | G1 | Measure the build cost on the largest tick (throwaway test, not committed) | — | AC9 | 3 | Dev | [ ] |
+| 5 | G1 | Documentation: `web-efficiency.md` and its index row, `web-pages.md`, `web-ui.md`, `ARCHITECTURE.md`, `README.md`, `USER_GUIDE.md`; the exact text for `.squad/project.md` reported to the orchestrator | `docs/areas/web-efficiency.md`, `docs/areas/README.md`, `docs/areas/web-pages.md`, `docs/areas/web-ui.md`, `docs/ARCHITECTURE.md`, `README.md`, `docs/USER_GUIDE.md` | AC8, AC9 | 4 | Dev | [ ] |
+| 6 | G1 | Write the reported *Security areas* text into `.squad/project.md` | `.squad/project.md` | AC9 | 5 | Orchestrator | [ ] |
