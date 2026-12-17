@@ -82,6 +82,43 @@ public static class ProfileViewBuilder
             names.TryAdd(key, tickIsland.Name);
         }
 
+        var regions = CreateRegions(names, tickIslands, catalog);
+        var requested = FindRegion(regions, region);
+        var balance = requested is not null && region?.Page == RegionPage.Balance
+                          ? RegionBalanceBuilder.Build(requested, tickIslands, catalog, missingIcons)
+                          : null;
+        var efficiency = requested is not null && region?.Page == RegionPage.Efficiency
+                             ? RegionEfficiencyBuilder.Build(requested, tickIslands, catalog, missingIcons)
+                             : null;
+        var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
+                          ? shownIsland.Entries
+                          : [];
+
+        return new ProfileView
+               {
+                   ProfileId = state.Profile.Id,
+                   ProfileName = state.Profile.Name,
+                   AsOf = tick?.ReceiveTime,
+                   Regions = regions,
+                   Island = island,
+                   Rows = [.. entries.Take(ProfileView.MaxRows).Select(entry => CreateRow(entry, catalog, missingIcons))],
+                   RowCount = entries.Count,
+                   TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null,
+                   Balance = balance,
+                   Efficiency = efficiency,
+                   Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
+               };
+    }
+
+    /// <summary>
+    /// Groups the islands into regions, ordered by their smallest session GUID.
+    /// </summary>
+    /// <param name="names">The names of the islands</param>
+    /// <param name="tickIslands">The islands of the latest tick by key</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <returns>The regions</returns>
+    private static List<RegionView> CreateRegions(Dictionary<IslandKey, string> names, Dictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog)
+    {
         var groups = new Dictionary<(bool IsSession, int Guid), List<IslandView>>();
 
         foreach (var (key, name) in names)
@@ -107,34 +144,20 @@ public static class ProfileViewBuilder
                         });
         }
 
-        var regions = groups.Select(pair => CreateRegion(pair.Key.IsSession, pair.Key.Guid, pair.Value, catalog)).OrderBy(view => view.SessionGuids[0]).ToList();
-        var requested = region is { } request && regions.FirstOrDefault(candidate => candidate.SessionGuids.Contains(request.SessionGuid)) is { } matching
-                            ? matching
-                            : null;
-        var balance = requested is not null && region?.Page == RegionPage.Balance
-                          ? RegionBalanceBuilder.Build(requested, tickIslands, catalog, missingIcons)
-                          : null;
-        var efficiency = requested is not null && region?.Page == RegionPage.Efficiency
-                             ? RegionEfficiencyBuilder.Build(requested, tickIslands, catalog, missingIcons)
-                             : null;
-        var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
-                          ? shownIsland.Entries
-                          : [];
+        return [.. groups.Select(pair => CreateRegion(pair.Key.IsSession, pair.Key.Guid, pair.Value, catalog)).OrderBy(view => view.SessionGuids[0])];
+    }
 
-        return new ProfileView
-               {
-                   ProfileId = state.Profile.Id,
-                   ProfileName = state.Profile.Name,
-                   AsOf = tick?.ReceiveTime,
-                   Regions = regions,
-                   Island = island,
-                   Rows = [.. entries.Take(ProfileView.MaxRows).Select(entry => CreateRow(entry, catalog, missingIcons))],
-                   RowCount = entries.Count,
-                   TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null,
-                   Balance = balance,
-                   Efficiency = efficiency,
-                   Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
-               };
+    /// <summary>
+    /// Finds the region a request names.
+    /// </summary>
+    /// <param name="regions">The regions</param>
+    /// <param name="request">The request, or <see langword="null"/> for none</param>
+    /// <returns>The region holding the session of the request, or <see langword="null"/></returns>
+    private static RegionView? FindRegion(List<RegionView> regions, RegionPageRequest? request)
+    {
+        return request is null
+                   ? null
+                   : regions.FirstOrDefault(candidate => candidate.SessionGuids.Contains(request.SessionGuid));
     }
 
     /// <summary>

@@ -34,34 +34,16 @@ public static class RegionBalanceBuilder
     public static RegionBalanceView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
         var goods = new Dictionary<int, BalanceAccumulator>();
-        var hasValues = false;
 
-        foreach (var island in region.Islands)
+        foreach (var (island, entry) in RegionEntries.FirstEntries(region, tickIslands))
         {
-            if (tickIslands.TryGetValue(island.Key, out var tickIsland) == false || tickIsland.Entries.Count == 0)
+            if (goods.TryGetValue(entry.ProductGuid, out var accumulator) == false)
             {
-                continue;
+                accumulator = new BalanceAccumulator(entry.ProductGuid);
+                goods[entry.ProductGuid] = accumulator;
             }
 
-            hasValues = true;
-
-            var seen = new HashSet<int>();
-
-            foreach (var entry in tickIsland.Entries)
-            {
-                if (seen.Add(entry.ProductGuid) == false)
-                {
-                    continue;
-                }
-
-                if (goods.TryGetValue(entry.ProductGuid, out var accumulator) == false)
-                {
-                    accumulator = new BalanceAccumulator(entry.ProductGuid);
-                    goods[entry.ProductGuid] = accumulator;
-                }
-
-                accumulator.Add(island.Key, island.Name, entry.Generation, entry.Consumption, entry.Delta);
-            }
+            accumulator.Add(island.Key, island.Name, entry.Generation, entry.Consumption, entry.Delta);
         }
 
         var listed = goods.Values.Where(IsListed).Select(accumulator => (Accumulator: accumulator, Status: GetStatus(accumulator))).ToList();
@@ -75,7 +57,7 @@ public static class RegionBalanceBuilder
         return new RegionBalanceView
                {
                    Region = region,
-                   HasValues = hasValues,
+                   HasValues = RegionEntries.HasValues(region, tickIslands),
                    Rows = rows,
                    RowCount = listed.Count
                };
