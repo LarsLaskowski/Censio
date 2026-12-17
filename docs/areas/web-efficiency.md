@@ -32,9 +32,9 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 
 - The figures are those of the profile's latest tick; no older tick is used and the page reads no history and no trend. An
   island the tick lacks or that has no entries is in no row of either table. An island that carries a good twice counts with
-  its first entry only, in the table of goods and in the productivity (its goods table still shows both rows), as the
+  its first entry only, in the table of goods and in the productivity (the island detail's goods table still shows both rows), as the
   goods balance does ([`web-balance.md`](web-balance.md)).
-- Every first entry is a row, an entry with building count 0 included; its `Efficiency` is `–`.
+- Every first entry is a row, an entry with building count 0 included; the game reports a perfect generation of 0 for it, so its `Efficiency` is `–`.
 
 ### Table of goods
 
