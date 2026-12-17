@@ -132,3 +132,28 @@ across a region. Finding the weakest goods means opening every island and readin
 - `docs/areas/web-pages.md`: the route in *Pages and routes*, the headings list, the link in *Island list*, a pointer
   section like *Goods balance*, and the area in its *Not here*.
 - `docs/areas/README.md`: the index row of the new area.
+
+## Challenge notes
+
+Devil's Advocate, mode `spec`: feature #49 "Efficiency view", /home/user/Censio/specs/feature-49-efficiency-view/spec.md
+
+The spec has no major problems. I checked these claims against the code and docs and they hold:
+- The goods table's `Production` is `entry.Generation` (/home/user/Censio/src/Censio.Server/ProfileViewBuilder.cs:247).
+- `PerfectGeneration`, `SummedProductivity` and `AverageProductivity` are `float?` and `BuildingCount` is a plain `int` (/home/user/Censio/src/Censio.Contracts/ContractTickEntry.cs:33,43,63,68).
+- Building-count-0 entries have perfect generation and summed productivity 0, and perfect generation is not an upper bound (/home/user/Censio/docs/protocol.md:75,81,85-88).
+- Average productivity is 100 × summed / count, so 100 × Σsummed / Σcount is the building-weighted mean the issue asks for.
+- "First entry only" and the 500-row selection without names follow the balance (/home/user/Censio/src/Censio.Server/RegionBalanceBuilder.cs:48-64).
+- No efficiency page exists yet (/home/user/Censio/docs/areas/web-pages.md:318 lists #49 as a later feature), and the goods search shows no productivity, so nothing overlaps.
+- Real pipe fixtures exist for AC1 (/home/user/Censio/tests/Censio.Pipe.Tests/Fixtures/*.jsonl).
+
+Objections, all minor:
+
+1. **minor** (S5, AC4: how the sums are done is not stated). Sum the building counts in 64 bits (`long`), as the island list does (/home/user/Censio/src/Censio.Server/ProfileViewBuilder.cs:227; web-pages.md *Number formats*). Widen summed productivity to `double` before summing. Round the island and region productivity once, after summing, midpoint away from zero. Why it matters: up to 524,288 entries (`MaxEntriesAndPairs`, /home/user/Censio/src/Censio.Contracts/ContractReader.cs:45) whose `int` building count no rule bounds would overflow an `int` sum. Also, `PageFormat.Percent` only takes `float?` (/home/user/Censio/src/Censio.Server/PageFormat.cs:99), so the double ratio must not be narrowed to `float` before it is rounded.
+
+2. **minor** (S5, E5, AC4: which rows the productivity covers when the 500-row cap applies). State that the island and region productivity cover all the region's first entries, not only the 500 rows shown. Add a test with more than 500 rows whose productivity counts a row that is not shown. Why it matters: the issue's AC4 says "its listed goods", and with a cap that can be read as only the shown rows.
+
+3. **minor** (S2, S7, a negative ratio). Nothing makes generation non-negative: `ContractRules.CheckEntry` only checks that the floats are allowed (/home/user/Censio/src/Censio.Contracts/ContractRules.cs:533-540). A small negative generation over a positive perfect generation (e.g. -0.3 %) rounds to -0.0. Today `PageFormat.Percent` renders that as `-0%`, because it uses `Math.Round(...).ToString("0")` without the negative-zero guard that `PageFormat.Round` has (PageFormat.cs:106 vs. 183-188). Specify that a rounded negative zero shows `0%` / `0 %` and sorts as 0, and add a test for it.
+
+4. **minor** (S4, E1, a huge ratio). A tiny positive perfect generation, such as `float.Epsilon`, with a large generation gives a ratio near 1e83. Keep the rounded efficiency a `double` for sorting and formatting, and never cast it to `int` or `long`. Add a test that this row shows a finite figure, is not capped and sorts last among the rows with a value.
+
+5. **minor** (S1, S5: two details left open). Make the island list's `Efficiency` link point to the region's smallest session, as `PageAddress.BalanceLink` does for the balance (/home/user/Censio/src/Censio.Server/PageAddress.cs:90; web-balance.md *Route and link*). In the table of islands, state whether the island name links to the island detail, as it does in the table of goods (S2); the obvious choice is yes, shown as text and `Unnamed island` when empty (E8).

@@ -7,3 +7,5 @@ are quoted in full.
 | ---- | ---- | ------ | ------ |
 | 2026-12-17 18:43 | 1 Intake | Orchestrator | Issue #49 [UI] Efficiency view, open, label enhancement: feature. Branch claude/friendly-meitner-om6tbo off main 8a391fe. |
 | 2026-12-17 18:45 | 2a Spec | Lead | RESULT: DONE, spec.md written (AC1-AC9, status Draft) (opus/medium · 73,277 tokens · 17 tool uses · 185 s · 34 in · 13,773 out · 805,603 cache read · 72,186 cache write · 398,823 weighted) |
+| 2026-12-17 18:47 | 2a Spec challenge | Devil's Advocate | VERDICT: OBJECTIONS 0 major, 5 minor. Minors: (1) sum building counts as long, productivity as double, round once; (2) island/region productivity cover all first entries, not only the 500 shown; (3) rounded negative zero shows 0%; (4) huge ratio stays double, never cast to int; (5) Efficiency link to smallest session, island name links to island detail. (opus/medium · 53,981 tokens · 16 tool uses · 283 s · 28 in · 9,427 out · 492,687 cache read · 51,667 cache write · 272,762 weighted) |
+| 2026-12-17 18:47 | 2a Challenge notes | Orchestrator | minor objections appended verbatim to spec.md |
