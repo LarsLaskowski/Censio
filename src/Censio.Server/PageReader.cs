@@ -82,7 +82,7 @@ public sealed class PageReader
     /// <returns>The read result</returns>
     public Task<PageRead> ReadAsync(Guid profileId, IslandKey? island, bool tradeRoutes, int? balanceSession, CancellationToken cancellationToken)
     {
-        return ReadAsync(profileId, island, tradeRoutes, balanceSession, null, cancellationToken);
+        return ReadAsync(profileId, island, tradeRoutes, balanceSession is { } session ? new RegionPageRequest(session, RegionPage.Balance) : null, null, cancellationToken);
     }
 
     /// <summary>
@@ -91,17 +91,17 @@ public sealed class PageReader
     /// <param name="profileId">The profile identity</param>
     /// <param name="island">The shown island, or <see langword="null"/> for none</param>
     /// <param name="tradeRoutes">Whether the view carries the trade routes</param>
-    /// <param name="balanceSession">A session GUID of the region whose balance the view carries, or <see langword="null"/> for none</param>
+    /// <param name="region">The region page the view carries, or <see langword="null"/> for none</param>
     /// <param name="goods">The goods search the view carries, or <see langword="null"/> for none</param>
     /// <param name="cancellationToken">The cancellation token</param>
     /// <returns>The read result</returns>
-    public async Task<PageRead> ReadAsync(Guid profileId, IslandKey? island, bool tradeRoutes, int? balanceSession, GoodsRequest? goods, CancellationToken cancellationToken)
+    public async Task<PageRead> ReadAsync(Guid profileId, IslandKey? island, bool tradeRoutes, RegionPageRequest? region, GoodsRequest? goods, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (_source.TryGetHeld(profileId, out var held) && held is not null)
         {
-            return Build(held, island, tradeRoutes, balanceSession, goods);
+            return Build(held, island, tradeRoutes, region, goods);
         }
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -112,7 +112,7 @@ public sealed class PageReader
 
             if (read.State is { } state)
             {
-                return Build(state, island, tradeRoutes, balanceSession, goods);
+                return Build(state, island, tradeRoutes, region, goods);
             }
 
             return new PageRead
@@ -133,16 +133,16 @@ public sealed class PageReader
     /// <param name="state">The profile state</param>
     /// <param name="island">The shown island, or <see langword="null"/> for none</param>
     /// <param name="tradeRoutes">Whether the view carries the trade routes</param>
-    /// <param name="balanceSession">A session GUID of the region whose balance the view carries, or <see langword="null"/> for none</param>
+    /// <param name="region">The region page the view carries, or <see langword="null"/> for none</param>
     /// <param name="goods">The goods search the view carries, or <see langword="null"/> for none</param>
     /// <returns>The read result</returns>
-    private PageRead Build(StoredProfileState state, IslandKey? island, bool tradeRoutes, int? balanceSession, GoodsRequest? goods)
+    private PageRead Build(StoredProfileState state, IslandKey? island, bool tradeRoutes, RegionPageRequest? region, GoodsRequest? goods)
     {
         var catalog = _source.Catalog;
 
         return new PageRead
                {
-                   View = ProfileViewBuilder.Build(state, catalog.Lookup, catalog.MissingIcons, island, tradeRoutes, balanceSession, goods),
+                   View = ProfileViewBuilder.Build(state, catalog.Lookup, catalog.MissingIcons, island, tradeRoutes, region, goods),
                    IsFailed = false
                };
     }

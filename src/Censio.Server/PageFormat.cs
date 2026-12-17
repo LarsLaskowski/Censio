@@ -110,6 +110,19 @@ public static class PageFormat
                    : text + "%";
     }
 
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Formats a percentage of a raw value, rounded once to a whole number.
+    /// </summary>
+    /// <param name="value">The value</param>
+    /// <param name="language">The language</param>
+    /// <returns>The text</returns>
+    public static string Percent(double? value, UiLanguage language)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
     /// <summary>
     /// Formats a count.
     /// </summary>
@@ -163,6 +176,18 @@ public static class PageFormat
 
         return string.Create(CultureInfo.InvariantCulture, $"{sign}{minutes / 60}:{minutes % 60:00}");
     }
+
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Rounds a percentage to a whole number, midpoints away from zero; a rounded negative zero is zero.
+    /// </summary>
+    /// <param name="value">The value</param>
+    /// <returns>The rounded value</returns>
+    internal static double RoundPercent(double value)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
 
     /// <summary>
     /// Rounds a value to two decimals, midpoints away from zero; a rounded negative zero is zero.

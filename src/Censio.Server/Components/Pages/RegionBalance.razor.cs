@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Components;
-
 namespace Censio.Server.Components.Pages;
 
 /// <summary>
@@ -8,18 +6,6 @@ namespace Censio.Server.Components.Pages;
 public partial class RegionBalance
 {
     #region Properties
-
-    /// <summary>
-    /// Gets or sets the profile identity from the address.
-    /// </summary>
-    [Parameter]
-    public string? Profile { get; set; }
-
-    /// <summary>
-    /// Gets or sets the session GUID of the region from the address.
-    /// </summary>
-    [Parameter]
-    public string? Session { get; set; }
 
     /// <summary>
     /// Gets the heading of the page: the goods balance once it is shown.
@@ -89,31 +75,10 @@ public partial class RegionBalance
 
     #endregion // Methods
 
-    #region DataPageBase
+    #region RegionPageBase
 
     /// <inheritdoc />
-    protected override object AddressKey => ValueTuple.Create(Profile, Session);
+    protected override RegionPage Page => RegionPage.Balance;
 
-    /// <inheritdoc />
-    protected override int? BalanceSession => PageAddress.TryParseSession(Session, out var sessionGuid)
-                                                  ? sessionGuid
-                                                  : null;
-
-    /// <inheritdoc />
-    protected override PageMode ResolveTarget(out Guid profileId, out IslandKey? island)
-    {
-        island = null;
-
-        return PageAddress.TryParseProfile(Profile, out profileId) && PageAddress.TryParseSession(Session, out _)
-                   ? PageMode.Loading
-                   : PageMode.NotFound;
-    }
-
-    /// <inheritdoc />
-    protected override bool IsKnown(ProfileView view)
-    {
-        return view.Balance is { } balance && PageAddress.TryParseSession(Session, out var sessionGuid) && balance.Region.SessionGuids.Contains(sessionGuid);
-    }
-
-    #endregion // DataPageBase
+    #endregion // RegionPageBase
 }

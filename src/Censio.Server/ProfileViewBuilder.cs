@@ -49,7 +49,7 @@ public static class ProfileViewBuilder
     /// <returns>The view</returns>
     public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island, bool tradeRoutes, int? balanceSession)
     {
-        return Build(state, catalog, missingIcons, island, tradeRoutes, balanceSession, null);
+        return Build(state, catalog, missingIcons, island, tradeRoutes, balanceSession is { } session ? new RegionPageRequest(session, RegionPage.Balance) : null, null);
     }
 
     /// <summary>
@@ -60,10 +60,10 @@ public static class ProfileViewBuilder
     /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
     /// <param name="island">The shown island, or <see langword="null"/> for none</param>
     /// <param name="tradeRoutes">Whether the view carries the trade routes</param>
-    /// <param name="balanceSession">A session GUID of the region whose balance the view carries, or <see langword="null"/> for none</param>
+    /// <param name="region">The region page the view carries, or <see langword="null"/> for none</param>
     /// <param name="goods">The goods search the view carries, or <see langword="null"/> for none</param>
     /// <returns>The view</returns>
-    public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island, bool tradeRoutes, int? balanceSession, GoodsRequest? goods)
+    public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island, bool tradeRoutes, RegionPageRequest? region, GoodsRequest? goods)
     {
         var tick = state.LatestTick;
         var tickIslands = new Dictionary<IslandKey, ContractTickIsland>();
@@ -107,10 +107,16 @@ public static class ProfileViewBuilder
                         });
         }
 
-        var regions = groups.Select(pair => CreateRegion(pair.Key.IsSession, pair.Key.Guid, pair.Value, catalog)).OrderBy(region => region.SessionGuids[0]).ToList();
-        var balance = balanceSession is { } session && regions.FirstOrDefault(region => region.SessionGuids.Contains(session)) is { } balanceRegion
-                          ? RegionBalanceBuilder.Build(balanceRegion, tickIslands, catalog, missingIcons)
+        var regions = groups.Select(pair => CreateRegion(pair.Key.IsSession, pair.Key.Guid, pair.Value, catalog)).OrderBy(view => view.SessionGuids[0]).ToList();
+        var requested = region is { } request && regions.FirstOrDefault(candidate => candidate.SessionGuids.Contains(request.SessionGuid)) is { } matching
+                            ? matching
+                            : null;
+        var balance = requested is not null && region?.Page == RegionPage.Balance
+                          ? RegionBalanceBuilder.Build(requested, tickIslands, catalog, missingIcons)
                           : null;
+        var efficiency = requested is not null && region?.Page == RegionPage.Efficiency
+                             ? RegionEfficiencyBuilder.Build(requested, tickIslands, catalog, missingIcons)
+                             : null;
         var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
                           ? shownIsland.Entries
                           : [];
@@ -126,6 +132,7 @@ public static class ProfileViewBuilder
                    RowCount = entries.Count,
                    TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null,
                    Balance = balance,
+                   Efficiency = efficiency,
                    Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
                };
     }

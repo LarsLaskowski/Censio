@@ -1,0 +1,15 @@
+@page "/profiles/{Profile}/sessions/{Session}/efficiency"
+@inherits RegionPageBase
+
+<PageTitle>@($"Censio – {Texts.Efficiency}")</PageTitle>
+
+<h1 class="mud-typography mud-typography-h4">@Texts.Efficiency</h1>
+
+@if (Mode != PageMode.NotFound)
+{
+    <DataStatus AsOf="View?.AsOf" />
+}
+@if (StatusText is { } status)
+{
+    <p>@status</p>
+}
