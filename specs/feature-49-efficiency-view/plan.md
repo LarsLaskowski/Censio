@@ -195,3 +195,67 @@ No guarantee of `.squad/project.md` is touched: the page is read-only, reachable
 ## Out of scope / follow-ups
 
 Recipes and production chains, trends of efficiency, sorting by column (spec, *Out of scope*).
+
+## Challenge notes
+
+Plan challenge, feature #49 (Efficiency view), mode `plan`. Work folder: /home/user/Censio/specs/feature-49-efficiency-view/
+
+The plan holds up against the code. These claims are confirmed:
+- Fact 6/7: `ProfileViewBuilder.Build` already takes 7 parameters (/home/user/Censio/src/Censio.Server/ProfileViewBuilder.cs:66). The balance is built at lines 111-113. `DataPageBase.BalanceSession` and `IsShownViewStale` are at /home/user/Censio/src/Censio.Server/Components/Pages/DataPageBase.cs:133, 238-242, 295 and 327. The re-check at line 327 compares with `!=`, which stays correct for a `record` request.
+- Fact 12: every existing call to the widest overloads passes a literal `null` in that position (ProfileViewBuilderTests.cs:481, PageReaderTests.cs:411). The 6-argument call `Build(..., false, null)` at ProfileViewBuilder.cs:23 still resolves to the `int?` overload, which is the only overload with 6 parameters. The calls that need rewriting are internal: ProfileViewBuilder.cs:52 and PageReader.cs:85 and 139-145. The plan's overload mapping covers them.
+- Fact 8: `PageFormat.Percent(float?)` has no negative-zero guard (/home/user/Censio/src/Censio.Server/PageFormat.cs:99-111), unlike `Round` at lines 182-188.
+- `linked.SessionGuids[0]` is the smallest session GUID, because regions are ordered by it (ProfileViewBuilder.cs:110). `PageAddress.IslandLink` and `GoodLink` exist, and so do `PageNames.Island`, `UnnamedIsland`, `GoodFallbackFormat` and `NoRegionValues` in UiTexts. The new cap line can follow the existing `string.Format(CultureInfo.InvariantCulture, …)` pattern (RegionBalance.razor:67).
+- The largest ratio, `float.MaxValue / float.Epsilon × 100` ≈ 2.4e85, is finite as a `double`, so AC3's test is sound.
+- `long-session.jsonl` is the 21,091-entry recording that docs/protocol.md lines 75-88 draws its perfect-generation and building-count-0 facts from. Fact 11 is therefore very likely true; the Tester's guard assert stays as planned.
+- The anchor lines named in *Documentation updates* are correct: USER_GUIDE.md 647/1415, README.md 22/255, ARCHITECTURE.md 63, web-pages.md 281/318.
+
+Objections:
+
+1. minor: Making `Percent(float?)` delegate to `RoundPercent` changes the island detail's productivity cell (IslandDetail.razor:69): a value such as -0.4 now shows `0%` instead of `-0%`. Neither *Areas* nor the tests record this. Why it matters: it is an unlisted behavior change on an existing page, even if a harmless one. Instruction: the Tester adds a row with a negative value that rounds to zero (e.g. `-0.4f`, expected `0%`) to `PageFormatTests.PageFormatFormatsPercentAsStored`. The Dev adds "a rounded negative zero shows `0%`" to the productivity bullet of *Number formats* in /home/user/Censio/docs/areas/web-pages.md (lines 119-120).
+
+2. minor: The *Efficiency builder* paragraph says "per entry a candidate row" without saying when names and icons are resolved. A tick at the contract's limit has up to 524,288 entries. Why it matters: resolving `PageNames.Good` and `GoodIcon` for every candidate adds catalog lookups and allocations to the build cost AC9 measures. Instruction: the Dev sorts and caps the candidates on raw keys and figures only, and resolves the good's name and icon (and the island's name) only for the 500 rows kept. This matches `RegionBalanceBuilder`, which calls `CreateRow` after `Take(MaxRows)` (/home/user/Censio/src/Censio.Server/RegionBalanceBuilder.cs:68-73).
+
+## Security notes
+
+Security plan review: feature #49, efficiency view (specs/feature-49-efficiency-view/spec.md and plan.md)
+
+Inputs read: /home/user/Censio/specs/feature-49-efficiency-view/spec.md, plan.md, tasks.md, log.md; `.squad/project.md` (*Security areas*); `src/Censio.Server/RegionBalanceBuilder.cs`; `src/Censio.Server/PageFormat.cs`; `src/Censio.Contracts/ContractRules.cs` (CheckEntry, IsAllowed); `docs/areas/web-balance.md` (*Limits and errors*); `RegionBalance.razor.cs` (how addresses are parsed); and the server sources, searched for loggers.
+
+**Tier and areas.** The `security` tier is correct: the plan adds a new route reachable without login, and it lists both areas that route touches (*Network exposure*, *Logging and showing external data*). Nothing changes a security control below that tier.
+
+**What I checked and found sound**
+- **Untrusted address input.** Profile and session are parsed only by the existing `PageAddress.TryParseProfile` and `TryParseSession`, the same way as on the balance page. A malformed or unknown address shows `Not found.` and is not echoed back (spec E7). Links are built from GUIDs and integers only.
+- **Names rendered as text.** Island and good names are shown as text and Razor encodes them (spec E8, with a test for names containing markup: `RegionEfficiencyRenderShowsMarkupNamesAsText`). Icons go through the existing icon reference and `missingIcons` path, as on the balance page.
+- **Numbers stay finite.**
+  - `ContractFloatJsonConverter` and `ContractRules.IsAllowed` reject non-finite floats (`float.IsFinite`, ContractRules.cs:97), so every float the builder sees is finite.
+  - The largest possible ratio is `float.MaxValue / float.Epsilon × 100`, about 2.4e85, which is finite in `double`.
+  - Summed productivity is added up in `double`: at most 524,288 × 3.4e38, about 1.8e44.
+  - Building counts are added up in `long`: 524,288 × `int.MaxValue` fits.
+  - Productivity is divided only when the building count is above 0, and efficiency only when perfect generation is above 0. So no NaN or Infinity can reach sorting or formatting.
+  - Formatting uses `CultureInfo.InvariantCulture` (PageFormat.cs, `Percent`).
+- **Logging.** `PageReader` and `DataPageBase` take no logger. The plan adds none to the page or the builder (N3), and the Reviewer checks this (AC9).
+- **Memory held by the view.** The view keeps at most 500 rows of plain values plus one figure per island (at most 256), and holds no tick or state reference. The only thing holding a `ContractTickEntry` is `RegionEntry`, which is internal and used only during the build. The plan carries over the risk the balance page already accepts (one build per page load, measured) and records it under *Security considerations*.
+- No measurement is needed before approval: no security property here rests on measured or library behavior beyond the float checks above, which I read in the code.
+
+**Findings**
+
+[NON-BLOCKING] 1. Plan, *Efficiency builder* and AC9 row of *Tests per criterion*: the plan states the bound on what the view keeps, but not what the build itself allocates.
+- Every entry (up to 524,288) becomes a "candidate row" before the 500 are kept. The plan does not say whether names and icons are looked up for all candidates or only for the kept rows.
+- The balance page looks them up only after `Take(MaxRows)` (`RegionBalanceBuilder.cs`, `CreateRow` after `.Take(MaxRows)`). `PageNames.Good` builds a `Good <GUID>` string for every good the catalog lacks, so doing it for every candidate adds one string per entry to each build.
+- The measurement only asks for the median time, but `web-balance.md` (*Limits and errors*) states time and allocated bytes, and spec N2 says "as for the balance".
+
+Smallest fix, plan text:
+- In *Efficiency builder*, after "`RowCount` is all candidates.", add: "Candidates hold only the island key, product GUID and raw figures; names and icons are resolved for the 500 rows kept only, as the balance's `CreateRow`."
+- In the AC9 measurement, change "median of 10 runs after a warm-up" to "median time and allocated bytes of 10 runs after a warm-up".
+
+Recommendation: fix now
+
+[NON-BLOCKING] 2. Plan, *Affected projects and types* and *Documentation updates*: two gaps in how the plan maps the change to the security areas.
+- `PageAddress.cs` is changed (new `EfficiencyLink`), and `PageAddress` is listed under *Parsing of external input* in `.squad/project.md`. The plan's *Security areas touched* line does not mention it. The change only builds a link and adds no parse path, so the risk is nil, but the plan should say so.
+- The new `RegionEntries` reads external data (island entries) for both builders but is not among the types to add to *Logging and showing external data*.
+
+Smallest fix, plan text:
+- Append to the *Security areas touched* line: "; Parsing of external input only by name: `PageAddress` gains the link builder `EfficiencyLink`, no new parse path (the address is parsed by the existing `TryParseProfile`/`TryParseSession`)".
+- In *Documentation updates*, change "adds `RegionEfficiency`, `RegionEfficiencyBuilder` and [web-efficiency]" to "adds `RegionEfficiency`, `RegionEfficiencyBuilder`, `RegionEntries` and [web-efficiency]".
+
+Recommendation: fix now
