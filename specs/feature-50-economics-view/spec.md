@@ -149,3 +149,30 @@ largest losses are.
 - `docs/areas/web-pages.md`: the route in *Pages and routes*, the headings list, the link in *Island list*, a pointer
   section like *Efficiency*, and the area in its *Not here*.
 - `docs/areas/README.md`: the index row of the new area, and the new area in the *Not here* of `web-pages`.
+
+## Challenge notes
+
+I challenged spec.md in `/home/user/Censio/specs/feature-50-economics-view/spec.md` once, in mode `spec`. It holds up: I found no major objections and two minor ones.
+
+**Claims I checked against the code and documents (all hold):**
+- **Data types.** In `ContractTickEntry`, maintenance, profit and building count are `int` and income is `float?` (`src/Censio.Contracts/ContractTickEntry.cs:48,53,58`). `ContractRules.IsAllowed` accepts only null or a finite value (`src/Censio.Contracts/ContractRules.cs:95-97`). So E1's statement that only income can be missing is correct.
+- **Maintenance sign.** `docs/protocol.md:77` gives maintenance as "never negative, confirmed (sign)", and `docs/protocol.md:79` gives profit as within 1 of income minus maintenance. This matches E6 and the rule never to recompute profit.
+- **Formatters already exist.**
+  - `PageFormat.Number` gives a whole number with grouped thousands and is already used for the trade-routes counts.
+  - `PageFormat.Count` (no grouping) is what the goods table uses for buildings.
+  - `PageFormat.Rate(double?)` rounds to two decimals, midpoint away from zero, and turns negative zero into 0 (`src/Censio.Server/PageFormat.cs:37-53,129-143,207-215`).
+  - So the formats in S2 and S4 can be built without anything new.
+- **Island list link.** The links "Goods balance · Efficiency" sit in `src/Censio.Server/Components/Pages/RegionIslands.razor:11-14`, and `RegionPage` has only `Balance` and `Efficiency`. The S1 link fits the existing pattern.
+- **Not a duplicate.** No web page shows maintenance, income or profit today; only the Companion diagnostics window does. `docs/areas/web-pages.md:324` lists Economics as later feature #50.
+- **Copied patterns.** Layout, 500-row cap, tie order, live updates and memory follow `docs/areas/web-efficiency.md` consistently. The Error colour meets 4.5:1 on surface in both themes (`docs/areas/web-ui.md:97,109`).
+- **Fixtures.** The pipe fixtures (`tests/Censio.Pipe.Tests/Fixtures/*.jsonl`) are already used by `tests/Censio.Server.Tests` (`PageReaderTests.cs`, `TrendFixture.cs`), so AC1 can be tested.
+
+**Objections:**
+
+1. `minor`: AC2 could pass on a build that recomputes profit.
+   - **Why:** real entries carry a profit within 1 of income minus maintenance (`docs/protocol.md:79`), and the anonymiser keeps it that way (`src/Censio.Pipe/PipeFrameAnonymiser.cs:799-809`). A build that computes profit as income minus maintenance and rounds it to a whole number can therefore match the fixture values.
+   - **Instruction for the Tester:** test the "game's value, not recomputed" part of AC2 with a synthetic entry whose profit is clearly not income minus maintenance (for example profit 7 with income 30.4 and maintenance 20). Also use an entry with income `null` and a non-zero profit. Assert that the row, the island sum and the region total show and add the given profit.
+
+2. `minor`: the spec departs from the wording of the issue's AC2 without saying so.
+   - **Why:** the issue says "Island and region sums equal the sum of the listed rows". The spec (S4, E5, AC2) includes the rows beyond the 500 shown and rounds income once after summing. With more than 500 rows, or after cent rounding, a reader adding up the listed rows gets a different total.
+   - **Instruction for the Lead:** keep the behavior, which is the same as the efficiency and goods balance pages. Add an `Answered:` open question that names this difference from the issue's AC2, so the Product Manager sees it at spec approval. Have `docs/USER_GUIDE.md` (AC8) say that the sums cover all of the region's goods, including rows that are not listed, and are rounded once.
