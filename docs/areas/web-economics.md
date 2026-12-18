@@ -143,6 +143,6 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
 ## Not here
 
 - The frame, the other data pages, number and time formats, addresses and the as-of line and banner: [`web-pages.md`](web-pages.md), [`web-ui.md`](web-ui.md).
-- The efficiency of a region: [`web-efficiency.md`](web-efficiency.md); the good's charts: [`web-charts.md`](web-charts.md).
+- The efficiency of a region: [`web-efficiency.md`](web-efficiency.md); the workforce of a region: [`web-workforce.md`](web-workforce.md); the good's charts: [`web-charts.md`](web-charts.md).
 - Profit over time, currency conversion, recipes and production chains (the catalog holds none), sorting by column, filters,
   alerts and a building sum per island: not offered.

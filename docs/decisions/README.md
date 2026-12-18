@@ -191,4 +191,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0123](0123-goods-search-page-keeps-the-latest-ticks-goods-and-matches-both-shown-names.md) | Goods search on a page of its own that keeps the latest tick's goods and matches both shown names | Accepted | 2026-12-07 |
 | [0124](0124-region-efficiency-on-a-page-of-its-own-from-the-latest-ticks-first-entries.md) | Region efficiency on a page of its own, from the latest tick's first entries | Accepted | 2026-12-17 |
 | [0125](0125-region-economics-on-a-page-of-its-own-with-the-games-profit-summed.md) | Region economics on a page of its own, with the game's profit summed | Accepted | 2026-12-18 |
+| [0126](0126-region-workforce-on-a-page-of-its-own-drill-down-built-per-selection.md) | Region workforce on a page of its own, the drill-down built per selection | Accepted | 2026-12-18 |
 <!-- project:end index -->

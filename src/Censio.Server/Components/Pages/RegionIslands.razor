@@ -10,7 +10,7 @@
     <p>@ProfileLabel(view)</p>
     <p><MudLink Href="@PageAddress.RegionsLink(view.ProfileId)">@Texts.AllRegions</MudLink>@if (FindRegion(view) is { } linked)
         {
-            <text> · <MudLink Href="@PageAddress.BalanceLink(view.ProfileId, linked.SessionGuids[0])">@Texts.GoodsBalance</MudLink></text><text> · <MudLink Href="@PageAddress.EfficiencyLink(view.ProfileId, linked.SessionGuids[0])">@Texts.Efficiency</MudLink></text><text> · <MudLink Href="@PageAddress.EconomicsLink(view.ProfileId, linked.SessionGuids[0])">@Texts.Economics</MudLink></text>
+            <text> · <MudLink Href="@PageAddress.BalanceLink(view.ProfileId, linked.SessionGuids[0])">@Texts.GoodsBalance</MudLink></text><text> · <MudLink Href="@PageAddress.EfficiencyLink(view.ProfileId, linked.SessionGuids[0])">@Texts.Efficiency</MudLink></text><text> · <MudLink Href="@PageAddress.EconomicsLink(view.ProfileId, linked.SessionGuids[0])">@Texts.Economics</MudLink></text><text> · <MudLink Href="@PageAddress.WorkforceLink(view.ProfileId, linked.SessionGuids[0])">@Texts.Workforce</MudLink></text>
         }</p>
 }
 @if (Mode != PageMode.NotFound)

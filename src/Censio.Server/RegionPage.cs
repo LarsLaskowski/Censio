@@ -18,5 +18,10 @@ public enum RegionPage
     /// <summary>
     /// The economics.
     /// </summary>
-    Economics
+    Economics,
+
+    /// <summary>
+    /// The workforce.
+    /// </summary>
+    Workforce
 }
