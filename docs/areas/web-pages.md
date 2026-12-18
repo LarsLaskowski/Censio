@@ -327,4 +327,4 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
 - The stored history and the series read: [`history.md`](history.md); the deletion's rules: [`history-deletion.md`](history-deletion.md).
 - The charts, their range, gaps, tooltip, colours and reads: [`web-charts.md`](web-charts.md).
 - The goods balance of a region: [`web-balance.md`](web-balance.md); the efficiency of a region: [`web-efficiency.md`](web-efficiency.md); the economics of a region: [`web-economics.md`](web-economics.md); the trade routes page: [`web-trade-routes.md`](web-trade-routes.md); the goods search: [`web-goods.md`](web-goods.md).
-- Economics, workforce, the phone layout and sorting by column: later features (#50, #51, #53). The trend column's sparklines and arrows: [`web-trends.md`](web-trends.md).
+- Workforce, the phone layout and sorting by column: later features (#51, #53). The trend column's sparklines and arrows: [`web-trends.md`](web-trends.md).
