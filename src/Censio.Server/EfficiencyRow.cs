@@ -3,29 +3,9 @@ namespace Censio.Server;
 /// <summary>
 /// A row of the efficiency of a region: one product on one island.
 /// </summary>
-public sealed class EfficiencyRow
+public sealed class EfficiencyRow : IRegionRow
 {
     #region Properties
-
-    /// <summary>
-    /// Gets the island.
-    /// </summary>
-    public required IslandKey Island { get; init; }
-
-    /// <summary>
-    /// Gets the island name.
-    /// </summary>
-    public required string IslandName { get; init; }
-
-    /// <summary>
-    /// Gets the product GUID.
-    /// </summary>
-    public required int ProductGuid { get; init; }
-
-    /// <summary>
-    /// Gets the name.
-    /// </summary>
-    public required ShownName Name { get; init; }
 
     /// <summary>
     /// Gets the icon reference, or <see langword="null"/> when there is none or it is not stored.
@@ -58,4 +38,20 @@ public sealed class EfficiencyRow
     public required int Buildings { get; init; }
 
     #endregion // Properties
+
+    #region IRegionRow
+
+    /// <inheritdoc />
+    public required IslandKey Island { get; init; }
+
+    /// <inheritdoc />
+    public required string IslandName { get; init; }
+
+    /// <inheritdoc />
+    public required ShownName Name { get; init; }
+
+    /// <inheritdoc />
+    public required int ProductGuid { get; init; }
+
+    #endregion // IRegionRow
 }

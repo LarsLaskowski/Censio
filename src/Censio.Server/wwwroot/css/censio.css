@@ -11,6 +11,17 @@
     text-align: right;
 }
 
+.censio-frame .censio-cell-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .censio-frame .censio-trend {
     white-space: nowrap;
 }

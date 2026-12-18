@@ -67,6 +67,16 @@ public sealed class ProfileView
     public RegionEfficiencyView? Efficiency { get; init; }
 
     /// <summary>
+    /// Gets the economics of the region of the economics session, or <see langword="null"/> when the page asks for none or no region holds the session.
+    /// </summary>
+    public RegionEconomicsView? Economics { get; init; }
+
+    /// <summary>
+    /// Gets the workforce of the region of the workforce session, or <see langword="null"/> when the page asks for none or no region holds the session.
+    /// </summary>
+    public RegionWorkforceView? Workforce { get; init; }
+
+    /// <summary>
     /// Gets the goods search, or <see langword="null"/> when the page asks for none.
     /// </summary>
     public GoodsView? Goods { get; init; }
@@ -82,9 +92,13 @@ public sealed class ProfileView
     /// <returns>The region, or <see langword="null"/> when the view carries none for the page</returns>
     public RegionView? RegionOf(RegionPage page)
     {
-        return page == RegionPage.Efficiency
-                   ? Efficiency?.Region
-                   : Balance?.Region;
+        return page switch
+               {
+                   RegionPage.Efficiency => Efficiency?.Region,
+                   RegionPage.Economics => Economics?.Region,
+                   RegionPage.Workforce => Workforce?.Region,
+                   _ => Balance?.Region
+               };
     }
 
     #endregion // Methods

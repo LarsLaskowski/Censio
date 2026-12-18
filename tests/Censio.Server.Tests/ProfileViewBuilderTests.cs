@@ -476,6 +476,123 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// With an economics request, the view carries the economics of the region holding the session, whichever of the
+    /// region's sessions is given, built from that region's islands only, and no balance or efficiency; a session no region
+    /// holds gives no economics.
+    /// </summary>
+    /// <param name="session">The session of the request</param>
+    /// <param name="expected">The expected description of the economics</param>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow(10, "500 [10,20] rows 10/1/0:1,20/1/0:1 count 2 islands 2")]
+    [DataRow(20, "500 [10,20] rows 10/1/0:1,20/1/0:1 count 2 islands 2")]
+    [DataRow(40, "<none>")]
+    public void ProfileViewBuilderBuildWithEconomicsRequestHoldsEconomicsOnly(int session, string expected)
+    {
+        // Arrange
+        var state = CreateBalanceState();
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, new RegionPageRequest(session, RegionPage.Economics), null);
+
+        // Assert
+        Assert.AreEqual(expected, DescribeEconomics(view.Economics), $"The economics request of session {session} should give the economics of the region holding it, from its islands only");
+        Assert.IsNull(view.Balance, "An economics request should give no balance");
+        Assert.IsNull(view.Efficiency, "An economics request should give no efficiency");
+        Assert.HasCount(2, view.Regions, "The view should still carry the regions");
+    }
+
+    /// <summary>
+    /// With a balance session, through the overload taking the session, and with a balance or an efficiency request, the view
+    /// carries the page asked for and no economics.
+    /// </summary>
+    /// <param name="session">The session of the balance session or the request</param>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow(10)]
+    [DataRow(20)]
+    public void ProfileViewBuilderBuildWithOtherRegionPageHoldsNoEconomics(int session)
+    {
+        // Arrange
+        var state = CreateBalanceState();
+
+        // Act
+        var bySession = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, session);
+        var byBalance = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, new RegionPageRequest(session, RegionPage.Balance), null);
+        var byEfficiency = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, new RegionPageRequest(session, RegionPage.Efficiency), null);
+
+        // Assert
+        Assert.AreEqual(500, bySession.Balance?.Region.RegionGuid, $"The balance session {session} should give the balance, or the check below would prove less");
+        Assert.IsNull(bySession.Economics, $"The balance session {session} should give no economics");
+        Assert.AreEqual(500, byBalance.Balance?.Region.RegionGuid, $"The balance request of session {session} should give the balance, or the check below would prove less");
+        Assert.IsNull(byBalance.Economics, $"The balance request of session {session} should give no economics");
+        Assert.AreEqual(500, byEfficiency.Efficiency?.Region.RegionGuid, $"The efficiency request of session {session} should give the efficiency, or the check below would prove less");
+        Assert.IsNull(byEfficiency.Economics, $"The efficiency request of session {session} should give no economics");
+    }
+
+    /// <summary>
+    /// With a workforce request that selects a cell of island 10/1, the view carries the workforce of the region holding the
+    /// session, whichever of the region's sessions is given, built from that region's islands only (session 30's 50 of type
+    /// 100 count for nothing), with the drill-down of that one cell, and no balance, efficiency or economics; a session no
+    /// region holds gives no workforce.
+    /// </summary>
+    /// <param name="session">The session of the request</param>
+    /// <param name="expected">The expected description of the workforce</param>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(10, "500 [10,20] types 100:8 islands 10/1/0:5,20/1/0:3 count 1 selected 10/1/0:100 rows 1:5")]
+    [DataRow(20, "500 [10,20] types 100:8 islands 10/1/0:5,20/1/0:3 count 1 selected 10/1/0:100 rows 1:5")]
+    [DataRow(40, "<none>")]
+    public void ProfileViewBuilderBuildWithWorkforceRequestHoldsWorkforceOnly(int session, string expected)
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Isle A", WorkforceEntry(1, 100, 5)), TickIsland(20, 1, "Isle B", WorkforceEntry(1, 100, 3)), TickIsland(30, 1, "Isle C", WorkforceEntry(2, 100, 50))));
+        var request = new RegionPageRequest(session, RegionPage.Workforce)
+                      {
+                          Selected = new WorkforceCell(new IslandKey(10, 1, 0), 100)
+                      };
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, request, null);
+
+        // Assert
+        Assert.AreEqual(expected, DescribeWorkforce(view.Workforce), $"The workforce request of session {session} should give the workforce of the region holding it, from its islands only");
+        Assert.IsNull(view.Balance, "A workforce request should give no balance");
+        Assert.IsNull(view.Efficiency, "A workforce request should give no efficiency");
+        Assert.IsNull(view.Economics, "A workforce request should give no economics");
+        Assert.HasCount(2, view.Regions, "The view should still carry the regions");
+    }
+
+    /// <summary>
+    /// A request for another region page, of the same region and with a workforce cell selected, builds that page and no
+    /// workforce (AC7: the view is built only for the workforce page).
+    /// </summary>
+    /// <param name="page">The requested page</param>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(RegionPage.Balance)]
+    [DataRow(RegionPage.Efficiency)]
+    [DataRow(RegionPage.Economics)]
+    public void ProfileViewBuilderBuildWithOtherRegionPageHoldsNoWorkforce(RegionPage page)
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Isle A", WorkforceEntry(1, 100, 5)), TickIsland(20, 1, "Isle B", WorkforceEntry(1, 100, 3))));
+        var request = new RegionPageRequest(10, page)
+                      {
+                          Selected = new WorkforceCell(new IslandKey(10, 1, 0), 100)
+                      };
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, request, null);
+
+        // Assert
+        object?[] pages = [view.Balance, view.Efficiency, view.Economics];
+
+        Assert.IsNull(view.Workforce, $"A request for the {page} page should give no workforce");
+        Assert.ContainsSingle(shown => shown is not null, pages, $"A request for the {page} page should build that page only");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>
@@ -821,6 +938,79 @@ public sealed class ProfileViewBuilderTests
         var rows = string.Join(',', efficiency.Rows.Select(row => $"{DescribeKey(row.Island)}:{row.ProductGuid}").Order(StringComparer.Ordinal));
 
         return $"{efficiency.Region.RegionGuid} [{string.Join(',', efficiency.Region.SessionGuids)}] rows {rows} count {efficiency.RowCount} islands {efficiency.Islands.Count}";
+    }
+
+    /// <summary>
+    /// Describes an economics: region GUID, sessions, the rows by island key and product GUID, the row count and the number of
+    /// islands.
+    /// </summary>
+    /// <param name="economics">The economics, or <see langword="null" /></param>
+    /// <returns>The text</returns>
+    private static string DescribeEconomics(RegionEconomicsView? economics)
+    {
+        if (economics is null)
+        {
+            return "<none>";
+        }
+
+        var rows = string.Join(',', economics.Rows.Select(row => $"{DescribeKey(row.Island)}:{row.ProductGuid}").Order(StringComparer.Ordinal));
+
+        return $"{economics.Region.RegionGuid} [{string.Join(',', economics.Region.SessionGuids)}] rows {rows} count {economics.RowCount} islands {economics.Islands.Count}";
+    }
+
+    /// <summary>
+    /// Creates an entry of <see cref="Entry" /> with one building, delta 1 and one workforce amount.
+    /// </summary>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="workforceGuid">The workforce GUID</param>
+    /// <param name="amount">The workforce amount</param>
+    /// <returns>The entry</returns>
+    private static ContractTickEntry WorkforceEntry(int productGuid, int workforceGuid, int amount)
+    {
+        var entry = Entry(productGuid, 1, 1f);
+
+        return new ContractTickEntry
+               {
+                   ProductGuid = entry.ProductGuid,
+                   Generation = entry.Generation,
+                   Consumption = entry.Consumption,
+                   Delta = entry.Delta,
+                   PerfectGeneration = entry.PerfectGeneration,
+                   PerfectConsumption = entry.PerfectConsumption,
+                   BuildingCount = entry.BuildingCount,
+                   Maintenance = entry.Maintenance,
+                   Income = entry.Income,
+                   Profit = entry.Profit,
+                   SummedProductivity = entry.SummedProductivity,
+                   AverageProductivity = entry.AverageProductivity,
+                   WorkforceAmounts = new Dictionary<int, int>
+                                      {
+                                          [workforceGuid] = amount
+                                      },
+                   BuildingAmounts = entry.BuildingAmounts
+               };
+    }
+
+    /// <summary>
+    /// Describes a workforce: region GUID, sessions, the types with their region totals in column order, the islands by key
+    /// with their sums, the type count and the drill-down's cell and rows.
+    /// </summary>
+    /// <param name="workforce">The workforce, or <see langword="null" /></param>
+    /// <returns>The text</returns>
+    private static string DescribeWorkforce(RegionWorkforceView? workforce)
+    {
+        if (workforce is null)
+        {
+            return "<none>";
+        }
+
+        var types = string.Join(',', workforce.Types.Select(type => string.Create(CultureInfo.InvariantCulture, $"{type.WorkforceGuid}:{type.Total}")));
+        var islands = string.Join(',', workforce.Islands.Select(island => $"{DescribeKey(island.Key)}:{string.Join('/', island.Amounts.Select(amount => amount.ToString(CultureInfo.InvariantCulture)))}").Order(StringComparer.Ordinal));
+        var selected = workforce.Selected is { } drillDown
+                           ? string.Create(CultureInfo.InvariantCulture, $"{DescribeKey(drillDown.Cell.Island)}:{drillDown.Cell.WorkforceGuid} rows {string.Join(',', drillDown.Rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{row.ProductGuid}:{row.Amount}")))}")
+                           : "<none>";
+
+        return string.Create(CultureInfo.InvariantCulture, $"{workforce.Region.RegionGuid} [{string.Join(',', workforce.Region.SessionGuids)}] types {types} islands {islands} count {workforce.TypeCount} selected {selected}");
     }
 
     #endregion // Methods

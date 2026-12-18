@@ -150,18 +150,20 @@ public sealed class RegionIslandsTests
     }
 
     /// <summary>
-    /// The island list links <c>Goods balance</c> next to <c>All regions</c>, and then <c>Efficiency</c>, to the goods balance
-    /// and the efficiency of its region under the region's smallest session GUID: the island list of session 6627 of a
-    /// region with sessions 3245 and 6627 links to the balance and efficiency addresses of 3245.
+    /// The island list links <c>Goods balance</c> next to <c>All regions</c>, then <c>Efficiency</c>, <c>Economics</c> and
+    /// then <c>Workforce</c>, to the goods balance, the efficiency, the economics and the workforce of its region under the
+    /// region's smallest session GUID: the island list of session 6627 of a region with sessions 3245 and 6627 links to the
+    /// balance, efficiency, economics and workforce addresses of 3245.
     /// </summary>
     /// <param name="language">The language shown</param>
-    /// <param name="expected">The text of the paragraph with the three links</param>
+    /// <param name="expected">The text of the paragraph with the five links</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC1")]
     [TestCategory("AC6")]
-    [DataRow(UiLanguage.English, "All regions · Goods balance · Efficiency")]
-    [DataRow(UiLanguage.German, "Alle Regionen · Warenbilanz · Effizienz")]
+    [TestCategory("AC4")]
+    [DataRow(UiLanguage.English, "All regions · Goods balance · Efficiency · Economics · Workforce")]
+    [DataRow(UiLanguage.German, "Alle Regionen · Warenbilanz · Effizienz · Wirtschaft · Arbeitskräfte")]
     public async Task RegionIslandsRenderShowsGoodsBalanceLink(UiLanguage language, string expected)
     {
         // Arrange
@@ -181,11 +183,11 @@ public sealed class RegionIslandsTests
         // Assert
         await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 2, PageTestHost.WaitBound);
 
-        var line = page.FindAll("p").Single(paragraph => paragraph.QuerySelectorAll("a").Length == 3);
+        var line = page.FindAll("p").Single(paragraph => paragraph.QuerySelectorAll("a").Length == 5);
         var links = line.QuerySelectorAll("a").Select(link => link.GetAttribute("href") ?? string.Empty).ToList();
 
-        Assert.AreEqual(expected, string.Join(' ', line.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), "The goods balance link should follow All regions, and the efficiency link the goods balance, in the language shown");
-        Assert.AreSequenceEqual(PageTestHost.Expect($"/profiles/{_profile}/regions", $"/profiles/{_profile}/sessions/3245/balance", $"/profiles/{_profile}/sessions/3245/efficiency"), links, "The goods balance and the efficiency should link to the region's smallest session GUID");
+        Assert.AreEqual(expected, string.Join(' ', line.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), "The goods balance link should follow All regions, the efficiency link the goods balance, the economics link the efficiency and the workforce link the economics, in the language shown");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"/profiles/{_profile}/regions", $"/profiles/{_profile}/sessions/3245/balance", $"/profiles/{_profile}/sessions/3245/efficiency", $"/profiles/{_profile}/sessions/3245/economics", $"/profiles/{_profile}/sessions/3245/workforce"), links, "The goods balance, the efficiency, the economics and the workforce should link to the region's smallest session GUID");
     }
 
     /// <summary>

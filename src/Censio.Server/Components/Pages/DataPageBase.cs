@@ -190,6 +190,24 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     }
 
     /// <summary>
+    /// Reads the page again, as after a change of what the request asks for.
+    /// </summary>
+    /// <returns>A task that completes when the read is shown</returns>
+    protected Task ReadAgainAsync()
+    {
+        return LoadAsync(false);
+    }
+
+    /// <summary>
+    /// Called with every outcome the page shows, right before it is rendered.
+    /// </summary>
+    /// <param name="mode">The mode shown</param>
+    /// <param name="view">The view shown, or <see langword="null" /> for none</param>
+    protected virtual void OnShown(PageMode mode, ProfileView? view)
+    {
+    }
+
+    /// <summary>
     /// Clears what <see cref="ReadDetailsAsync" /> read.
     /// </summary>
     protected virtual void ClearDetails()
@@ -402,6 +420,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         Mode = mode;
         View = view;
 
+        OnShown(mode, view);
         StateHasChanged();
     }
 

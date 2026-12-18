@@ -104,6 +104,28 @@ public static class PageAddress
     }
 
     /// <summary>
+    /// Gives the address of the economics of a region.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="sessionGuid">A session GUID of the region</param>
+    /// <returns>The address</returns>
+    public static string EconomicsLink(Guid profileId, int sessionGuid)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/sessions/{sessionGuid}/economics");
+    }
+
+    /// <summary>
+    /// Gives the address of the workforce of a region.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="sessionGuid">A session GUID of the region</param>
+    /// <returns>The address</returns>
+    public static string WorkforceLink(Guid profileId, int sessionGuid)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/sessions/{sessionGuid}/workforce");
+    }
+
+    /// <summary>
     /// Gives the address the Regions navigation entry leads to: the region overview of the profile the address shows, or the one of the newest profile.
     /// </summary>
     /// <param name="relativePath">The base-relative address, query and fragment included</param>

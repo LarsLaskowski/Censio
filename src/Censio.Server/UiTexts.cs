@@ -62,6 +62,20 @@ public sealed class UiTexts
                                                    ReadFailed = "The data cannot be read right now. Reload the page to try again.",
                                                    ShowingGoodsFormat = "Showing {0} of {1} goods.",
                                                    Efficiency = "Efficiency",
+                                                   Economics = "Economics",
+                                                   Workforce = "Workforce",
+                                                   WorkforceFallbackFormat = "Workforce {0}",
+                                                   ColumnAmount = "Amount",
+                                                   RegionTotalRow = "Region total",
+                                                   NoRegionWorkforce = "No workforce in this region in the latest tick.",
+                                                   ShowingWorkforceTypesFormat = "Showing {0} of {1} workforce types.",
+                                                   ColumnMaintenance = "Maintenance",
+                                                   ColumnIncome = "Income",
+                                                   ColumnProfit = "Profit",
+                                                   RegionTotal = "Region total:",
+                                                   TotalMaintenance = "maintenance",
+                                                   TotalIncome = "income",
+                                                   TotalProfit = "profit",
                                                    ColumnPerfectProduction = "Perfect production",
                                                    RegionProductivityFormat = "Productivity of the region: {0}",
                                                    ShowingRowsFormat = "Showing {0} of {1} rows.",
@@ -168,6 +182,20 @@ public sealed class UiTexts
                                                   ReadFailed = "Die Daten können gerade nicht gelesen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
                                                   ShowingGoodsFormat = "{0} von {1} Waren angezeigt.",
                                                   Efficiency = "Effizienz",
+                                                  Economics = "Wirtschaft",
+                                                  Workforce = "Arbeitskräfte",
+                                                  WorkforceFallbackFormat = "Arbeitskraft {0}",
+                                                  ColumnAmount = "Menge",
+                                                  RegionTotalRow = "Summe der Region",
+                                                  NoRegionWorkforce = "Keine Arbeitskräfte in dieser Region im letzten Tick.",
+                                                  ShowingWorkforceTypesFormat = "{0} von {1} Arbeitskraftarten angezeigt.",
+                                                  ColumnMaintenance = "Unterhalt",
+                                                  ColumnIncome = "Einkommen",
+                                                  ColumnProfit = "Gewinn",
+                                                  RegionTotal = "Summe der Region:",
+                                                  TotalMaintenance = "Unterhalt",
+                                                  TotalIncome = "Einkommen",
+                                                  TotalProfit = "Gewinn",
                                                   ColumnPerfectProduction = "Optimale Produktion",
                                                   RegionProductivityFormat = "Produktivität der Region: {0}",
                                                   ShowingRowsFormat = "{0} von {1} Zeilen angezeigt.",
@@ -472,6 +500,76 @@ public sealed class UiTexts
     /// Gets the heading of the efficiency page of a region and the text of its link.
     /// </summary>
     public required string Efficiency { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the economics page of a region and the text of its link.
+    /// </summary>
+    public required string Economics { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the workforce page of a region and the text of its link.
+    /// </summary>
+    public required string Workforce { get; init; }
+
+    /// <summary>
+    /// Gets the format of the name of a workforce the catalog does not know, with the GUID as {0}.
+    /// </summary>
+    public required string WorkforceFallbackFormat { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the amount column.
+    /// </summary>
+    public required string ColumnAmount { get; init; }
+
+    /// <summary>
+    /// Gets the label of the region total row.
+    /// </summary>
+    public required string RegionTotalRow { get; init; }
+
+    /// <summary>
+    /// Gets the text shown when a region has no workforce in the latest tick.
+    /// </summary>
+    public required string NoRegionWorkforce { get; init; }
+
+    /// <summary>
+    /// Gets the format of the note that the workforce types are limited, with the shown number as {0} and the total as {1}.
+    /// </summary>
+    public required string ShowingWorkforceTypesFormat { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the maintenance column.
+    /// </summary>
+    public required string ColumnMaintenance { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the income column.
+    /// </summary>
+    public required string ColumnIncome { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the profit column.
+    /// </summary>
+    public required string ColumnProfit { get; init; }
+
+    /// <summary>
+    /// Gets the label of the total line of a region.
+    /// </summary>
+    public required string RegionTotal { get; init; }
+
+    /// <summary>
+    /// Gets the label of the maintenance sum in the total line.
+    /// </summary>
+    public required string TotalMaintenance { get; init; }
+
+    /// <summary>
+    /// Gets the label of the income sum in the total line.
+    /// </summary>
+    public required string TotalIncome { get; init; }
+
+    /// <summary>
+    /// Gets the label of the profit sum in the total line.
+    /// </summary>
+    public required string TotalProfit { get; init; }
 
     /// <summary>
     /// Gets the heading of the perfect production column.
