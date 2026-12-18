@@ -1,6 +1,111 @@
 @page "/profiles/{Profile}/sessions/{Session}/workforce"
 @inherits RegionPageBase
+@using System.Globalization
 
 <PageTitle>@($"Censio – {Heading}")</PageTitle>
 
 <h1 class="mud-typography mud-typography-h4">@Heading</h1>
+
+@if (Mode == PageMode.Ready && View is { Workforce: { } ready } readyView)
+{
+    <p><MudLink Href="@PageAddress.RegionLink(readyView.ProfileId, ready.Region.SessionGuids[0])">@PageNames.RegionText(ready.Region, readyView.Regions, Language)</MudLink> · @ProfileLabel(readyView)</p>
+}
+@if (Mode != PageMode.NotFound)
+{
+    <DataStatus AsOf="View?.AsOf" />
+}
+@if (StatusText is { } status)
+{
+    <p>@status</p>
+}
+else if (View is { Workforce: { HasValues: false } })
+{
+    <p>@Texts.NoRegionValues</p>
+}
+else if (View is { Workforce: { Types.Count: 0 } })
+{
+    <p>@Texts.NoRegionWorkforce</p>
+}
+else if (View is { Workforce: { } workforce } shown)
+{
+    <MudSimpleTable Dense="true" Hover="true">
+        <thead>
+            <tr>
+                <th>@Texts.ColumnIsland</th>
+                @foreach (var type in workforce.Types)
+                {
+                    <th class="censio-number">@type.Name.For(Language)</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var island in OrderedIslands(workforce))
+            {
+                <tr>
+                    <td><MudLink Href="@PageAddress.IslandLink(shown.ProfileId, island.Key)">@PageNames.Island(island.Name, Language)</MudLink></td>
+                    @for (var column = 0; column < workforce.Types.Count; column++)
+                    {
+                        var cell = new WorkforceCell(island.Key, workforce.Types[column].WorkforceGuid);
+                        var sum = island.Amounts[column];
+
+                        <td class="censio-number">
+                            @if (sum == 0)
+                            {
+                                @PageFormat.Number(0, Language)
+                            }
+                            else
+                            {
+                                <button type="button" class="censio-cell-button" aria-pressed="@(_selection == cell ? "true" : "false")" @onclick="() => SelectAsync(cell)">@PageFormat.Number(sum, Language)</button>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+            <tr>
+                <td>@Texts.RegionTotalRow</td>
+                @foreach (var type in workforce.Types)
+                {
+                    <td class="censio-number">@PageFormat.Number(type.Total, Language)</td>
+                }
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    if (workforce.TypeCount > workforce.Types.Count)
+    {
+        <p>@string.Format(CultureInfo.InvariantCulture, Texts.ShowingWorkforceTypesFormat, workforce.Types.Count, workforce.TypeCount)</p>
+    }
+    if (workforce.Selected is { } drillDown && _selection is not null)
+    {
+        <h2 class="mud-typography mud-typography-h6">@drillDown.WorkforceName.For(Language) · @PageNames.Island(drillDown.IslandName, Language)</h2>
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead>
+                <tr>
+                    <th class="censio-icon"></th>
+                    <th>@Texts.ColumnGood</th>
+                    <th class="censio-number">@Texts.ColumnBuildings</th>
+                    <th class="censio-number">@Texts.ColumnAmount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in drillDown.Rows)
+                {
+                    <tr>
+                        <td class="censio-icon">
+                            @if (row.IconReference is { } reference)
+                            {
+                                <img src="@IslandDetail.IconAddress(reference)" alt="" width="24" height="24" />
+                            }
+                        </td>
+                        <td><MudLink Href="@PageAddress.GoodLink(shown.ProfileId, drillDown.Cell.Island, row.ProductGuid)">@row.Name.For(Language)</MudLink></td>
+                        <td class="censio-number">@PageFormat.Count(row.Buildings)</td>
+                        <td class="censio-number">@PageFormat.Number(row.Amount, Language)</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        if (drillDown.RowCount > drillDown.Rows.Count)
+        {
+            <p>@string.Format(CultureInfo.InvariantCulture, Texts.ShowingRowsFormat, drillDown.Rows.Count, drillDown.RowCount)</p>
+        }
+    }
+}

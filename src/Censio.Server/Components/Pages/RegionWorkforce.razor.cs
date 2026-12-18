@@ -5,6 +5,15 @@ namespace Censio.Server.Components.Pages;
 /// </summary>
 public partial class RegionWorkforce
 {
+    #region Fields
+
+    /// <summary>
+    /// The selected cell, or <see langword="null" /> for none.
+    /// </summary>
+    private WorkforceCell? _selection;
+
+    #endregion // Fields
+
     #region Properties
 
     /// <summary>
@@ -16,28 +25,63 @@ public partial class RegionWorkforce
 
     #endregion // Properties
 
+    #region Methods
+
+    /// <summary>
+    /// Orders the islands by shown name and key.
+    /// </summary>
+    /// <param name="workforce">The workforce</param>
+    /// <returns>The islands</returns>
+    private IReadOnlyList<WorkforceIsland> OrderedIslands(RegionWorkforceView workforce)
+    {
+        return PageNames.OrderIslands(workforce.Islands, island => island.Key, island => island.Name, Language);
+    }
+
+    /// <summary>
+    /// Selects a cell, or closes the drill-down when the cell is already selected.
+    /// </summary>
+    /// <param name="cell">The cell</param>
+    /// <returns>A task that completes when the drill-down is shown</returns>
+    private Task SelectAsync(WorkforceCell cell)
+    {
+        if (_selection == cell)
+        {
+            _selection = null;
+
+            return Task.CompletedTask;
+        }
+
+        _selection = cell;
+
+        return ReadAgainAsync();
+    }
+
+    #endregion // Methods
+
     #region RegionPageBase
 
     /// <inheritdoc />
-#pragma warning disable CA1065, RH2003 // Skeleton: removed with the implementation
-    protected override RegionPage Page => throw new NotImplementedException();
-#pragma warning restore CA1065, RH2003
+    protected override RegionPage Page => RegionPage.Workforce;
 
     #endregion // RegionPageBase
 
     #region DataPageBase
 
     /// <inheritdoc />
-#pragma warning disable CA1065, RH2003 // Skeleton: removed with the implementation
-    protected override RegionPageRequest? RegionRequest => throw new NotImplementedException();
-#pragma warning restore CA1065, RH2003
+    protected override RegionPageRequest? RegionRequest => base.RegionRequest is { } request
+                                                               ? request with
+                                                                         {
+                                                                             Selected = _selection
+                                                                         }
+                                                               : null;
 
     /// <inheritdoc />
     protected override void OnShown(PageMode mode, ProfileView? view)
     {
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
-        throw new NotImplementedException();
-#pragma warning restore RH2003
+        if (_selection is { } cell && mode != PageMode.Loading && (mode != PageMode.Ready || view?.Workforce?.Selected?.Cell != cell))
+        {
+            _selection = null;
+        }
     }
 
     #endregion // DataPageBase

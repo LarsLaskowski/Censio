@@ -189,16 +189,14 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         return Task.CompletedTask;
     }
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Reads the page again, as after a change of what the request asks for.
     /// </summary>
     /// <returns>A task that completes when the read is shown</returns>
     protected Task ReadAgainAsync()
     {
-        throw new NotImplementedException();
+        return LoadAsync(false);
     }
-#pragma warning restore S2325, RH2003
 
     /// <summary>
     /// Called with every outcome the page shows, right before it is rendered.
@@ -422,6 +420,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         Mode = mode;
         View = view;
 
+        OnShown(mode, view);
         StateHasChanged();
     }
 
