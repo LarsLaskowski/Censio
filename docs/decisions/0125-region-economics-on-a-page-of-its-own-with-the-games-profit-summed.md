@@ -1,6 +1,6 @@
 # 0125: Region economics on a page of its own, with the game's profit summed
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
 - **Area:** web-economics
 - **Source:** Issue #50
