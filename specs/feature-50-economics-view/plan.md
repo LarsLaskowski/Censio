@@ -45,17 +45,14 @@ No page shows the game's maintenance, income and profit per island and good or t
 The page follows the efficiency page in every part the spec links to it (`docs/areas/web-efficiency.md`); only the
 figures, sums, order and marking differ.
 
-- **Builder.** `RegionEconomicsBuilder.Build` walks `RegionEntries.FirstEntriesByIsland` once: per island one
-  `EconomicsAccumulator`, one for the region, and every `RegionEntry` into a candidate list (the entries are dropped when
+- **Builder.** `RegionEconomicsBuilder.Build` walks the unchanged `RegionEntries.FirstEntries` once and starts a new
+  `EconomicsAccumulator` when the island key changes, as `RegionEfficiencyBuilder` does (`currentKey`); one for the region, and every `RegionEntry` into a candidate list (the entries are dropped when
   the build returns). Candidates are ordered by `Entry.Profit`, then island key (session GUID, island ID, area index),
   then product GUID, the first 500 taken (`MaxRows`), and only those get names and icons (`PageNames.Good`,
   `PageNames.GoodIcon`) in a private `CreateRow`. The view holds rows, `RowCount` (all candidates), one
   `EconomicsIsland` per island with entries (in region order) and `Total`.
 - **Sums.** `EconomicsAccumulator.Add` adds maintenance and profit into `long`, and income, when it is a value, into a
   `double` with a flag that one was seen; `ToSums()` gives `Income` `null` when none was. Profit is never derived.
-- **Shared first entries.** `RegionEntries.FirstEntriesByIsland` holds the first-entry rule (a `HashSet<int>` of product
-  GUIDs per island, islands without a tick island or entries skipped); `FirstEntries` becomes a `SelectMany` over it, so
-  balance and efficiency keep their behavior under their existing tests.
 - **View selection.** `ProfileViewBuilder.Build` gets a private generic helper
   `BuildRegionPage<T>(RegionPage page, RegionPageRequest? request, RegionView? requested, Func<RegionView, T> build) where T : class`
   that returns `build(requested)` when the request names `page` and a region was found, else `null`; `Balance`,
@@ -101,6 +98,9 @@ a deficit word or icon) are in record 0125. In the plan:
    duplication the quality gate reports; lost to `IRegionRow` with `RegionRowOrder`.
 3. **One format text for the total line** (`Region total: maintenance {0} · income {1} · profit {2}`) — one text; but
    the profit inside it needs its own span for the colour; lost to four texts.
+4. **A per-island `RegionEntries.FirstEntriesByIsland` under `FirstEntries`** — per-island groups for the sums; but it
+   copies each island's entries into a list on every balance and efficiency build and voids their measured costs; lost
+   to grouping by island key in the builder.
 
 ## Affected projects and types
 
@@ -109,7 +109,6 @@ a deficit word or icon) are in record 0125. In the plan:
 | Censio.Server | `RegionPage.cs` | member `Economics` |
 | Censio.Server | `ProfileView.cs` | property `Economics`; `RegionOf` switch |
 | Censio.Server | `ProfileViewBuilder.cs` | builds the economics on request; private `BuildRegionPage<T>` |
-| Censio.Server | `RegionEntries.cs`, new `RegionIslandEntries.cs` | `FirstEntriesByIsland`; `FirstEntries` over it |
 | Censio.Server | new `RegionEconomicsBuilder.cs`, `RegionEconomicsView.cs`, `EconomicsRow.cs`, `EconomicsIsland.cs`, `EconomicsSums.cs`, `EconomicsAccumulator.cs` | the view and its build |
 | Censio.Server | new `IRegionRow.cs`, `RegionRowOrder.cs`; `EfficiencyRow.cs`, `Components/Pages/RegionEfficiency.razor.cs` | shared tie order |
 | Censio.Server | `PageAddress.cs` | `EconomicsLink` |
@@ -130,8 +129,6 @@ public and sealed unless said otherwise.
 - `class EconomicsIsland` with `EconomicsIsland.Key: IslandKey`, `EconomicsIsland.Name: string`, `EconomicsIsland.Sums: EconomicsSums`.
 - `class EconomicsSums` with `EconomicsSums.Maintenance: long`, `EconomicsSums.Income: double?`, `EconomicsSums.Profit: long`.
 - `class EconomicsAccumulator` (internal sealed) with `public void Add(ContractTickEntry entry)` and `public EconomicsSums ToSums()`.
-- `public static IEnumerable<RegionIslandEntries> FirstEntriesByIsland(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands)` in `RegionEntries`.
-- `record struct RegionIslandEntries(IslandView Island, IReadOnlyList<ContractTickEntry> Entries)` (internal readonly).
 - `interface IRegionRow` with `IRegionRow.Island: IslandKey`, `IRegionRow.IslandName: string`, `IRegionRow.Name: ShownName`, `IRegionRow.ProductGuid: int` (get only); `class EfficiencyRow : IRegionRow` (existing class, interface added).
 - `static class RegionRowOrder` with `public static IOrderedEnumerable<T> ThenByIslandAndGood<T>(this IOrderedEnumerable<T> rows, UiLanguage language) where T : IRegionRow`.
 - `UiTexts.Economics: string`, `UiTexts.ColumnMaintenance: string`, `UiTexts.ColumnIncome: string`, `UiTexts.ColumnProfit: string`, `UiTexts.RegionTotal: string`, `UiTexts.TotalMaintenance: string`, `UiTexts.TotalIncome: string`, `UiTexts.TotalProfit: string`.
@@ -206,60 +203,15 @@ stores nothing and changes no contract. Pages keep only a derived view (record 0
 
 Profit over time, currency conversion, recipes, sorting by column and a building sum per island: spec, *Out of scope*.
 
-## Challenge notes
+## Challenge
 
-The plan holds up apart from one minor objection. I checked its claims against the code and found no major problem.
+**Objection 1 (minor): `FirstEntriesByIsland` changes the measured build cost of the balance and efficiency pages.**
+Accepted. The refactor and `RegionIslandEntries` are dropped: `RegionEntries.FirstEntries` stays unchanged, and the
+builder groups its entries by island key as `RegionEfficiencyBuilder` does (*Approach*, *Builder*; option 4). The
+figures in `web-balance.md` and `web-efficiency.md` stay valid.
 
-Claims I confirmed:
-- `ProfileViewBuilder.cs` already picks a region page by `RegionPageRequest.Page`.
-- `RegionPageBase.cs:37-54` and `DataPageBase.cs:242` both go through `RegionOf(Page)`. So a new enum member, a `RegionOf` switch and a page override are enough. Outside `ProfileView`, nothing in `src/` branches on `RegionPage.Balance` or `RegionPage.Efficiency` except the reader's legacy overload at `PageReader.cs:85` and the two page overrides.
-- `PageFormat.Number(long)`, `Rate(double?)` and `Count(long?)` exist as the plan says (`PageFormat.cs:37-143`).
-- `ShowingRowsFormat` already exists in both languages (`UiTexts.cs:67,173`).
-- The island-list link line and its test match (`RegionIslandsTests.cs:163-165`).
-- The efficiency's tie chain is the one the plan wants to share (`RegionEfficiency.razor.cs`, `OrderedRows`).
+## Security review
 
-Fact 12 (the fixture rows of session 3245) is still unverified. The plan rightly hands it to the Tester as guard assertions.
-
-**Objection 1 (minor): `RegionEntries.FirstEntriesByIsland` changes the measured build cost of two existing pages without saying so.**
-- What the plan does: it turns `FirstEntries` into a `SelectMany` over a new `FirstEntriesByIsland`, which yields `RegionIslandEntries(IslandView, IReadOnlyList<ContractTickEntry> Entries)`. An `IReadOnlyList` means each island's first entries are copied into a list.
-- Today: `FirstEntries` (`src/Censio.Server/RegionEntries.cs:29-45`) is a lazy single pass with no per-island list. `RegionBalanceBuilder.cs:38` and `RegionEfficiencyBuilder.cs:37` both use it.
-- The effect: up to 524,288 entries get copied into extra lists on every balance and efficiency build. The figures in `docs/areas/web-efficiency.md:109-113` (133.2 ms, 125.9 MiB) and `docs/areas/web-balance.md:114-115` (209 ms, 215.6 MiB) would then describe code that no longer exists. Neither the plan's *Areas* nor its *Documentation updates* mention this.
-- Also, the plan does not need the refactor. `RegionEfficiencyBuilder.cs:37-47` already groups `FirstEntries` by island with a `currentKey` check, and the economics builder can do the same with one `EconomicsAccumulator` per island.
-- Instruction for the Dev: leave `RegionEntries.FirstEntries` unchanged and build the per-island sums from it the way `RegionEfficiencyBuilder` does. If you keep `FirstEntriesByIsland`, it must hand over each island's entries lazily (an `IEnumerable`, not a list it fills), so balance and efficiency allocate nothing extra.
-- Why minor: the plan still builds the right page; the Dev can follow this without a plan change.
-
-## Security notes
-
-### Security plan review: feature 50, Economics view (mode `plan`)
-
-I reviewed `/home/user/Censio/specs/feature-50-economics-view/spec.md` and `/home/user/Censio/specs/feature-50-economics-view/plan.md`. I checked them against `.squad/project.md` (*Security areas*, *Guarantees*), `SECURITY.md`, `docs/areas/web-efficiency.md` (*Limits and errors*) and the code the plan builds on: `RegionEntries.cs`, `RegionEfficiencyBuilder.cs`, `ProfileViewBuilder.cs`, `ProfileView.RegionOf`, `PageAddress.EfficiencyLink`, `PageFormat.cs`, `Components/Pages/RegionPageBase.cs` and `RegionEfficiency.razor`.
-
-**Tier:** `security` is correct. The plan adds a new data route that needs no login, which is a change to *Network exposure*. It also adds a new page and builder that show external names, which falls under *Logging and showing external data*. No control change is filed below its tier.
-
-#### Checked, no finding
-
-- **Network exposure.**
-  - The route `/profiles/{profile}/sessions/{session}/economics` uses `RegionPageBase` unchanged. The address is parsed only by the existing `PageAddress.TryParseProfile`/`TryParseSession` (`RegionPageBase.cs:37,46,54`).
-  - An unknown or malformed address shows the existing E8 texts and does not echo the address.
-  - The stale check works through `RegionOf`, which the plan turns into a switch over all three pages. The plan has tests for this: `RegionEconomicsAddressChangeToOtherRegionShowsOtherRegion` and `RegionEconomicsOtherSessionOfRegionShowsSameRegion`.
-  - The page has no delete button, so `DeletionHostRule` is untouched.
-  - Maintenance, income and profit are newly shown on a page that needs no login. `SECURITY.md:35` already says that anyone who reaches the port reads every profile's stored figures and names, and `SECURITY.md:51` already covers `/profiles/`. No change to `SECURITY.md` is needed.
-  - `.squad/project.md` gets the route under *Network exposure* (plan, *Documentation updates*). Task 6 makes sure the orchestrator writes it.
-- **Logging and showing external data.**
-  - N3/AC9: the page and builder take no logger. The efficiency files the plan copies have none either (I grepped for `ILogger`: no match in `RegionEfficiency*`, `RegionEfficiencyBuilder.cs` or `RegionEntries.cs`).
-  - E9: names are shown as text, never as markup, and a test pins it: `RegionEconomicsRenderShowsMarkupNamesAsText`.
-  - The `Error` colour contrast is pinned by the existing `CensioThemeDeltaColoursMeetTextContrast`.
-- **Arithmetic on external values.**
-  - Maintenance and profit are `int` and summed into `long`. The contract's largest tick has 524,288 entries (about 2^19), so the sum stays below 2^50 and cannot overflow. `RegionEconomicsBuilderBuildSumsDoNotOverflow` tests this.
-  - Income is `float?`, finite or no value (`ContractRules.cs:95-97`), summed into `double`. Even 524,288 × `float.MaxValue` stays finite in a double, and `PageFormat.Rate(double?)`/`Group` (`N2`, invariant culture) format it without throwing.
-  - Ordering uses integer profit plus ordinal, case-ignoring names, so no NaN and no culture comes into it (N5).
-- **Resource bound (N2/AC9).**
-  - The view itself is the seam that holds data. `EconomicsRow` and `EconomicsSums` carry only scalars, the key and the name. Nothing in them references `ContractTickEntry`, the tick or the profile state.
-  - Rows are capped at 500 (`MaxRows`) by `RegionEconomicsBuilderBuildKeepsFiveHundredRowsByProfitKeyAndGuid`. The rest is one `EconomicsSums` per island plus the region total.
-  - During the build, the candidate list and the per-island `RegionIslandEntries` lists are temporary. They are dropped when the build returns, as on the efficiency page.
-  - The cost of a build on each page load is accepted risk, stated the same way as for the efficiency page. The Dev measures it on the largest contract tick and writes it into `web-economics.md`. I will check that measurement (command, cases, median and allocated bytes) in the diff review.
-- **Measurements.** No security property in the plan depends on library or runtime behavior that the plan does not already pin with a test, so I ran no probes. Blazor's text encoding is pinned by the markup-name test above, and the overflow safety is plain integer width.
-
-#### Findings
-
-1. [NON-BLOCKING] plan.md:5 (*Security areas touched*): `PageAddress` is a listed type of the security area *Parsing of external input* (`.squad/project.md:23`), and the plan adds `PageAddress.EconomicsLink` to it (plan, *Affected projects and types* and *Signatures*). The method only formats two integers and parsing does not change, so the risk is nil. Still, the area is touched and not listed. Smallest fix: append to the line `; Parsing of external input (PageAddress gains the formatter EconomicsLink only; address parsing unchanged)`. The `.squad/project.md` *Parsing* entry needs no change. Recommendation: fix now
+**Finding 1 (non-blocking, fix now): *Parsing of external input* not listed for `PageAddress.EconomicsLink`.** Fixed:
+line 5 lists the area (formatter only, parsing unchanged); `.squad/project.md` *Parsing* needs no change. The other
+checks found nothing; the temporary per-island lists they mention no longer exist (Challenge, objection 1).
