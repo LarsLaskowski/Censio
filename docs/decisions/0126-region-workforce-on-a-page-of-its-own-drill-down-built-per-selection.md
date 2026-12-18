@@ -1,6 +1,6 @@
 # 0126: Region workforce on a page of its own, the drill-down built per selection
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
 - **Area:** web-workforce
 - **Source:** Issue #51
