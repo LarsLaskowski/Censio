@@ -244,6 +244,32 @@ public sealed class UiTextsTests
     }
 
     /// <summary>
+    /// Every new text of the workforce view exists in English and German, each exactly the one of the spec; the formats
+    /// carry their numbers as <c>{0}</c> and <c>{1}</c>.
+    /// </summary>
+    /// <param name="textName">The name of the text property</param>
+    /// <param name="english">The English text</param>
+    /// <param name="german">The German text</param>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(nameof(UiTexts.Workforce), "Workforce", "Arbeitskräfte")]
+    [DataRow(nameof(UiTexts.WorkforceFallbackFormat), "Workforce {0}", "Arbeitskraft {0}")]
+    [DataRow(nameof(UiTexts.ColumnAmount), "Amount", "Menge")]
+    [DataRow(nameof(UiTexts.RegionTotalRow), "Region total", "Summe der Region")]
+    [DataRow(nameof(UiTexts.NoRegionWorkforce), "No workforce in this region in the latest tick.", "Keine Arbeitskräfte in dieser Region im letzten Tick.")]
+    [DataRow(nameof(UiTexts.ShowingWorkforceTypesFormat), "Showing {0} of {1} workforce types.", "{0} von {1} Arbeitskraftarten angezeigt.")]
+    public void UiTextsWorkforceTextsMatchSpec(string textName, string english, string german)
+    {
+        // Act
+        var shownInEnglish = ReadText(UiTexts.For(UiLanguage.English), textName);
+        var shownInGerman = ReadText(UiTexts.For(UiLanguage.German), textName);
+
+        // Assert
+        Assert.AreEqual(english, shownInEnglish, $"The workforce text {textName} should read as the spec gives it in English");
+        Assert.AreEqual(german, shownInGerman, $"The workforce text {textName} should read as the spec gives it in German");
+    }
+
+    /// <summary>
     /// Every text of the trend charts exists in English and German, each exactly the one of the spec.
     /// </summary>
     /// <param name="textName">The name of the text property</param>
