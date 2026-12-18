@@ -1,7 +1,7 @@
 # Spec: Workforce per island
 
 Source: Issue #51
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
@@ -58,7 +58,7 @@ banner, island rows, first-entry rule and texts of a page that shows no figures 
 
 - E1: A workforce type whose sum is 0 on every island of the region (no entry names it, or only with amount 0) has no
   column, so the table never shows a column of zeros only.
-- E2: A region whose islands have entries in the latest tick but no non-zero workforce amount at all shows, instead of the
+- E2: A region whose islands have entries in the latest tick but no workforce type with a non-zero sum on any island (so no column, E1) shows, instead of the
   table, `No workforce in this region in the latest tick.` / `Keine Arbeitskräfte in dieser Region im letzten Tick.`
   under the heading `Workforce` / `Arbeitskräfte`.
 - E3: A region none of whose islands has entries in the latest tick shows `No values for this region in the latest tick.` /
@@ -69,7 +69,7 @@ banner, island rows, first-entry rule and texts of a page that shows no figures 
   the address is not echoed. A failed read is not retried. A read for a selected cell is a read like any other: when it
   fails it shows the reload text in place of the table, and when the profile has no data any more or its region is gone it
   shows the texts above, as a load would.
-- E5: More workforce types than 50 with a non-zero sum in the region: the 50 with the largest `Region total` (ties by GUID)
+- E5: More than 50 workforce types with a non-zero sum on at least one island: the 50 with the largest `Region total` (ties by GUID)
   are shown, and the line `Showing 50 of <n> workforce types.` / `50 von <n> Arbeitskraftarten angezeigt.` follows the
   table, `<n>` all such types. The game reports far fewer; only a hostile or broken Companion reaches this.
 - E6: A drill-down of more than 500 goods shows 500 (largest amount first, ties by product GUID) and the line
@@ -103,7 +103,7 @@ banner, island rows, first-entry rule and texts of a page that shows no figures 
 
 - AC1: Replaying the fixture recordings into the server, every island cell of the workforce page equals the sum of that
   type's amounts over the island's first entries of the latest tick, every `Region total` cell the sum of its column, and
-  the columns are exactly the types with a non-zero sum, ordered by `Region total`, the largest first, ties by GUID, with
+  the columns are exactly the types with a non-zero sum on at least one island, ordered by `Region total`, the largest first, ties by GUID, with
   no `Workforce 0` / `Arbeitskraft 0` column; the islands are ordered by name as shown (ordinal, letter case ignored), then
   island key (S2, S3, E1, E7, E9).
 - AC2: An island with entries but no amount of a shown type shows `0` in that cell, an island without any workforce is a
@@ -151,8 +151,8 @@ banner, island rows, first-entry rule and texts of a page that shows no figures 
   the `0` rule, the drill-down with its rows, order and limit, the texts, live updates, reads, memory, measured cost and
   logging, written like [`web-economics.md`](../../docs/areas/web-economics.md).
 - `docs/areas/web-pages.md`: *Not here* points to `web-workforce.md` instead of naming workforce a later feature.
-- `docs/areas/web-economics.md`: the island list's links gain `Workforce` / `Arbeitskräfte` after `Economics` (where the
-  link sequence is stated).
+- `docs/areas/web-economics.md`: *Not here* names the workforce of a region; the island list's link sequence after
+  `Economics` is stated in `web-pages.md` (*Island list*) and `web-workforce.md`, not in `web-economics.md`.
 - `docs/areas/web-pages.md`, *Reads and memory*: the workforce page's line in the list of what each region page keeps (the
   sums of N2 and at most 500 rows of one drill-down, built by a read of the page reader per selection).
 - `docs/areas/README.md`: the new area document in its index.
