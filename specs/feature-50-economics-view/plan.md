@@ -2,7 +2,7 @@
 
 Source: Issue #50 | [spec.md](spec.md)
 Tier: security — a new data page route reachable without login changes the network exposure, as the efficiency route did (#49).
-Security areas touched: Network exposure (the route `/profiles/{profile}/sessions/{session}/economics`); Logging and showing external data (the new page and builder show island and good names and log nothing)
+Security areas touched: Network exposure (the route `/profiles/{profile}/sessions/{session}/economics`); Logging and showing external data (the new page and builder show island and good names and log nothing); Parsing of external input (PageAddress gains the formatter EconomicsLink only; address parsing unchanged)
 
 ## Problem / root cause
 
@@ -205,3 +205,61 @@ stores nothing and changes no contract. Pages keep only a derived view (record 0
 ## Out of scope / follow-ups
 
 Profit over time, currency conversion, recipes, sorting by column and a building sum per island: spec, *Out of scope*.
+
+## Challenge notes
+
+The plan holds up apart from one minor objection. I checked its claims against the code and found no major problem.
+
+Claims I confirmed:
+- `ProfileViewBuilder.cs` already picks a region page by `RegionPageRequest.Page`.
+- `RegionPageBase.cs:37-54` and `DataPageBase.cs:242` both go through `RegionOf(Page)`. So a new enum member, a `RegionOf` switch and a page override are enough. Outside `ProfileView`, nothing in `src/` branches on `RegionPage.Balance` or `RegionPage.Efficiency` except the reader's legacy overload at `PageReader.cs:85` and the two page overrides.
+- `PageFormat.Number(long)`, `Rate(double?)` and `Count(long?)` exist as the plan says (`PageFormat.cs:37-143`).
+- `ShowingRowsFormat` already exists in both languages (`UiTexts.cs:67,173`).
+- The island-list link line and its test match (`RegionIslandsTests.cs:163-165`).
+- The efficiency's tie chain is the one the plan wants to share (`RegionEfficiency.razor.cs`, `OrderedRows`).
+
+Fact 12 (the fixture rows of session 3245) is still unverified. The plan rightly hands it to the Tester as guard assertions.
+
+**Objection 1 (minor): `RegionEntries.FirstEntriesByIsland` changes the measured build cost of two existing pages without saying so.**
+- What the plan does: it turns `FirstEntries` into a `SelectMany` over a new `FirstEntriesByIsland`, which yields `RegionIslandEntries(IslandView, IReadOnlyList<ContractTickEntry> Entries)`. An `IReadOnlyList` means each island's first entries are copied into a list.
+- Today: `FirstEntries` (`src/Censio.Server/RegionEntries.cs:29-45`) is a lazy single pass with no per-island list. `RegionBalanceBuilder.cs:38` and `RegionEfficiencyBuilder.cs:37` both use it.
+- The effect: up to 524,288 entries get copied into extra lists on every balance and efficiency build. The figures in `docs/areas/web-efficiency.md:109-113` (133.2 ms, 125.9 MiB) and `docs/areas/web-balance.md:114-115` (209 ms, 215.6 MiB) would then describe code that no longer exists. Neither the plan's *Areas* nor its *Documentation updates* mention this.
+- Also, the plan does not need the refactor. `RegionEfficiencyBuilder.cs:37-47` already groups `FirstEntries` by island with a `currentKey` check, and the economics builder can do the same with one `EconomicsAccumulator` per island.
+- Instruction for the Dev: leave `RegionEntries.FirstEntries` unchanged and build the per-island sums from it the way `RegionEfficiencyBuilder` does. If you keep `FirstEntriesByIsland`, it must hand over each island's entries lazily (an `IEnumerable`, not a list it fills), so balance and efficiency allocate nothing extra.
+- Why minor: the plan still builds the right page; the Dev can follow this without a plan change.
+
+## Security notes
+
+### Security plan review: feature 50, Economics view (mode `plan`)
+
+I reviewed `/home/user/Censio/specs/feature-50-economics-view/spec.md` and `/home/user/Censio/specs/feature-50-economics-view/plan.md`. I checked them against `.squad/project.md` (*Security areas*, *Guarantees*), `SECURITY.md`, `docs/areas/web-efficiency.md` (*Limits and errors*) and the code the plan builds on: `RegionEntries.cs`, `RegionEfficiencyBuilder.cs`, `ProfileViewBuilder.cs`, `ProfileView.RegionOf`, `PageAddress.EfficiencyLink`, `PageFormat.cs`, `Components/Pages/RegionPageBase.cs` and `RegionEfficiency.razor`.
+
+**Tier:** `security` is correct. The plan adds a new data route that needs no login, which is a change to *Network exposure*. It also adds a new page and builder that show external names, which falls under *Logging and showing external data*. No control change is filed below its tier.
+
+#### Checked, no finding
+
+- **Network exposure.**
+  - The route `/profiles/{profile}/sessions/{session}/economics` uses `RegionPageBase` unchanged. The address is parsed only by the existing `PageAddress.TryParseProfile`/`TryParseSession` (`RegionPageBase.cs:37,46,54`).
+  - An unknown or malformed address shows the existing E8 texts and does not echo the address.
+  - The stale check works through `RegionOf`, which the plan turns into a switch over all three pages. The plan has tests for this: `RegionEconomicsAddressChangeToOtherRegionShowsOtherRegion` and `RegionEconomicsOtherSessionOfRegionShowsSameRegion`.
+  - The page has no delete button, so `DeletionHostRule` is untouched.
+  - Maintenance, income and profit are newly shown on a page that needs no login. `SECURITY.md:35` already says that anyone who reaches the port reads every profile's stored figures and names, and `SECURITY.md:51` already covers `/profiles/`. No change to `SECURITY.md` is needed.
+  - `.squad/project.md` gets the route under *Network exposure* (plan, *Documentation updates*). Task 6 makes sure the orchestrator writes it.
+- **Logging and showing external data.**
+  - N3/AC9: the page and builder take no logger. The efficiency files the plan copies have none either (I grepped for `ILogger`: no match in `RegionEfficiency*`, `RegionEfficiencyBuilder.cs` or `RegionEntries.cs`).
+  - E9: names are shown as text, never as markup, and a test pins it: `RegionEconomicsRenderShowsMarkupNamesAsText`.
+  - The `Error` colour contrast is pinned by the existing `CensioThemeDeltaColoursMeetTextContrast`.
+- **Arithmetic on external values.**
+  - Maintenance and profit are `int` and summed into `long`. The contract's largest tick has 524,288 entries (about 2^19), so the sum stays below 2^50 and cannot overflow. `RegionEconomicsBuilderBuildSumsDoNotOverflow` tests this.
+  - Income is `float?`, finite or no value (`ContractRules.cs:95-97`), summed into `double`. Even 524,288 × `float.MaxValue` stays finite in a double, and `PageFormat.Rate(double?)`/`Group` (`N2`, invariant culture) format it without throwing.
+  - Ordering uses integer profit plus ordinal, case-ignoring names, so no NaN and no culture comes into it (N5).
+- **Resource bound (N2/AC9).**
+  - The view itself is the seam that holds data. `EconomicsRow` and `EconomicsSums` carry only scalars, the key and the name. Nothing in them references `ContractTickEntry`, the tick or the profile state.
+  - Rows are capped at 500 (`MaxRows`) by `RegionEconomicsBuilderBuildKeepsFiveHundredRowsByProfitKeyAndGuid`. The rest is one `EconomicsSums` per island plus the region total.
+  - During the build, the candidate list and the per-island `RegionIslandEntries` lists are temporary. They are dropped when the build returns, as on the efficiency page.
+  - The cost of a build on each page load is accepted risk, stated the same way as for the efficiency page. The Dev measures it on the largest contract tick and writes it into `web-economics.md`. I will check that measurement (command, cases, median and allocated bytes) in the diff review.
+- **Measurements.** No security property in the plan depends on library or runtime behavior that the plan does not already pin with a test, so I ran no probes. Blazor's text encoding is pinned by the markup-name test above, and the overflow safety is plain integer width.
+
+#### Findings
+
+1. [NON-BLOCKING] plan.md:5 (*Security areas touched*): `PageAddress` is a listed type of the security area *Parsing of external input* (`.squad/project.md:23`), and the plan adds `PageAddress.EconomicsLink` to it (plan, *Affected projects and types* and *Signatures*). The method only formats two integers and parsing does not change, so the risk is nil. Still, the area is touched and not listed. Smallest fix: append to the line `; Parsing of external input (PageAddress gains the formatter EconomicsLink only; address parsing unchanged)`. The `.squad/project.md` *Parsing* entry needs no change. Recommendation: fix now
