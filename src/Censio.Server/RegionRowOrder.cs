@@ -7,8 +7,6 @@ public static class RegionRowOrder
 {
     #region Methods
 
-    // Skeleton: removed with the implementation
-#pragma warning disable RH2003
     /// <summary>
     /// Orders rows further by island name and good name as shown, island key and product GUID.
     /// </summary>
@@ -19,9 +17,13 @@ public static class RegionRowOrder
     public static IOrderedEnumerable<T> ThenByIslandAndGood<T>(this IOrderedEnumerable<T> rows, UiLanguage language)
         where T : IRegionRow
     {
-        throw new NotImplementedException();
+        return rows.ThenBy(row => PageNames.Island(row.IslandName, language), StringComparer.OrdinalIgnoreCase)
+                   .ThenBy(row => row.Name.For(language), StringComparer.OrdinalIgnoreCase)
+                   .ThenBy(row => row.Island.SessionGuid)
+                   .ThenBy(row => row.Island.IslandId)
+                   .ThenBy(row => row.Island.AreaIndex)
+                   .ThenBy(row => row.ProductGuid);
     }
-#pragma warning restore RH2003
 
     #endregion // Methods
 }

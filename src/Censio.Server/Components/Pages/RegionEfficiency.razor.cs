@@ -42,12 +42,7 @@ public partial class RegionEfficiency
     {
         return efficiency.Rows.OrderBy(row => row.Efficiency is null)
                               .ThenBy(row => row.Efficiency is { } ratio ? PageFormat.RoundPercent(ratio) : 0)
-                              .ThenBy(row => PageNames.Island(row.IslandName, Language), StringComparer.OrdinalIgnoreCase)
-                              .ThenBy(row => row.Name.For(Language), StringComparer.OrdinalIgnoreCase)
-                              .ThenBy(row => row.Island.SessionGuid)
-                              .ThenBy(row => row.Island.IslandId)
-                              .ThenBy(row => row.Island.AreaIndex)
-                              .ThenBy(row => row.ProductGuid);
+                              .ThenByIslandAndGood(Language);
     }
 
     #endregion // Methods

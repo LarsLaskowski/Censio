@@ -7,31 +7,61 @@ namespace Censio.Server;
 /// </summary>
 internal sealed class EconomicsAccumulator
 {
+    #region Fields
+
+    /// <summary>
+    /// The sum of the maintenance.
+    /// </summary>
+    private long _maintenance;
+
+    /// <summary>
+    /// The sum of the incomes that have a value.
+    /// </summary>
+    private double _income;
+
+    /// <summary>
+    /// Whether an income with a value was added.
+    /// </summary>
+    private bool _hasIncome;
+
+    /// <summary>
+    /// The sum of the profit.
+    /// </summary>
+    private long _profit;
+
+    #endregion // Fields
+
     #region Methods
 
-    // Skeleton: removed with the implementation
-#pragma warning disable RH2003, S2325
     /// <summary>
     /// Adds an entry to the sums.
     /// </summary>
     /// <param name="entry">The entry</param>
     public void Add(ContractTickEntry entry)
     {
-        throw new NotImplementedException();
-    }
-#pragma warning restore RH2003, S2325
+        _maintenance += entry.Maintenance;
+        _profit += entry.Profit;
 
-    // Skeleton: removed with the implementation
-#pragma warning disable RH2003, S2325
+        if (entry.Income is { } income)
+        {
+            _income += income;
+            _hasIncome = true;
+        }
+    }
+
     /// <summary>
     /// Gives the sums.
     /// </summary>
     /// <returns>The sums</returns>
     public EconomicsSums ToSums()
     {
-        throw new NotImplementedException();
+        return new EconomicsSums
+               {
+                   Maintenance = _maintenance,
+                   Income = _hasIncome ? _income : null,
+                   Profit = _profit
+               };
     }
-#pragma warning restore RH2003, S2325
 
     #endregion // Methods
 }
