@@ -204,3 +204,67 @@ No guarantee of `.squad/project.md` changes: the page is a data page without log
 ## Out of scope / follow-ups
 
 - Workforce icons (Companion catalog), supply and population, a comparison of need and supply, a region-row drill-down: as the spec's *Out of scope*.
+
+## Challenge notes
+
+Devil's Advocate, mode plan, feature 51 (specs/feature-51-workforce-per-island/)
+
+The plan holds up on the points that matter. These all check out against the code:
+- **The cell travels in `RegionPageRequest`.** `ReadOnceAsync` drops a stale result and reads again through `RegionRequest != region` (`src/Censio.Server/Components/Pages/DataPageBase.cs`, the check after `Reader.ReadAsync`), so a newer selection always wins.
+- **`PageReader` can stay unchanged.** It passes the request straight on (`src/Censio.Server/PageReader.cs`, `Build`).
+- **`BuildRegionPage` builds only the page asked for** (`src/Censio.Server/ProfileViewBuilder.cs:167-173`).
+- **`ProfileView.RegionOf` needs the new case.** Without it, the workforce page would silently fall back to `Balance?.Region` (`src/Censio.Server/ProfileView.cs:90-95`). The plan adds it.
+- **The helpers the plan names exist:** `PageNames.Pick` (`src/Censio.Server/PageNames.cs:252`), `PageFormat.Number(long, …)` (`src/Censio.Server/PageFormat.cs:140`), `PageAddress.GoodLink`, `IslandDetail.IconAddress`, and `FakeProfileStateSource.Reads`.
+- **No sample or target-host objection applies:** this is not a parser and not an installer.
+
+**Fact 12 (fixture), which the plan marked unverified, is confirmed.** I decoded `tests/Censio.Pipe.Tests/Fixtures/long-session.jsonl` with a throwaway script (`/tmp/claude-0/s/059872829672/scratchpad/wf.py`). In the last frames with data (all at game time 1758108100), session 3245's region has non-zero first-entry sums for workforce GUIDs 2181 (2,544), 2184 (2,076), 2185 (1,278) and 2186 (997). It also has GUID 0 pairs with amount 0. So the AC1 test is not vacuous and should expect 4 columns.
+
+Across the whole recording, GUID 0 / amount 0 pairs occur on more islands than E9 names: 3245 islands 3, 5, 11, 13, 17, 33 and 6627 islands 2, 3, 6, 7. That scan covered every frame, not only the last tick. So the AC1 test must find GUID 0 pairs generically, not hard-code E9's two islands.
+
+### Objections
+
+1. **minor: the first-entry rule is missing from the builder test fixtures.** `RegionEntries.FirstEntries` keeps only the first entry per product GUID on an island (`src/Censio.Server/RegionEntries.cs`, `seen.Add(candidate.ProductGuid)`). Three tests would otherwise test the wrong thing:
+   - `RegionWorkforceBuilderBuildSumsBeyondInt32Range` ("two entries of one island with amount `int.MaxValue`"): the second entry must have a different product GUID, or the expected `4294967294` would be `2147483647`.
+   - The "+5 and -5 on one island" row of `RegionWorkforceBuilderBuildColumnsOnlyForNonZeroIslandSums`: same rule.
+   - `RegionWorkforceBuilderBuildDrillDownCapsRowsAtMaxRows`: needs `MaxRows + 1` distinct product GUIDs on the selected island.
+
+   Tester: give every entry of one island in these tests its own product GUID. Also add one row where a repeated product GUID's map is ignored.
+
+2. **minor: the cost measurement's "most types" case is not the worst case.** The plan measures 262,144 single-pair entries. But a map may hold up to 1,024 pairs (`ContractReader.MaxPairsPerMap`), and the 524,288 cap counts entries and pairs together (`src/Censio.Contracts/ContractReader.cs:45-50`). So about 511 entries of 1,024 pairs, spread over 256 islands with all GUIDs distinct, give about 523,000 distinct types: twice the plan's case. N2 asks for "the largest tick the contract allows".
+
+   Dev: for the "most types" case use maps of 1,024 pairs, all GUIDs distinct, one or two entries per island (distinct products), with a selected cell. Write those figures into `web-workforce.md`.
+
+3. **minor: a later tick can reopen a drill-down the player saw close.** The plan clears `_selection` only in `OnViewShown`, which runs only on the Ready path of `ShowRead`. After a read that ends in NoData or NotFound, `_selection` survives, and `ReadAfterNoticeAsync` keeps reading in those modes (it stops only for `PageMode.Failed`, `DataPageBase.cs`). When the profile's data or region comes back, the next read still carries the old cell, and its drill-down reappears without the player selecting it. That breaks S7 ("closes otherwise").
+
+   Dev: clear `_selection` whenever a read ends in anything other than a ready view showing that cell. Either give the hook the non-ready outcomes too, or clear it in the page when `Mode != Ready`. Tester: add a test with a tick that empties the region (or a profile without data), then a tick that restores the cell: no drill-down shows and `aria-pressed` is `false`.
+
+4. **minor: switching cells blanks the drill-down while the read runs.** The plan shows the section only "when `Selected` is set and equals `_selection`". So going from cell A to cell B hides A's rows until B's read returns. S9 says "The previous figures stay shown while a read runs". Closing the same cell is different: S6 says it closes at once without a read, and that part is right.
+
+   Dev: when a different cell is selected, keep the shown drill-down until the new read is shown. Show it while `Selected` is set and `_selection` is not null, and drop the equality condition. Only `aria-pressed` follows `_selection` at once. Tester: `RegionWorkforceSelectOtherCellShowsOtherDrillDown` with a held read (`FakeProfileStateSource(holdReads: true)`) checks that the earlier section is still shown while the read is held.
+
+## Security notes
+
+Security plan review: feature 51, workforce per island (mode `plan`)
+
+I reviewed `/home/user/Censio/specs/feature-51-workforce-per-island/spec.md` and `/home/user/Censio/specs/feature-51-workforce-per-island/plan.md` together. I read them against `.squad/project.md` (*Security areas*), `.squad/routing.md` (*Tiers*) and record 0074. I also read the code the plan builds on: `src/Censio.Server/Components/Pages/DataPageBase.cs`, `RegionPageBase.cs`, `src/Censio.Server/RegionPageRequest.cs`, `src/Censio.Contracts/ContractRules.cs:546-562` and `ContractReader.cs:45,50`. I ran no probes or measurements because no security property here depends on a measurement (see below).
+
+**Is the tier right?**
+Yes. `security` is correct: a new route reachable without login counts as network exposure, which the `security` row of *Tiers* lists. The two areas it lists are complete: *Network exposure* (the route) and *Logging and showing external data* (the workforce, island and good names on the page). `PageAddress` sits under *Parsing of external input*, but the plan only adds `WorkforceLink`, which builds an address from integers. The route is still parsed by the existing `TryParseProfile` and `TryParseSession` in `RegionPageBase`. So that area is not touched.
+
+**What I checked, all of it holds:**
+- **Input bounds.** The contract limits every workforce map to 1,024 pairs and each tick to 524,288 entries and pairs together. Each map is a dictionary, so no GUID repeats within an entry. The sign of an amount is not checked (`CheckMap` checks count and order only), which matches plan fact 1. The worst-case sum is 524,288 × 2^31 ≈ 1.1e15, well inside the 64-bit total the plan uses, so E7's "never overflows" is true.
+- **Who can choose the selected cell.** The cell sits in the region request on the server, inside a Blazor Server event handler. The browser cannot send an arbitrary cell, and even a forged one would only be matched against the address's own region. The builder only looks at that region's first entries, so another region's figures cannot appear under this address (N4).
+- **Reads per selection.** A selection goes through `PageReader` as a normal read, so record 0074's single gate still serializes reads of profiles the server does not hold. `LoadAsync` merges overlapping reads (`_isReading` / `_isPending`), so rapid clicks give at most one read running and one queued per circuit. That is the same exposure as an address change or a server notice today. The plan names the accepted economics risk from `SECURITY.md` and will state it in `web-workforce.md`.
+- **Order of reads.** After a read finishes, the existing check `RegionRequest != region` now also sees a changed selection, so an outdated selection read is discarded before `ShowRead` runs. That means `OnViewShown` cannot close a newer selection by mistake.
+- **Failed reads.** `ReadAfterNoticeAsync` returns early in `Failed` mode, so a failed selection read is not retried (E4). Only the existing reload text is shown, never an exception message.
+- **What the page keeps in memory.** At most 50 types with one 64-bit sum per island each, one total per type, and at most 500 rows of one drill-down. No reference to the profile state is kept. This stays inside record 0074's bound; per-island figures already grow with island count on the other region pages. The entries collected while building one drill-down are temporary and bounded by the tick. The view tests in AC3/AC7 check the bounds, and the cost on the largest allowed tick is measured in two shapes, both with a selected cell.
+- **Showing external data.** All names are rendered by Razor as text, never as markup, and `RegionWorkforceRenderShowsMarkupNamesAsText` covers it. The tab title and `aria-pressed` contain only fixed texts. The links are built from integer keys, and icon addresses go through the existing `IslandDetail.IconAddress`. The address is not echoed. Nothing is logged (N3), and the Reviewer checks that in step 8.
+- **Measurements.** No security property rests on a measured or library behavior beyond Razor's standard escaping, and the render test above covers that. So I had nothing to run before approving.
+
+**Findings**
+
+[NON-BLOCKING] plan.md, *Tests per criterion*, AC3: `RegionWorkforceBuilderBuildDrillDownNullForZeroOrUnshownCell` does not say it covers a selected cell whose island belongs to another region (or to no region). That is the case behind the plan's claim "a cell of another region gives no drill-down" and behind N4. Smallest fix: add one row to that test where `selected` names an `IslandKey` of another region of the same tick, with a non-zero amount of a shown GUID, and assert `Selected` is `null`. Recommendation: fix now
+
+[NON-BLOCKING] tasks.md G1 / plan.md *Documentation updates*: the `.squad/project.md` text (+12 words) is only described as coming from the Lead's result. The work folder does not show it, so I could not check it. It must add three things: the route `/profiles/{profile}/sessions/{session}/workforce` to *Network exposure*; `RegionWorkforce` and `RegionWorkforceBuilder` to *Logging and showing external data*; and `[web-workforce](../docs/areas/web-workforce.md)` to both entries. Smallest fix: the orchestrator checks the written lines against this list in G1, and I check them in my step-8 diff review. Recommendation: fix now
+
+Neither finding blocks the plan.
