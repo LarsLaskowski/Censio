@@ -476,6 +476,33 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// With an economics request, the view carries the economics of the region holding the session, whichever of the
+    /// region's sessions is given, built from that region's islands only, and no balance or efficiency; a session no region
+    /// holds gives no economics.
+    /// </summary>
+    /// <param name="session">The session of the request</param>
+    /// <param name="expected">The expected description of the economics</param>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow(10, "500 [10,20] rows 10/1/0:1,20/1/0:1 count 2 islands 2")]
+    [DataRow(20, "500 [10,20] rows 10/1/0:1,20/1/0:1 count 2 islands 2")]
+    [DataRow(40, "<none>")]
+    public void ProfileViewBuilderBuildWithEconomicsRequestHoldsEconomicsOnly(int session, string expected)
+    {
+        // Arrange
+        var state = CreateBalanceState();
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, new RegionPageRequest(session, RegionPage.Economics), null);
+
+        // Assert
+        Assert.AreEqual(expected, DescribeEconomics(view.Economics), $"The economics request of session {session} should give the economics of the region holding it, from its islands only");
+        Assert.IsNull(view.Balance, "An economics request should give no balance");
+        Assert.IsNull(view.Efficiency, "An economics request should give no efficiency");
+        Assert.HasCount(2, view.Regions, "The view should still carry the regions");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>
@@ -821,6 +848,24 @@ public sealed class ProfileViewBuilderTests
         var rows = string.Join(',', efficiency.Rows.Select(row => $"{DescribeKey(row.Island)}:{row.ProductGuid}").Order(StringComparer.Ordinal));
 
         return $"{efficiency.Region.RegionGuid} [{string.Join(',', efficiency.Region.SessionGuids)}] rows {rows} count {efficiency.RowCount} islands {efficiency.Islands.Count}";
+    }
+
+    /// <summary>
+    /// Describes an economics: region GUID, sessions, the rows by island key and product GUID, the row count and the number of
+    /// islands.
+    /// </summary>
+    /// <param name="economics">The economics, or <see langword="null" /></param>
+    /// <returns>The text</returns>
+    private static string DescribeEconomics(RegionEconomicsView? economics)
+    {
+        if (economics is null)
+        {
+            return "<none>";
+        }
+
+        var rows = string.Join(',', economics.Rows.Select(row => $"{DescribeKey(row.Island)}:{row.ProductGuid}").Order(StringComparer.Ordinal));
+
+        return $"{economics.Region.RegionGuid} [{string.Join(',', economics.Region.SessionGuids)}] rows {rows} count {economics.RowCount} islands {economics.Islands.Count}";
     }
 
     #endregion // Methods

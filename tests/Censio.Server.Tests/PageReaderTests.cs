@@ -534,6 +534,37 @@ public sealed class PageReaderTests : IDisposable
     }
 
     /// <summary>
+    /// A read with an economics request gives a view with the economics of the session's region and no balance or efficiency,
+    /// for a held profile and for one read from the source.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task PageReaderReadAsyncWithEconomicsRequestBuildsEconomics()
+    {
+        // Arrange
+        var source = CreateSource(false);
+        var held = Guid.NewGuid();
+        var stored = Guid.NewGuid();
+
+        source.Hold(CreateState(held));
+        source.Store(stored, StoredRead(CreateState(stored)));
+
+        var reader = new PageReader(source);
+
+        // Act
+        var heldEconomics = await reader.ReadAsync(held, null, false, new RegionPageRequest(10, RegionPage.Economics), null, TestContext.CancellationToken);
+        var storedEconomics = await reader.ReadAsync(stored, null, false, new RegionPageRequest(10, RegionPage.Economics), null, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreSequenceEqual([10], heldEconomics.View?.Economics?.Region.SessionGuids ?? [], "The held profile's view should carry the economics of the session's region");
+        Assert.AreSequenceEqual([10], storedEconomics.View?.Economics?.Region.SessionGuids ?? [], "The stored profile's view should carry the economics of the session's region");
+        Assert.AreEqual(1, storedEconomics.View?.Economics?.RowCount, "The economics should see the island's entry");
+        Assert.IsNull(heldEconomics.View?.Balance, "An economics request should give no balance");
+        Assert.IsNull(heldEconomics.View?.Efficiency, "An economics request should give no efficiency");
+    }
+
+    /// <summary>
     /// Up to the fixture's last tick with data, the efficiency of session 3245 (no catalog, so a region of its own) holds one
     /// row per island and good of that tick, the island's first entry, with the entry's generation, perfect generation,
     /// building count and productivity as replayed, and the efficiency 100 × generation / perfect generation from the raw
@@ -561,6 +592,38 @@ public sealed class PageReaderTests : IDisposable
         Assert.IsLessThanOrEqualTo(RegionEfficiencyBuilder.MaxRows, expected.Count, "The region's rows should all be kept, or the comparison below would prove less");
         Assert.AreEqual(expected.Count, efficiency.RowCount, "Every first entry of the region's islands should be a row");
         Assert.AreSequenceEqual(expected, DescribeEfficiencyRows(efficiency), "Each row should carry the replayed values of the latest tick and the efficiency from its raw values");
+    }
+
+    /// <summary>
+    /// Up to the fixture's last tick with data, the economics of session 3245 (no catalog, so a region of its own) holds one
+    /// row per island and good of that tick, the island's first entry, with the entry's maintenance, income, profit and
+    /// building count as replayed; the tick holds rows with a non-zero maintenance and a non-zero profit, at most 500 (plan,
+    /// fact 12).
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task PageReaderFixtureEconomicsGivesReplayedValues()
+    {
+        // Arrange
+        var ticks = UpToLastTickWithData(await ReplayFixtureAsync());
+        var state = await StoreTicksAsync(ticks);
+        var reader = new PageReader(state);
+        var entries = FirstEntries(ticks[^1], FixtureSession);
+        var expected = entries.Select(pair => DescribeEconomicsRow(pair.Key, pair.Entry.ProductGuid, pair.Entry.Maintenance, pair.Entry.Income, pair.Entry.Profit, pair.Entry.BuildingCount)).Order(StringComparer.Ordinal).ToList();
+
+        // Act
+        var read = await reader.ReadAsync(_fixtureProfile, null, false, new RegionPageRequest(FixtureSession, RegionPage.Economics), null, TestContext.CancellationToken);
+
+        // Assert
+        Assert.IsNotEmpty(entries.Where(pair => pair.Entry.Maintenance != 0).ToList(), "The last tick with data should hold rows with a non-zero maintenance, or the test would prove less");
+        Assert.IsNotEmpty(entries.Where(pair => pair.Entry.Profit != 0).ToList(), "The last tick with data should hold rows with a non-zero profit, or the test would prove less");
+        Assert.IsLessThanOrEqualTo(RegionEconomicsBuilder.MaxRows, expected.Count, "The region's rows should all be kept, or the comparison below would prove less");
+
+        var economics = read.View?.Economics ?? throw new AssertFailedException("The fixture's view should carry the economics of session 3245");
+
+        Assert.AreEqual(expected.Count, economics.RowCount, "Every first entry of the region's islands should be a row");
+        Assert.AreSequenceEqual(expected, DescribeEconomicsRows(economics), "Each row should carry the replayed maintenance, income, profit and building count of the latest tick");
     }
 
     /// <summary>
@@ -900,6 +963,46 @@ public sealed class PageReaderTests : IDisposable
                         : "none";
 
         return string.Create(CultureInfo.InvariantCulture, $"{key.SessionGuid}/{key.IslandId}/{key.AreaIndex} {productGuid} {Bits(production)} {Bits(perfectProduction)} {Bits(productivity)} {buildings} efficiency {shown}");
+    }
+
+    /// <summary>
+    /// Gives the first entry of each good of each island of a session in a tick, with the island's key.
+    /// </summary>
+    /// <param name="tick">The tick</param>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <returns>The entries with their island keys</returns>
+    private static List<(IslandKey Key, ContractTickEntry Entry)> FirstEntries(ContractTick tick, int sessionGuid)
+    {
+        return [
+                   .. tick.Islands.Where(island => island.SessionGuid == sessionGuid)
+                                  .SelectMany(island => island.Entries.DistinctBy(entry => entry.ProductGuid)
+                                                                      .Select(entry => (new IslandKey(island.SessionGuid, island.IslandId, island.AreaIndex), entry)))
+               ];
+    }
+
+    /// <summary>
+    /// Describes the rows of an economics, ordered ordinally.
+    /// </summary>
+    /// <param name="economics">The economics</param>
+    /// <returns>The lines</returns>
+    private static List<string> DescribeEconomicsRows(RegionEconomicsView economics)
+    {
+        return [.. economics.Rows.Select(row => DescribeEconomicsRow(row.Island, row.ProductGuid, row.Maintenance, row.Income, row.Profit, row.Buildings)).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// Describes an economics row, its income as its bit pattern.
+    /// </summary>
+    /// <param name="key">The island key</param>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="maintenance">The maintenance</param>
+    /// <param name="income">The income, or <see langword="null" /></param>
+    /// <param name="profit">The profit</param>
+    /// <param name="buildings">The building count</param>
+    /// <returns>The text</returns>
+    private static string DescribeEconomicsRow(IslandKey key, int productGuid, int maintenance, float? income, int profit, int buildings)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{key.SessionGuid}/{key.IslandId}/{key.AreaIndex} {productGuid} maintenance {maintenance} income {Bits(income)} profit {profit} buildings {buildings}");
     }
 
     /// <summary>
