@@ -1,0 +1,85 @@
+@page "/profiles/{Profile}/sessions/{Session}/economics"
+@inherits RegionPageBase
+@using System.Globalization
+
+<PageTitle>@($"Censio – {Heading}")</PageTitle>
+
+<h1 class="mud-typography mud-typography-h4">@Heading</h1>
+
+@if (Mode == PageMode.Ready && View is { Economics: { } ready } readyView)
+{
+    <p><MudLink Href="@PageAddress.RegionLink(readyView.ProfileId, ready.Region.SessionGuids[0])">@PageNames.RegionText(ready.Region, readyView.Regions, Language)</MudLink> · @ProfileLabel(readyView)</p>
+}
+@if (Mode != PageMode.NotFound)
+{
+    <DataStatus AsOf="View?.AsOf" />
+}
+@if (StatusText is { } status)
+{
+    <p>@status</p>
+}
+else if (View is { Economics: { HasValues: false } })
+{
+    <p>@Texts.NoRegionValues</p>
+}
+else if (View is { Economics: { } economics } shown)
+{
+    <p>@Texts.RegionTotal @Texts.TotalMaintenance @PageFormat.Number(economics.Total.Maintenance, Language) · @Texts.TotalIncome @PageFormat.Rate(economics.Total.Income, Language) · @Texts.TotalProfit <span class="@ProfitClass(economics.Total.Profit)">@PageFormat.Number(economics.Total.Profit, Language)</span></p>
+    <MudSimpleTable Dense="true" Hover="true">
+        <thead>
+            <tr>
+                <th>@Texts.ColumnIsland</th>
+                <th class="censio-number">@Texts.ColumnMaintenance</th>
+                <th class="censio-number">@Texts.ColumnIncome</th>
+                <th class="censio-number">@Texts.ColumnProfit</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var island in OrderedIslands(economics))
+            {
+                <tr>
+                    <td><MudLink Href="@PageAddress.IslandLink(shown.ProfileId, island.Key)">@PageNames.Island(island.Name, Language)</MudLink></td>
+                    <td class="censio-number">@PageFormat.Number(island.Sums.Maintenance, Language)</td>
+                    <td class="censio-number">@PageFormat.Rate(island.Sums.Income, Language)</td>
+                    <td class="censio-number"><span class="@ProfitClass(island.Sums.Profit)">@PageFormat.Number(island.Sums.Profit, Language)</span></td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+    <MudSimpleTable Dense="true" Hover="true">
+        <thead>
+            <tr>
+                <th class="censio-icon"></th>
+                <th>@Texts.ColumnGood</th>
+                <th>@Texts.ColumnIsland</th>
+                <th class="censio-number">@Texts.ColumnMaintenance</th>
+                <th class="censio-number">@Texts.ColumnIncome</th>
+                <th class="censio-number">@Texts.ColumnProfit</th>
+                <th class="censio-number">@Texts.ColumnBuildings</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in OrderedRows(economics))
+            {
+                <tr>
+                    <td class="censio-icon">
+                        @if (row.IconReference is { } reference)
+                        {
+                            <img src="@IslandDetail.IconAddress(reference)" alt="" width="24" height="24" />
+                        }
+                    </td>
+                    <td><MudLink Href="@PageAddress.GoodLink(shown.ProfileId, row.Island, row.ProductGuid)">@row.Name.For(Language)</MudLink></td>
+                    <td><MudLink Href="@PageAddress.IslandLink(shown.ProfileId, row.Island)">@PageNames.Island(row.IslandName, Language)</MudLink></td>
+                    <td class="censio-number">@PageFormat.Number(row.Maintenance, Language)</td>
+                    <td class="censio-number">@PageFormat.Rate(row.Income, Language)</td>
+                    <td class="censio-number"><span class="@ProfitClass(row.Profit)">@PageFormat.Number(row.Profit, Language)</span></td>
+                    <td class="censio-number">@PageFormat.Count(row.Buildings)</td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+    if (economics.RowCount > economics.Rows.Count)
+    {
+        <p>@string.Format(CultureInfo.InvariantCulture, Texts.ShowingRowsFormat, economics.Rows.Count, economics.RowCount)</p>
+    }
+}

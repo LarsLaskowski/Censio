@@ -3,7 +3,7 @@
 ## Scope
 
 The server's data pages: the region overview, the island list of a region, the island detail with its goods table, the
-routes of the trade-routes, goods-balance, efficiency and goods-search pages (their pages are in [`web-trade-routes.md`](web-trade-routes.md), [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md) and [`web-goods.md`](web-goods.md)), the key figures, names and their fallbacks, the number and time formats, the row and profile limits, the live updates, the
+routes of the trade-routes, goods-balance, efficiency, economics, workforce and goods-search pages (their pages are in [`web-trade-routes.md`](web-trade-routes.md), [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-workforce.md`](web-workforce.md) and [`web-goods.md`](web-goods.md)), the key figures, names and their fallbacks, the number and time formats, the row and profile limits, the live updates, the
 as-of line and the banner, the addresses and their failures, the bounded reads of profiles, the icon route, deleting a
 profile's history with the host rule that guards it, and what is logged. The good's page and the charts have their own
 document, [`web-charts.md`](web-charts.md); this one holds their route, address and logging rules. Users of the web
@@ -24,6 +24,8 @@ application rely on it.
   | `/profiles/{profile}/islands/{session}/{island}/{area}/goods/{good}` | the trend charts of one good on one island ([`web-charts.md`](web-charts.md)) |
   | `/profiles/{profile}/sessions/{session}/balance` | the goods balance of the region that holds the session ([`web-balance.md`](web-balance.md)) |
   | `/profiles/{profile}/sessions/{session}/efficiency` | the efficiency of the region that holds the session ([`web-efficiency.md`](web-efficiency.md)) |
+  | `/profiles/{profile}/sessions/{session}/economics` | the economics of the region that holds the session ([`web-economics.md`](web-economics.md)) |
+  | `/profiles/{profile}/sessions/{session}/workforce` | the workforce of the region that holds the session ([`web-workforce.md`](web-workforce.md)) |
   | `/trade-routes` | the trade routes of the profile whose latest tick is newest; it follows that profile live ([`web-trade-routes.md`](web-trade-routes.md)) |
   | `/profiles/{profile}/trade-routes` | the trade routes of the named profile |
   | `/goods` | the goods search of the profile whose latest tick is newest; it follows that profile live ([`web-goods.md`](web-goods.md)) |
@@ -36,7 +38,7 @@ application rely on it.
   address, whichever of its sessions that is.
 - The browser's tab title of every page is `Censio – <heading>`. The heading is the page's `h1`: `Regions` / `Regionen`
   on the overview, the region's name on the island list, the island's name on the detail, the good's shown name on the
-  good's page, `Goods balance` / `Warenbilanz` on the balance page, `Efficiency` / `Effizienz` on the efficiency page, `Trade routes` / `Handelsrouten` on the trade-routes page, `Goods` / `Waren` on every address of the goods search that shows figures, and `Regions` / `Regionen` while one of the other pages shows
+  good's page, `Goods balance` / `Warenbilanz` on the balance page, `Efficiency` / `Effizienz` on the efficiency page, `Economics` / `Wirtschaft` on the economics page, `Workforce` / `Arbeitskräfte` on the workforce page, `Trade routes` / `Handelsrouten` on the trade-routes page, `Goods` / `Waren` on every address of the goods search that shows figures, and `Regions` / `Regionen` while one of the other pages shows
   no data, a loading text or an error text.
 - Every name is shown as text, never as markup.
 
@@ -69,7 +71,9 @@ application rely on it.
 - The heading is the region's name; under it the profile's shown name and a link `All regions` / `Alle Regionen` to the
   overview of the profile, followed by ` · ` and the link `Goods balance` / `Warenbilanz` to the region's balance
   ([`web-balance.md`](web-balance.md)), and ` · ` and the link `Efficiency` / `Effizienz` to the region's efficiency
-  ([`web-efficiency.md`](web-efficiency.md)).
+  ([`web-efficiency.md`](web-efficiency.md)), and ` · ` and the link `Economics` / `Wirtschaft` to the region's economics
+  ([`web-economics.md`](web-economics.md)), and ` · ` and the link `Workforce` / `Arbeitskräfte` to the region's workforce
+  ([`web-workforce.md`](web-workforce.md)).
 - The table has the columns `Island`, `Buildings`, `Trend`, `Produced goods`, `Goods in deficit` (German `Insel`,
   `Gebäude`, `Trend`, `Produzierte Waren`, `Waren im Defizit`). The islands are ordered by shown name (ordinal, letter case
   ignored), ties by session GUID, island ID and area index. The name is a link to the island's detail. The `Trend` cell of
@@ -113,6 +117,14 @@ application rely on it.
 ### Efficiency
 
 - The page `Efficiency` / `Effizienz` of a region, linked from the island list: [`web-efficiency.md`](web-efficiency.md).
+
+### Economics
+
+- The page `Economics` / `Wirtschaft` of a region, linked from the island list: [`web-economics.md`](web-economics.md).
+
+### Workforce
+
+- The page `Workforce` / `Arbeitskräfte` of a region, linked from the island list: [`web-workforce.md`](web-workforce.md).
 
 ### Number formats
 
@@ -284,7 +296,7 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
   from this reader ([`web-charts.md`](web-charts.md), *The reads*); a page keeps the points of its charts besides the view,
   and the island list and the goods table keep their trends: at most 240 samples for each shown row, which are at most 500
   goods or the region's islands ([`web-trends.md`](web-trends.md), *Limits and errors*).
-- The balance page keeps at most 500 rows of its region, the efficiency page at most 500 rows and one figure per island of its region, the trade-routes page one stop per station of its set, the goods search one item per distinct good of the latest tick; every other page keeps none of them, as the reader and the view builder build them only when a page asks: [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-trade-routes.md`](web-trade-routes.md), [`web-goods.md`](web-goods.md).
+- The balance page keeps at most 500 rows of its region, the efficiency page at most 500 rows and one figure per island of its region, the economics page at most 500 rows and one set of sums per island of its region and one for the region, the workforce page one sum per island and shown type and one per type for its region and at most 500 rows of one drill-down, each selection a read of the page reader, the trade-routes page one stop per station of its set, the goods search one item per distinct good of the latest tick; every other page keeps none of them, as the reader and the view builder build them only when a page asks: [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-workforce.md`](web-workforce.md), [`web-trade-routes.md`](web-trade-routes.md), [`web-goods.md`](web-goods.md).
 - The bytes of an icon stay in memory after the icon read is released, until the response is written: up to 17,825,792
   bytes for each request in flight ([`contract.md`](contract.md), *Bounds*). The number of requests in flight is not
   limited, like the uploads of an accepted risk of [`ingest.md`](ingest.md) (*Accepted risks*).
@@ -320,5 +332,5 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
 - What the Companion sends and how it is stored: [`ingest.md`](ingest.md), [`contract.md`](contract.md).
 - The stored history and the series read: [`history.md`](history.md); the deletion's rules: [`history-deletion.md`](history-deletion.md).
 - The charts, their range, gaps, tooltip, colours and reads: [`web-charts.md`](web-charts.md).
-- The goods balance of a region: [`web-balance.md`](web-balance.md); the efficiency of a region: [`web-efficiency.md`](web-efficiency.md); the trade routes page: [`web-trade-routes.md`](web-trade-routes.md); the goods search: [`web-goods.md`](web-goods.md).
-- Economics, workforce, the phone layout and sorting by column: later features (#50, #51, #53). The trend column's sparklines and arrows: [`web-trends.md`](web-trends.md).
+- The goods balance of a region: [`web-balance.md`](web-balance.md); the efficiency of a region: [`web-efficiency.md`](web-efficiency.md); the economics of a region: [`web-economics.md`](web-economics.md); the workforce of a region: [`web-workforce.md`](web-workforce.md); the trade routes page: [`web-trade-routes.md`](web-trade-routes.md); the goods search: [`web-goods.md`](web-goods.md).
+- The phone layout and sorting by column: later features (#53). The trend column's sparklines and arrows: [`web-trends.md`](web-trends.md).
