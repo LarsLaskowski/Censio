@@ -41,6 +41,21 @@ public static class PageNames
     }
 
     /// <summary>
+    /// Gets the name of a workforce.
+    /// </summary>
+    /// <param name="workforceGuid">The workforce GUID</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/></param>
+    /// <returns>The name</returns>
+    public static ShownName Workforce(int workforceGuid, PageCatalog? catalog)
+    {
+        var entry = catalog?.Find(workforceGuid);
+
+        return Pick(entry,
+                    string.Format(CultureInfo.InvariantCulture, UiTexts.For(UiLanguage.English).WorkforceFallbackFormat, workforceGuid),
+                    string.Format(CultureInfo.InvariantCulture, UiTexts.For(UiLanguage.German).WorkforceFallbackFormat, workforceGuid));
+    }
+
+    /// <summary>
     /// Gets the name of a region.
     /// </summary>
     /// <param name="regionGuid">The region GUID</param>

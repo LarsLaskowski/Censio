@@ -63,6 +63,12 @@ public sealed class UiTexts
                                                    ShowingGoodsFormat = "Showing {0} of {1} goods.",
                                                    Efficiency = "Efficiency",
                                                    Economics = "Economics",
+                                                   Workforce = "Workforce",
+                                                   WorkforceFallbackFormat = "Workforce {0}",
+                                                   ColumnAmount = "Amount",
+                                                   RegionTotalRow = "Region total",
+                                                   NoRegionWorkforce = "No workforce in this region in the latest tick.",
+                                                   ShowingWorkforceTypesFormat = "Showing {0} of {1} workforce types.",
                                                    ColumnMaintenance = "Maintenance",
                                                    ColumnIncome = "Income",
                                                    ColumnProfit = "Profit",
@@ -177,6 +183,12 @@ public sealed class UiTexts
                                                   ShowingGoodsFormat = "{0} von {1} Waren angezeigt.",
                                                   Efficiency = "Effizienz",
                                                   Economics = "Wirtschaft",
+                                                  Workforce = "Arbeitskräfte",
+                                                  WorkforceFallbackFormat = "Arbeitskraft {0}",
+                                                  ColumnAmount = "Menge",
+                                                  RegionTotalRow = "Summe der Region",
+                                                  NoRegionWorkforce = "Keine Arbeitskräfte in dieser Region im letzten Tick.",
+                                                  ShowingWorkforceTypesFormat = "{0} von {1} Arbeitskraftarten angezeigt.",
                                                   ColumnMaintenance = "Unterhalt",
                                                   ColumnIncome = "Einkommen",
                                                   ColumnProfit = "Gewinn",
@@ -493,6 +505,36 @@ public sealed class UiTexts
     /// Gets the heading of the economics page of a region and the text of its link.
     /// </summary>
     public required string Economics { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the workforce page of a region and the text of its link.
+    /// </summary>
+    public required string Workforce { get; init; }
+
+    /// <summary>
+    /// Gets the format of the name of a workforce the catalog does not know, with the GUID as {0}.
+    /// </summary>
+    public required string WorkforceFallbackFormat { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the amount column.
+    /// </summary>
+    public required string ColumnAmount { get; init; }
+
+    /// <summary>
+    /// Gets the label of the region total row.
+    /// </summary>
+    public required string RegionTotalRow { get; init; }
+
+    /// <summary>
+    /// Gets the text shown when a region has no workforce in the latest tick.
+    /// </summary>
+    public required string NoRegionWorkforce { get; init; }
+
+    /// <summary>
+    /// Gets the format of the note that the workforce types are limited, with the shown number as {0} and the total as {1}.
+    /// </summary>
+    public required string ShowingWorkforceTypesFormat { get; init; }
 
     /// <summary>
     /// Gets the heading of the maintenance column.
