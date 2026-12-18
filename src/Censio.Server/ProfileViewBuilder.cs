@@ -90,6 +90,9 @@ public static class ProfileViewBuilder
         var efficiency = requested is not null && region?.Page == RegionPage.Efficiency
                              ? RegionEfficiencyBuilder.Build(requested, tickIslands, catalog, missingIcons)
                              : null;
+        var economics = requested is not null && region?.Page == RegionPage.Economics
+                            ? RegionEconomicsBuilder.Build(requested, tickIslands, catalog, missingIcons)
+                            : null;
         var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
                           ? shownIsland.Entries
                           : [];
@@ -106,6 +109,7 @@ public static class ProfileViewBuilder
                    TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null,
                    Balance = balance,
                    Efficiency = efficiency,
+                   Economics = economics,
                    Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
                };
     }

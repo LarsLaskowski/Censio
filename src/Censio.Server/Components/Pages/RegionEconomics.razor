@@ -1,0 +1,15 @@
+@page "/profiles/{Profile}/sessions/{Session}/economics"
+@inherits RegionPageBase
+
+<PageTitle>@($"Censio – {Heading}")</PageTitle>
+
+<h1 class="mud-typography mud-typography-h4">@Heading</h1>
+
+@if (Mode != PageMode.NotFound)
+{
+    <DataStatus AsOf="View?.AsOf" />
+}
+@if (StatusText is { } status)
+{
+    <p>@status</p>
+}

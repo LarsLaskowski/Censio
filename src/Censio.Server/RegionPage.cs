@@ -13,5 +13,10 @@ public enum RegionPage
     /// <summary>
     /// The efficiency.
     /// </summary>
-    Efficiency
+    Efficiency,
+
+    /// <summary>
+    /// The economics.
+    /// </summary>
+    Economics
 }
