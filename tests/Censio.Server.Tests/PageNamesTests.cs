@@ -79,6 +79,47 @@ public sealed class PageNamesTests
     }
 
     /// <summary>
+    /// A workforce takes the catalog name of the shown language, else the other language's, whatever the entry's kind, else
+    /// the fallback <c>Workforce &lt;GUID&gt;</c> / <c>Arbeitskraft &lt;GUID&gt;</c> without a name, an entry or a catalog
+    /// (spec S8).
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public void PageNamesWorkforceTakesCatalogNameOtherLanguageOrFallback()
+    {
+        // Arrange
+        var catalog = CreateCatalog("""{"guid":100,"kind":"workforce","names":{"de":"Bauern","en":"Farmers"},"regionGuid":null,"regionTypes":null,"icon":null}""",
+                                    """{"guid":101,"kind":"workforce","names":{"en":"Workers"},"regionGuid":null,"regionTypes":null,"icon":null}""",
+                                    """{"guid":102,"kind":"workforce","names":{"de":"Handwerker"},"regionGuid":null,"regionTypes":null,"icon":null}""",
+                                    """{"guid":103,"kind":"workforce","names":{},"regionGuid":null,"regionTypes":null,"icon":null}""",
+                                    """{"guid":104,"kind":"good","names":{"de":"Brot","en":"Bread"},"regionGuid":null,"regionTypes":null,"icon":null}""");
+
+        // Act
+        string[] names = [
+                             DescribeName(PageNames.Workforce(100, catalog)),
+                             DescribeName(PageNames.Workforce(101, catalog)),
+                             DescribeName(PageNames.Workforce(102, catalog)),
+                             DescribeName(PageNames.Workforce(103, catalog)),
+                             DescribeName(PageNames.Workforce(104, catalog)),
+                             DescribeName(PageNames.Workforce(-9, catalog)),
+                             DescribeName(PageNames.Workforce(100, null))
+                         ];
+
+        // Assert
+        string[] expected = [
+                                "Farmers | Bauern",
+                                "Workers | Workers",
+                                "Handwerker | Handwerker",
+                                "Workforce 103 | Arbeitskraft 103",
+                                "Bread | Brot",
+                                "Workforce -9 | Arbeitskraft -9",
+                                "Workforce 100 | Arbeitskraft 100"
+                            ];
+
+        Assert.AreSequenceEqual(expected, names, "Each workforce name should come from the shown language, else the other language, whatever the entry's kind, else the fallback");
+    }
+
+    /// <summary>
     /// Regions are ordered by their name in the shown language, ordinally and ignoring case, ties by GUID.
     /// </summary>
     /// <param name="language">The language</param>

@@ -564,6 +564,35 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// A request for another region page, of the same region and with a workforce cell selected, builds that page and no
+    /// workforce (AC7: the view is built only for the workforce page).
+    /// </summary>
+    /// <param name="page">The requested page</param>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(RegionPage.Balance)]
+    [DataRow(RegionPage.Efficiency)]
+    [DataRow(RegionPage.Economics)]
+    public void ProfileViewBuilderBuildWithOtherRegionPageHoldsNoWorkforce(RegionPage page)
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Isle A", WorkforceEntry(1, 100, 5)), TickIsland(20, 1, "Isle B", WorkforceEntry(1, 100, 3))));
+        var request = new RegionPageRequest(10, page)
+                      {
+                          Selected = new WorkforceCell(new IslandKey(10, 1, 0), 100)
+                      };
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, request, null);
+
+        // Assert
+        object?[] pages = [view.Balance, view.Efficiency, view.Economics];
+
+        Assert.IsNull(view.Workforce, $"A request for the {page} page should give no workforce");
+        Assert.ContainsSingle(shown => shown is not null, pages, $"A request for the {page} page should build that page only");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>
