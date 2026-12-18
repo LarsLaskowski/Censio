@@ -66,15 +66,16 @@ public static class RegionWorkforceBuilder
         var shownGuids = islands.SelectMany(island => island.Sums.Where(pair => pair.Value != 0).Select(pair => pair.Key))
                                 .Distinct()
                                 .ToList();
-        var types = shownGuids.Select(guid => new WorkforceType
-                                              {
-                                                  WorkforceGuid = guid,
-                                                  Name = PageNames.Workforce(guid, catalog),
-                                                  Total = regionSums[guid]
-                                              })
+        var types = shownGuids.Select(guid => (WorkforceGuid: guid, Total: regionSums[guid]))
                               .OrderByDescending(type => type.Total)
                               .ThenBy(type => type.WorkforceGuid)
                               .Take(MaxTypes)
+                              .Select(type => new WorkforceType
+                                              {
+                                                  WorkforceGuid = type.WorkforceGuid,
+                                                  Name = PageNames.Workforce(type.WorkforceGuid, catalog),
+                                                  Total = type.Total
+                                              })
                               .ToList();
 
         return new RegionWorkforceView

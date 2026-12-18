@@ -54,7 +54,7 @@ Users of the web application rely on it.
   one, [`protocol.md`](../protocol.md)): a negative amount is summed as it comes and a negative sum shows with a leading `-`.
 - A cell without an amount, an island none of whose entries has workforce and a cell whose amounts add up to 0 show `0` as
   plain text, never `–`: the sum is 0, and `–` marks a missing value on the data pages ([`web-pages.md`](web-pages.md)).
-  A non-zero island cell is a button; the island names and every cell of the region row are plain text.
+  A non-zero island cell is a button; the `Region total` label and every cell of the region row are plain text.
 
 ### Order and columns
 
@@ -128,9 +128,9 @@ Users of the web application rely on it.
   state or to the latest tick. Names and icons are resolved for the kept types and rows only. The drill-down of another cell
   is never kept.
 - Cost of the build: on the largest tick the contract's bounds allow (256 islands in one region, 524,288 entries and pairs
-  together, no catalog, one cell selected), building the workforce took a median of 289.3 ms and allocated 252,923,632 bytes
-  (241.2 MiB) per run when all 511 entries carry 1,024 pairs of distinct workforce GUIDs (523,264 types, 50 shown), and 23.4
-  ms and 27,940,088 bytes (26.6 MiB) in the game's shape of 262,144 entries of one pair each over 3 repeated GUIDs (Release,
+  together, no catalog, one cell selected), building the workforce took a median of 97.2 ms and allocated 131,623,672 bytes
+  (125.5 MiB) per run when all 511 entries carry 1,024 pairs of distinct workforce GUIDs (523,264 types, 50 shown), and 27.1
+  ms and 27,940,248 bytes (26.6 MiB) in the game's shape of 262,144 entries of one pair each over 3 repeated GUIDs (Release,
   .NET 11, upper median of 10 runs after a warm-up, measured once in a throwaway test); for comparison the economics took
   66.7 ms and 63.3 MiB ([`web-economics.md`](web-economics.md), *Limits and errors*).
 - The build runs once per read of the page: at every load and selection, and on every stored tick, catalog or icon of its
