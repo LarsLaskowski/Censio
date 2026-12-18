@@ -36,6 +36,17 @@ public sealed class PageReaderTests : IDisposable
     /// </summary>
     private const int FixtureGood = 2069;
 
+    /// <summary>
+    /// The session GUID of the fixture whose efficiency the fixture test reads: 13 islands, 389 rows in the last tick with
+    /// data (found by a scratch run; the test asserts the kinds of rows it needs as a precondition).
+    /// </summary>
+    private const int FixtureSession = 3245;
+
+    /// <summary>
+    /// The end of the description of a row without an efficiency.
+    /// </summary>
+    private const string NoEfficiency = "efficiency none";
+
     #endregion // Constants
 
     #region Fields
@@ -491,6 +502,68 @@ public sealed class PageReaderTests : IDisposable
     }
 
     /// <summary>
+    /// A read with an efficiency request gives a view with the efficiency of the session's region and no balance, for a held
+    /// profile and for one read from the source; a balance request gives no efficiency.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task PageReaderReadAsyncWithEfficiencyRequestBuildsEfficiency()
+    {
+        // Arrange
+        var source = CreateSource(false);
+        var held = Guid.NewGuid();
+        var stored = Guid.NewGuid();
+
+        source.Hold(CreateState(held));
+        source.Store(stored, StoredRead(CreateState(stored)));
+
+        var reader = new PageReader(source);
+
+        // Act
+        var heldEfficiency = await reader.ReadAsync(held, null, false, new RegionPageRequest(10, RegionPage.Efficiency), null, TestContext.CancellationToken);
+        var storedEfficiency = await reader.ReadAsync(stored, null, false, new RegionPageRequest(10, RegionPage.Efficiency), null, TestContext.CancellationToken);
+        var heldBalance = await reader.ReadAsync(held, null, false, new RegionPageRequest(10, RegionPage.Balance), null, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreSequenceEqual([10], heldEfficiency.View?.Efficiency?.Region.SessionGuids ?? [], "The held profile's view should carry the efficiency of the session's region");
+        Assert.AreSequenceEqual([10], storedEfficiency.View?.Efficiency?.Region.SessionGuids ?? [], "The stored profile's view should carry the efficiency of the session's region");
+        Assert.AreEqual(1, storedEfficiency.View?.Efficiency?.RowCount, "The efficiency should see the island's entry");
+        Assert.IsNull(heldEfficiency.View?.Balance, "An efficiency request should give no balance");
+        Assert.IsNull(heldBalance.View?.Efficiency, "A balance request should give no efficiency");
+    }
+
+    /// <summary>
+    /// Up to the fixture's last tick with data, the efficiency of session 3245 (no catalog, so a region of its own) holds one
+    /// row per island and good of that tick, the island's first entry, with the entry's generation, perfect generation,
+    /// building count and productivity as replayed, and the efficiency 100 × generation / perfect generation from the raw
+    /// values, or none without a positive perfect generation; the tick holds rows of both kinds (plan, fact 11).
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task PageReaderFixtureEfficiencyGivesReplayedValues()
+    {
+        // Arrange
+        var ticks = UpToLastTickWithData(await ReplayFixtureAsync());
+        var state = await StoreTicksAsync(ticks);
+        var reader = new PageReader(state);
+        var expected = ExpectedEfficiencyRows(ticks[^1], FixtureSession);
+
+        // Act
+        var read = await reader.ReadAsync(_fixtureProfile, null, false, new RegionPageRequest(FixtureSession, RegionPage.Efficiency), null, TestContext.CancellationToken);
+
+        // Assert
+        var efficiency = read.View?.Efficiency ?? throw new AssertFailedException("The fixture's view should carry the efficiency of session 3245");
+
+        Assert.IsNotEmpty(expected.Where(line => line.EndsWith(NoEfficiency, StringComparison.Ordinal) == false).ToList(), "The last tick with data should hold rows with an efficiency, or the test would prove less");
+        Assert.IsNotEmpty(expected.Where(line => line.EndsWith(NoEfficiency, StringComparison.Ordinal)).ToList(), "The last tick with data should hold rows without an efficiency, or the test would prove less");
+        Assert.IsLessThanOrEqualTo(RegionEfficiencyBuilder.MaxRows, expected.Count, "The region's rows should all be kept, or the comparison below would prove less");
+        Assert.AreEqual(expected.Count, efficiency.RowCount, "Every first entry of the region's islands should be a row");
+        Assert.AreSequenceEqual(expected, DescribeEfficiencyRows(efficiency), "Each row should carry the replayed values of the latest tick and the efficiency from its raw values");
+    }
+
+    /// <summary>
     /// Creates a state of a profile with one island and one entry.
     /// </summary>
     /// <param name="profileId">The profile identity</param>
@@ -766,6 +839,67 @@ public sealed class PageReaderTests : IDisposable
                     Document = bytes
                 },
                 document);
+    }
+
+    /// <summary>
+    /// Describes the expected efficiency rows of a session in a tick: one line per island of the session and good, the
+    /// island's first entry, ordered ordinally.
+    /// </summary>
+    /// <param name="tick">The tick</param>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <returns>The lines</returns>
+    private static List<string> ExpectedEfficiencyRows(ContractTick tick, int sessionGuid)
+    {
+        return [
+                   .. tick.Islands.Where(island => island.SessionGuid == sessionGuid)
+                                  .SelectMany(island => island.Entries.DistinctBy(entry => entry.ProductGuid)
+                                                                      .Select(entry => DescribeEfficiencyRow(new IslandKey(island.SessionGuid, island.IslandId, island.AreaIndex), entry.ProductGuid, entry.Generation, entry.PerfectGeneration, entry.AverageProductivity, entry.BuildingCount, ExpectedEfficiency(entry))))
+                                  .Order(StringComparer.Ordinal)
+               ];
+    }
+
+    /// <summary>
+    /// Gives the efficiency of the spec for an entry: 100 × generation / perfect generation in double from the raw floats, or
+    /// none without a generation or a positive perfect generation.
+    /// </summary>
+    /// <param name="entry">The entry</param>
+    /// <returns>The efficiency, or <see langword="null" /></returns>
+    private static double? ExpectedEfficiency(ContractTickEntry entry)
+    {
+        return entry is { Generation: { } generation, PerfectGeneration: > 0f and { } perfect }
+                   ? 100.0 * generation / perfect
+                   : null;
+    }
+
+    /// <summary>
+    /// Describes the rows of an efficiency, ordered ordinally.
+    /// </summary>
+    /// <param name="efficiency">The efficiency</param>
+    /// <returns>The lines</returns>
+    private static List<string> DescribeEfficiencyRows(RegionEfficiencyView efficiency)
+    {
+        return [.. efficiency.Rows.Select(row => DescribeEfficiencyRow(row.Island, row.ProductGuid, row.Production, row.PerfectProduction, row.Productivity, row.Buildings, row.Efficiency)).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// Describes an efficiency row, its floats as their bit patterns and its efficiency rounded to nine decimals, so that the
+    /// order of the multiplication and the division is not pinned.
+    /// </summary>
+    /// <param name="key">The island key</param>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="production">The generation</param>
+    /// <param name="perfectProduction">The perfect generation</param>
+    /// <param name="productivity">The average productivity</param>
+    /// <param name="buildings">The building count</param>
+    /// <param name="efficiency">The efficiency, or <see langword="null" /></param>
+    /// <returns>The text</returns>
+    private static string DescribeEfficiencyRow(IslandKey key, int productGuid, float? production, float? perfectProduction, float? productivity, int buildings, double? efficiency)
+    {
+        var shown = efficiency is { } value
+                        ? Math.Round(value, 9, MidpointRounding.AwayFromZero).ToString("R", CultureInfo.InvariantCulture)
+                        : "none";
+
+        return string.Create(CultureInfo.InvariantCulture, $"{key.SessionGuid}/{key.IslandId}/{key.AreaIndex} {productGuid} {Bits(production)} {Bits(perfectProduction)} {Bits(productivity)} {buildings} efficiency {shown}");
     }
 
     /// <summary>

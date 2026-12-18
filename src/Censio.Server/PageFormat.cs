@@ -98,12 +98,23 @@ public static class PageFormat
     /// <returns>The text</returns>
     public static string Percent(float? value, UiLanguage language)
     {
+        return Percent(value is { } percent ? (double?)percent : null, language);
+    }
+
+    /// <summary>
+    /// Formats a percentage of a raw value, rounded once to a whole number.
+    /// </summary>
+    /// <param name="value">The value</param>
+    /// <param name="language">The language</param>
+    /// <returns>The text</returns>
+    public static string Percent(double? value, UiLanguage language)
+    {
         if (value is not { } percent)
         {
             return NoValue;
         }
 
-        var text = Math.Round((double)percent, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+        var text = RoundPercent(percent).ToString("0", CultureInfo.InvariantCulture);
 
         return language == UiLanguage.German
                    ? text + " %"
@@ -162,6 +173,20 @@ public static class PageFormat
         var sign = milliseconds < 0 ? "-" : string.Empty;
 
         return string.Create(CultureInfo.InvariantCulture, $"{sign}{minutes / 60}:{minutes % 60:00}");
+    }
+
+    /// <summary>
+    /// Rounds a percentage to a whole number, midpoints away from zero; a rounded negative zero is zero.
+    /// </summary>
+    /// <param name="value">The value</param>
+    /// <returns>The rounded value</returns>
+    internal static double RoundPercent(double value)
+    {
+        var rounded = Math.Round(value, MidpointRounding.AwayFromZero);
+
+        return rounded == 0
+                   ? 0
+                   : rounded;
     }
 
     /// <summary>

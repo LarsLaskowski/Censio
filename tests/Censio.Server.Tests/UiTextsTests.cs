@@ -193,6 +193,30 @@ public sealed class UiTextsTests
     }
 
     /// <summary>
+    /// Every text of the efficiency view exists in English and German, each exactly the one of the spec.
+    /// </summary>
+    /// <param name="textName">The name of the text property</param>
+    /// <param name="english">The English text</param>
+    /// <param name="german">The German text</param>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [TestCategory("AC5")]
+    [DataRow(nameof(UiTexts.Efficiency), "Efficiency", "Effizienz")]
+    [DataRow(nameof(UiTexts.ColumnPerfectProduction), "Perfect production", "Optimale Produktion")]
+    [DataRow(nameof(UiTexts.RegionProductivityFormat), "Productivity of the region: {0}", "Produktivität der Region: {0}")]
+    [DataRow(nameof(UiTexts.ShowingRowsFormat), "Showing {0} of {1} rows.", "{0} von {1} Zeilen angezeigt.")]
+    public void UiTextsEfficiencyTextsMatchSpec(string textName, string english, string german)
+    {
+        // Act
+        var shownInEnglish = ReadText(UiTexts.For(UiLanguage.English), textName);
+        var shownInGerman = ReadText(UiTexts.For(UiLanguage.German), textName);
+
+        // Assert
+        Assert.AreEqual(english, shownInEnglish, $"The efficiency text {textName} should read as the spec gives it in English");
+        Assert.AreEqual(german, shownInGerman, $"The efficiency text {textName} should read as the spec gives it in German");
+    }
+
+    /// <summary>
     /// Every text of the trend charts exists in English and German, each exactly the one of the spec.
     /// </summary>
     /// <param name="textName">The name of the text property</param>

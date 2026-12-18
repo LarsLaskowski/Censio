@@ -61,6 +61,10 @@ public sealed class UiTexts
                                                    Loading = "Loading…",
                                                    ReadFailed = "The data cannot be read right now. Reload the page to try again.",
                                                    ShowingGoodsFormat = "Showing {0} of {1} goods.",
+                                                   Efficiency = "Efficiency",
+                                                   ColumnPerfectProduction = "Perfect production",
+                                                   RegionProductivityFormat = "Productivity of the region: {0}",
+                                                   ShowingRowsFormat = "Showing {0} of {1} rows.",
                                                    GoodsEntry = "Goods",
                                                    SearchGoods = "Search goods",
                                                    NoGoodMatches = "No good matches the search.",
@@ -163,6 +167,10 @@ public sealed class UiTexts
                                                   Loading = "Wird geladen…",
                                                   ReadFailed = "Die Daten können gerade nicht gelesen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
                                                   ShowingGoodsFormat = "{0} von {1} Waren angezeigt.",
+                                                  Efficiency = "Effizienz",
+                                                  ColumnPerfectProduction = "Optimale Produktion",
+                                                  RegionProductivityFormat = "Produktivität der Region: {0}",
+                                                  ShowingRowsFormat = "{0} von {1} Zeilen angezeigt.",
                                                   GoodsEntry = "Waren",
                                                   SearchGoods = "Waren suchen",
                                                   NoGoodMatches = "Keine Ware passt zur Suche.",
@@ -459,6 +467,26 @@ public sealed class UiTexts
     /// Gets the format of the line under a cut goods table; the shown count is argument 0, the total argument 1.
     /// </summary>
     public required string ShowingGoodsFormat { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the efficiency page of a region and the text of its link.
+    /// </summary>
+    public required string Efficiency { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the perfect production column.
+    /// </summary>
+    public required string ColumnPerfectProduction { get; init; }
+
+    /// <summary>
+    /// Gets the format of the productivity line of a region; the formatted productivity is argument 0.
+    /// </summary>
+    public required string RegionProductivityFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the line under a cut efficiency table; the shown count is argument 0, the total argument 1.
+    /// </summary>
+    public required string ShowingRowsFormat { get; init; }
 
     /// <summary>
     /// Gets the text of the navigation entry of the goods search, also its heading.

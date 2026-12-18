@@ -132,18 +132,20 @@ public sealed class PageFormatTests
 
     /// <summary>
     /// Productivity is stored as a percent and shown rounded to a whole percent, not multiplied, with the language's
-    /// spacing.
+    /// spacing; a value that rounds to negative zero shows <c>0%</c>.
     /// </summary>
     /// <param name="value">The productivity, or <see langword="null" /></param>
     /// <param name="language">The language</param>
     /// <param name="expected">The expected text</param>
     [TestMethod]
+    [TestCategory("AC1")]
     [TestCategory("AC4")]
     [DataRow(87.4f, UiLanguage.English, "87%")]
     [DataRow(87.4f, UiLanguage.German, "87 %")]
     [DataRow(435f, UiLanguage.English, "435%")]
     [DataRow(435f, UiLanguage.German, "435 %")]
     [DataRow(0f, UiLanguage.English, "0%")]
+    [DataRow(-0.4f, UiLanguage.English, "0%")]
     [DataRow(null, UiLanguage.German, Dash)]
     public void PageFormatFormatsPercentAsStored(float? value, UiLanguage language, string expected)
     {
@@ -152,6 +154,55 @@ public sealed class PageFormatTests
 
         // Assert
         Assert.AreEqual(expected, text, "The productivity should be shown as the stored percent, rounded to a whole number");
+    }
+
+    /// <summary>
+    /// A raw percentage given as a double is rounded once to a whole percent, midpoint away from zero, with the language's
+    /// spacing, never capped above 100 %, and no value shows a dash.
+    /// </summary>
+    /// <param name="value">The raw percentage, or <see langword="null" /></param>
+    /// <param name="language">The language</param>
+    /// <param name="expected">The expected text</param>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(85.71428571428571, UiLanguage.English, "86%")]
+    [DataRow(85.71428571428571, UiLanguage.German, "86 %")]
+    [DataRow(62.5, UiLanguage.English, "63%")]
+    [DataRow(-62.5, UiLanguage.English, "-63%")]
+    [DataRow(66.6666692536738, UiLanguage.English, "67%")]
+    [DataRow(0.49999999999999994, UiLanguage.English, "0%")]
+    [DataRow(112.00000047683716, UiLanguage.German, "112 %")]
+    [DataRow(null, UiLanguage.English, Dash)]
+    [DataRow(null, UiLanguage.German, Dash)]
+    public void PageFormatFormatsDoublePercentRoundedOnce(double? value, UiLanguage language, string expected)
+    {
+        // Act
+        var text = PageFormat.Percent(value, language);
+
+        // Assert
+        Assert.AreEqual(expected, text, "The raw percentage should be rounded once to a whole percent, midpoint away from zero");
+    }
+
+    /// <summary>
+    /// A raw percentage given as a double that rounds to negative zero shows <c>0%</c>, never <c>-0%</c>; one that rounds
+    /// to <c>-1</c> keeps its sign.
+    /// </summary>
+    /// <param name="value">The raw percentage</param>
+    /// <param name="language">The language</param>
+    /// <param name="expected">The expected text</param>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(-0.4, UiLanguage.English, "0%")]
+    [DataRow(-0.10000000474974513, UiLanguage.German, "0 %")]
+    [DataRow(-0.0, UiLanguage.English, "0%")]
+    [DataRow(-0.5, UiLanguage.English, "-1%")]
+    public void PageFormatPercentNegativeZeroShowsZero(double value, UiLanguage language, string expected)
+    {
+        // Act
+        var text = PageFormat.Percent(value, language);
+
+        // Assert
+        Assert.AreEqual(expected, text, "A percentage rounding to negative zero should show zero without a sign");
     }
 
     /// <summary>

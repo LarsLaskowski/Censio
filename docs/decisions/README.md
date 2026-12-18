@@ -189,4 +189,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0121](0121-web-screenshots-generated-from-the-checkout-with-synthetic-data.md) | Web screenshots generated from the checkout with synthetic data, the Companion in text only | Accepted | 2026-12-01 |
 | [0122](0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md) | Region goods balance on a page of its own, from raw sums of the latest tick | Accepted | 2026-12-02 |
 | [0123](0123-goods-search-page-keeps-the-latest-ticks-goods-and-matches-both-shown-names.md) | Goods search on a page of its own that keeps the latest tick's goods and matches both shown names | Accepted | 2026-12-07 |
+| [0124](0124-region-efficiency-on-a-page-of-its-own-from-the-latest-ticks-first-entries.md) | Region efficiency on a page of its own, from the latest tick's first entries | Accepted | 2026-12-17 |
 <!-- project:end index -->

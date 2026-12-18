@@ -62,9 +62,30 @@ public sealed class ProfileView
     public RegionBalanceView? Balance { get; init; }
 
     /// <summary>
+    /// Gets the efficiency of the region of the efficiency session, or <see langword="null"/> when the page asks for none or no region holds the session.
+    /// </summary>
+    public RegionEfficiencyView? Efficiency { get; init; }
+
+    /// <summary>
     /// Gets the goods search, or <see langword="null"/> when the page asks for none.
     /// </summary>
     public GoodsView? Goods { get; init; }
 
     #endregion // Properties
+
+    #region Methods
+
+    /// <summary>
+    /// Gets the region a region page of the view shows.
+    /// </summary>
+    /// <param name="page">The region page</param>
+    /// <returns>The region, or <see langword="null"/> when the view carries none for the page</returns>
+    public RegionView? RegionOf(RegionPage page)
+    {
+        return page == RegionPage.Efficiency
+                   ? Efficiency?.Region
+                   : Balance?.Region;
+    }
+
+    #endregion // Methods
 }

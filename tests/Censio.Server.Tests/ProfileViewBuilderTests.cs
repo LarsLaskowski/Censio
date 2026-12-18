@@ -425,6 +425,57 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// With an efficiency request, the view carries the efficiency of the region holding the session, whichever of the
+    /// region's sessions is given, built from that region's islands only, and no balance; a session no region holds gives
+    /// no efficiency.
+    /// </summary>
+    /// <param name="session">The session of the request</param>
+    /// <param name="expected">The expected description of the efficiency</param>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow(10, "500 [10,20] rows 10/1/0:1,20/1/0:1 count 2 islands 2")]
+    [DataRow(20, "500 [10,20] rows 10/1/0:1,20/1/0:1 count 2 islands 2")]
+    [DataRow(40, "<none>")]
+    public void ProfileViewBuilderBuildWithEfficiencyRequestHoldsEfficiencyOnly(int session, string expected)
+    {
+        // Arrange
+        var state = CreateBalanceState();
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, new RegionPageRequest(session, RegionPage.Efficiency), null);
+
+        // Assert
+        Assert.AreEqual(expected, DescribeEfficiency(view.Efficiency), $"The efficiency request of session {session} should give the efficiency of the region holding it, from its islands only");
+        Assert.IsNull(view.Balance, "An efficiency request should give no balance");
+        Assert.HasCount(2, view.Regions, "The view should still carry the regions");
+    }
+
+    /// <summary>
+    /// With a balance session, through the overload taking the session and through a balance request, the view carries the
+    /// balance of the region and no efficiency.
+    /// </summary>
+    /// <param name="balanceSession">The balance session</param>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow(10)]
+    [DataRow(20)]
+    public void ProfileViewBuilderBuildWithBalanceSessionHoldsNoEfficiency(int balanceSession)
+    {
+        // Arrange
+        var state = CreateBalanceState();
+
+        // Act
+        var bySession = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, balanceSession);
+        var byRequest = ProfileViewBuilder.Build(state, CreateBalanceCatalog(), null, null, false, new RegionPageRequest(balanceSession, RegionPage.Balance), null);
+
+        // Assert
+        Assert.IsNull(bySession.Efficiency, $"The balance session {balanceSession} should give no efficiency");
+        Assert.AreEqual(500, bySession.Balance?.Region.RegionGuid, $"The balance session {balanceSession} should give the balance of region 500");
+        Assert.IsNull(byRequest.Efficiency, $"The balance request of session {balanceSession} should give no efficiency");
+        Assert.AreEqual(500, byRequest.Balance?.Region.RegionGuid, $"The balance request of session {balanceSession} should give the balance of region 500");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>
@@ -752,6 +803,24 @@ public sealed class ProfileViewBuilderTests
     private static string DescribeKey(IslandKey key)
     {
         return $"{key.SessionGuid}/{key.IslandId}/{key.AreaIndex}";
+    }
+
+    /// <summary>
+    /// Describes an efficiency: region GUID, sessions, the rows by island key and product GUID, the row count and the number
+    /// of islands.
+    /// </summary>
+    /// <param name="efficiency">The efficiency, or <see langword="null" /></param>
+    /// <returns>The text</returns>
+    private static string DescribeEfficiency(RegionEfficiencyView? efficiency)
+    {
+        if (efficiency is null)
+        {
+            return "<none>";
+        }
+
+        var rows = string.Join(',', efficiency.Rows.Select(row => $"{DescribeKey(row.Island)}:{row.ProductGuid}").Order(StringComparer.Ordinal));
+
+        return $"{efficiency.Region.RegionGuid} [{string.Join(',', efficiency.Region.SessionGuids)}] rows {rows} count {efficiency.RowCount} islands {efficiency.Islands.Count}";
     }
 
     #endregion // Methods
