@@ -266,6 +266,25 @@ public sealed class PageAddressTests
     }
 
     /// <summary>
+    /// The address of a region's economics carries the profile and the given session of the region.
+    /// </summary>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <param name="expectedSuffix">The expected end of the address</param>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(3245, "/sessions/3245/economics")]
+    [DataRow(-5, "/sessions/-5/economics")]
+    [DataRow(int.MinValue, "/sessions/-2147483648/economics")]
+    public void PageAddressEconomicsLinkReturnsEconomicsAddress(int sessionGuid, string expectedSuffix)
+    {
+        // Act
+        var link = PageAddress.EconomicsLink(new Guid(ProfileText), sessionGuid);
+
+        // Assert
+        Assert.AreEqual($"/profiles/{ProfileText}{expectedSuffix}", link, "The economics' address should carry the profile and the session");
+    }
+
+    /// <summary>
     /// On an address that carries a profile, the Regions entry links to that profile's overview, query and fragment
     /// ignored.
     /// </summary>

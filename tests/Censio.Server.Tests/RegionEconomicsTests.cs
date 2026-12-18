@@ -12,6 +12,7 @@ using Censio.Server.Components.Pages;
 using Censio.Server.Data;
 
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
 using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
@@ -156,6 +157,21 @@ public sealed class RegionEconomicsTests
     /// The colour of a value in the text colour, as <see cref="PageTestHost.Colour" /> names it.
     /// </summary>
     private const string NoColour = "none";
+
+    /// <summary>
+    /// The not-found text in English.
+    /// </summary>
+    private const string NotFoundText = "Not found.";
+
+    /// <summary>
+    /// The state of a page waiting for its read, in <see cref="RegionEconomicsStatusTextShowsRegionsHeading" />.
+    /// </summary>
+    private const string LoadingState = "Loading";
+
+    /// <summary>
+    /// The state of a page after a failed read, in <see cref="RegionEconomicsStatusTextShowsRegionsHeading" />.
+    /// </summary>
+    private const string FailedState = "Failed";
 
     #endregion // Constants
 
@@ -375,6 +391,26 @@ public sealed class RegionEconomicsTests
 
         Assert.AreEqual($"-1|0|1 {ErrorColour}|{NoColour}|{NoColour}", $"{string.Join('|', GoodsRows(page).Select(cells => cells[ProfitCell]))} {string.Join('|', CellColours(page, GoodsTable, ProfitCell))}", "Only the profit below 0 should show in the error colour");
         Assert.AreEqual(NoColour, CellColours(page, IslandTable, IslandProfitCell).Single(), "A profit sum of 0 should show in the text colour");
+    }
+
+    /// <summary>
+    /// The class of a profit is the error text class below 0, down to the smallest sum, and none from 0 up.
+    /// </summary>
+    /// <param name="profit">The profit</param>
+    /// <param name="expected">The expected class, or <see langword="null" /></param>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(-1L, "mud-error-text")]
+    [DataRow(long.MinValue, "mud-error-text")]
+    [DataRow(0L, null)]
+    [DataRow(1L, null)]
+    public void RegionEconomicsProfitClassGivesErrorClassOnlyBelowZero(long profit, string? expected)
+    {
+        // Act
+        var shown = RegionEconomics.ProfitClass(profit);
+
+        // Assert
+        Assert.AreEqual(expected, shown, $"The profit {profit.ToString(CultureInfo.InvariantCulture)} should give the class {expected ?? "<none>"}");
     }
 
     /// <summary>
@@ -676,6 +712,79 @@ public sealed class RegionEconomicsTests
     }
 
     /// <summary>
+    /// A page still loading, a failed read and a profile without data show the texts of the data pages, with the banner,
+    /// under the regions heading and tab title.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="state">The state: <c>Loading</c>, <c>Failed</c> or <c>NoData</c></param>
+    /// <param name="heading">The regions heading of the language</param>
+    /// <param name="expected">The text of the state</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(UiLanguage.English, LoadingState, "Regions", "Loading…")]
+    [DataRow(UiLanguage.German, LoadingState, "Regionen", "Wird geladen…")]
+    [DataRow(UiLanguage.English, FailedState, "Regions", "The data cannot be read right now. Reload the page to try again.")]
+    [DataRow(UiLanguage.German, FailedState, "Regionen", "Die Daten können gerade nicht gelesen werden. Laden Sie die Seite neu, um es erneut zu versuchen.")]
+    [DataRow(UiLanguage.English, "NoData", "Regions", "No data yet. The pages fill once the Companion sends data.")]
+    [DataRow(UiLanguage.German, "NoData", "Regionen", "Noch keine Daten. Die Seiten füllen sich, sobald der Companion Daten sendet.")]
+    public async Task RegionEconomicsStatusTextShowsRegionsHeading(UiLanguage language, string state, string heading, string expected)
+    {
+        // Arrange
+        using var source = CreateStatusSource(state);
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        // Act
+        var page = Render(host, language, Session);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains(expected, PageTestHost.Text(page), $"The page should show the text of the state {state}"), PageTestHost.WaitBound);
+
+        Assert.AreEqual(heading, page.Find("h1").TextContent.Trim(), "The heading should be the regions heading");
+        Assert.AreEqual($"Censio – {heading}", TabTitle(host, page), "The tab title should be the regions title");
+        Assert.HasCount(1, page.FindComponents<DataStatus>(), "The page should show the banner as the other data pages do");
+        Assert.IsEmpty(page.FindAll("table"), "The page should show no table");
+        Assert.AreEqual(string.Empty, TotalLine(page), "The page should show no total line");
+    }
+
+    /// <summary>
+    /// A malformed profile, a malformed session, an unknown profile and a session of no region of the profile show the
+    /// not-found text under the regions heading and tab title, without a table, without the as-of line and without echoing
+    /// the address.
+    /// </summary>
+    /// <param name="profile">The profile segment of the address</param>
+    /// <param name="session">The session segment of the address</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow("x7q", "3245", DisplayName = "Malformed profile")]
+    [DataRow(ProfileText, "x7q", DisplayName = "Malformed session")]
+    [DataRow("3f2504e0-4f89-41d3-9a0c-0305e82c3301", "3245", DisplayName = "Unknown profile")]
+    [DataRow(ProfileText, "9999", DisplayName = "Session of no region")]
+    public async Task RegionEconomicsAddressNamingNothingShowsNotFound(string profile, string session)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile, 0, PageTestHost.Island(Session, 1, Alpha, Entry(7, 1, null, 2, 1))));
+
+        // Act
+        var page = host.Render<RegionEconomics>(UiLanguage.English,
+                                                parameters => parameters.Add(economics => economics.Profile, profile)
+                                                                        .Add(economics => economics.Session, session));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains(NotFoundText, PageTestHost.Text(page), "An address naming nothing should show the not-found text"), PageTestHost.WaitBound);
+
+        Assert.AreEqual("Regions", page.Find("h1").TextContent.Trim(), "The heading should be the regions heading");
+        Assert.AreEqual("Censio – Regions", TabTitle(host, page), "The tab title should be the regions title");
+        Assert.IsEmpty(page.FindAll("table"), "An address naming nothing should show no table");
+        Assert.DoesNotContain("As of", PageTestHost.Text(page), "A page that is not found should show no as-of line");
+        Assert.DoesNotContain(session, PageTestHost.Text(page), "The page should not echo the session of the address");
+    }
+
+    /// <summary>
     /// A stored tick of the profile updates the rows, islands and region total of the open page without a navigation, and the
     /// page reads no trend.
     /// </summary>
@@ -873,6 +982,41 @@ public sealed class RegionEconomicsTests
                    State = state,
                    Failure = null
                };
+    }
+
+    /// <summary>
+    /// Creates the fake source of a state of <see cref="RegionEconomicsStatusTextShowsRegionsHeading" />: a read held until
+    /// released, a failed read, or a profile without a tick.
+    /// </summary>
+    /// <param name="state">The state</param>
+    /// <returns>The source</returns>
+    private static FakeProfileStateSource CreateStatusSource(string state)
+    {
+        var source = new FakeProfileStateSource(state == LoadingState);
+        var read = state switch
+                   {
+                       LoadingState => StoredRead(CreateState(PageTestHost.Island(Session, 1, Alpha, Entry(7, 1, null, 2, 1)))),
+                       FailedState => new ProfileStateRead
+                                      {
+                                          State = null,
+                                          Failure = new SqliteException("test read failure", 1)
+                                      },
+                       _ => StoredRead(new StoredProfileState
+                                       {
+                                           LatestTradeRoutes = null,
+                                           Profile = new StoredProfile
+                                                     {
+                                                         Id = _profile,
+                                                         Name = ProfileName
+                                                     },
+                                           LatestTick = null,
+                                           Islands = []
+                                       })
+                   };
+
+        source.Store(_profile, read);
+
+        return source;
     }
 
     /// <summary>
