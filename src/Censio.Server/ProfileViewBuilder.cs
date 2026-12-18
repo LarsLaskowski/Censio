@@ -84,12 +84,6 @@ public static class ProfileViewBuilder
 
         var regions = CreateRegions(names, tickIslands, catalog);
         var requested = FindRegion(regions, region);
-        var balance = requested is not null && region?.Page == RegionPage.Balance
-                          ? RegionBalanceBuilder.Build(requested, tickIslands, catalog, missingIcons)
-                          : null;
-        var efficiency = requested is not null && region?.Page == RegionPage.Efficiency
-                             ? RegionEfficiencyBuilder.Build(requested, tickIslands, catalog, missingIcons)
-                             : null;
         var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
                           ? shownIsland.Entries
                           : [];
@@ -104,8 +98,9 @@ public static class ProfileViewBuilder
                    Rows = [.. entries.Take(ProfileView.MaxRows).Select(entry => CreateRow(entry, catalog, missingIcons))],
                    RowCount = entries.Count,
                    TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names) : null,
-                   Balance = balance,
-                   Efficiency = efficiency,
+                   Balance = BuildRegionPage(RegionPage.Balance, region, requested, shown => RegionBalanceBuilder.Build(shown, tickIslands, catalog, missingIcons)),
+                   Efficiency = BuildRegionPage(RegionPage.Efficiency, region, requested, shown => RegionEfficiencyBuilder.Build(shown, tickIslands, catalog, missingIcons)),
+                   Economics = BuildRegionPage(RegionPage.Economics, region, requested, shown => RegionEconomicsBuilder.Build(shown, tickIslands, catalog, missingIcons)),
                    Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
                };
     }
@@ -158,6 +153,23 @@ public static class ProfileViewBuilder
         return request is null
                    ? null
                    : regions.FirstOrDefault(candidate => candidate.SessionGuids.Contains(request.SessionGuid));
+    }
+
+    /// <summary>
+    /// Builds the view of a region page when the request names that page and a region was found.
+    /// </summary>
+    /// <typeparam name="T">The type of the view</typeparam>
+    /// <param name="page">The region page the view belongs to</param>
+    /// <param name="request">The request, or <see langword="null"/> for none</param>
+    /// <param name="requested">The region the request names, or <see langword="null"/> when none holds its session</param>
+    /// <param name="build">Builds the view of the region</param>
+    /// <returns>The view, or <see langword="null"/> when the request names another page or no region</returns>
+    private static T? BuildRegionPage<T>(RegionPage page, RegionPageRequest? request, RegionView? requested, Func<RegionView, T> build)
+        where T : class
+    {
+        return requested is not null && request?.Page == page
+                   ? build(requested)
+                   : null;
     }
 
     /// <summary>

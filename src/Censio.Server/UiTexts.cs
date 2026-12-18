@@ -62,6 +62,14 @@ public sealed class UiTexts
                                                    ReadFailed = "The data cannot be read right now. Reload the page to try again.",
                                                    ShowingGoodsFormat = "Showing {0} of {1} goods.",
                                                    Efficiency = "Efficiency",
+                                                   Economics = "Economics",
+                                                   ColumnMaintenance = "Maintenance",
+                                                   ColumnIncome = "Income",
+                                                   ColumnProfit = "Profit",
+                                                   RegionTotal = "Region total:",
+                                                   TotalMaintenance = "maintenance",
+                                                   TotalIncome = "income",
+                                                   TotalProfit = "profit",
                                                    ColumnPerfectProduction = "Perfect production",
                                                    RegionProductivityFormat = "Productivity of the region: {0}",
                                                    ShowingRowsFormat = "Showing {0} of {1} rows.",
@@ -168,6 +176,14 @@ public sealed class UiTexts
                                                   ReadFailed = "Die Daten können gerade nicht gelesen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
                                                   ShowingGoodsFormat = "{0} von {1} Waren angezeigt.",
                                                   Efficiency = "Effizienz",
+                                                  Economics = "Wirtschaft",
+                                                  ColumnMaintenance = "Unterhalt",
+                                                  ColumnIncome = "Einkommen",
+                                                  ColumnProfit = "Gewinn",
+                                                  RegionTotal = "Summe der Region:",
+                                                  TotalMaintenance = "Unterhalt",
+                                                  TotalIncome = "Einkommen",
+                                                  TotalProfit = "Gewinn",
                                                   ColumnPerfectProduction = "Optimale Produktion",
                                                   RegionProductivityFormat = "Produktivität der Region: {0}",
                                                   ShowingRowsFormat = "{0} von {1} Zeilen angezeigt.",
@@ -472,6 +488,46 @@ public sealed class UiTexts
     /// Gets the heading of the efficiency page of a region and the text of its link.
     /// </summary>
     public required string Efficiency { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the economics page of a region and the text of its link.
+    /// </summary>
+    public required string Economics { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the maintenance column.
+    /// </summary>
+    public required string ColumnMaintenance { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the income column.
+    /// </summary>
+    public required string ColumnIncome { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the profit column.
+    /// </summary>
+    public required string ColumnProfit { get; init; }
+
+    /// <summary>
+    /// Gets the label of the total line of a region.
+    /// </summary>
+    public required string RegionTotal { get; init; }
+
+    /// <summary>
+    /// Gets the label of the maintenance sum in the total line.
+    /// </summary>
+    public required string TotalMaintenance { get; init; }
+
+    /// <summary>
+    /// Gets the label of the income sum in the total line.
+    /// </summary>
+    public required string TotalIncome { get; init; }
+
+    /// <summary>
+    /// Gets the label of the profit sum in the total line.
+    /// </summary>
+    public required string TotalProfit { get; init; }
 
     /// <summary>
     /// Gets the heading of the perfect production column.
