@@ -1,15 +1,14 @@
 # Spec: Economics view
 
 Source: Issue #50
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
 A player who wants to know what their buildings cost and earn has no page for it. Every entry of a tick carries the
 game's maintenance, income and profit of a good on an island ([`docs/protocol.md`](../../docs/protocol.md),
-*AreaProductionStatistics*), and the server stores and holds them, but no web page shows them: only the Companion's
-diagnostics window lists them, one raw row per entry. Nothing sums them per island or per region or shows where the
-largest losses are.
+*AreaProductionStatistics*) and the server holds them, but only the Companion's diagnostics window shows them; nothing
+sums them per island or region or shows the largest losses.
 
 "Chain" in the issue means one good with its buildings, as on the efficiency page
 ([`web-efficiency.md`](../../docs/areas/web-efficiency.md)): the catalog holds no recipes.
@@ -40,8 +39,8 @@ largest losses are.
   figure is the sum of that column over all rows of the island's goods, the rows beyond the 500 shown (E5) included.
   Maintenance and profit are summed as whole numbers without overflow, income from the raw values without narrowing and
   rounded once, after summing, for display. The island's name links to the island detail.
-- S5: Given the page of S1, the region total line above the tables is `Region total: maintenance <m>, income <i>,
-  profit <p>` / `Summe der Region: Unterhalt <m>, Einkommen <i>, Gewinn <p>`, the same sums over all rows of all
+- S5: Given the page of S1, the region total line above the tables is `Region total: maintenance <m> · income <i> ·
+  profit <p>` / `Summe der Region: Unterhalt <m> · Einkommen <i> · Gewinn <p>`, the same sums over all rows of all
   islands of the region, formatted as S2 and S3.
 - S6: Given the rows of S2, they are ordered by profit, the lowest (the largest loss) first; ties by island name, then
   good name (both as shown, ordinal, letter case ignored), then island key (session GUID, island ID, area index), then
@@ -50,8 +49,7 @@ largest losses are.
 - S7: Given the page is open, when a tick of its profile is stored, or a catalog or an icon, then the page shows the new
   figures, names, icons and order without a reload; a trade-routes notice or a tick of another profile leaves it
   unchanged.
-- S8: Given the German language is chosen, every text of the page is German and the numbers show German grouping and
-  decimals (`1.234`, `1.234,50`).
+- S8: Given German is chosen, every text is German and numbers show German grouping and decimals (`1.234,50`).
 
 ## Errors and edge cases
 
@@ -112,7 +110,8 @@ largest losses are.
 - AC7: A stored tick, catalog or icon of the profile updates the open page without a reload; a trade-routes notice or a
   tick of another profile does not (S7).
 - AC8: `docs/USER_GUIDE.md` names, in English and German, the page and its columns, says that the profit is the game's
-  own value, and that the unit (per minute) is assumed from the game's reference names, no source stating it.
+  own value, that the sums cover all of the region's goods, the rows not listed included, and are rounded once, and
+  that the unit (per minute) is assumed from the game's reference names, no source stating it.
 - AC9: The view holds at most 500 rows of goods and the sums per island and region, no reference to the profile state or
   the tick, is built only for a page that asks for it, and its build cost on the largest tick the contract allows is
   measured; the page and its builder log nothing; no setting, stored data or contract changes (N2, N3, N4, N5).
@@ -126,18 +125,18 @@ largest losses are.
 
 ## Open questions
 
-- Which entries become rows? Answered: (Lead, from the issue's AC3) every island's first entry of each good, those with
-  building count 0 included, as on the efficiency page.
-- Which values can be missing? Answered: (code) only income: `ContractTickEntry` carries maintenance, profit and
-  building count as `int`, income as `float?`, the Companion sending a non-finite income as no value; the issue's
-  "values a tick does not carry" therefore means income, and an island without a good is no row (as on the efficiency).
+- Which entries become rows? Answered: (Lead, from the issue's AC3) every first entry, building count 0 included.
+- Which values can be missing? Answered: (code, `ContractTickEntry`) only income (`float?`; the others are `int`), so
+  the issue's "values a tick does not carry" means income (E1).
 - One table for the region or a section per island? Answered: (Lead) one table of goods over the region, so "largest
   loss first" compares across islands, plus a table of islands for the sums and the total line on top, the layout of the
   efficiency page; the Product Manager sees it at spec approval.
-- How is a deficit marked without colour alone? Answered: (Lead) by the minus sign, with the `Error` colour that meets
-  4.5:1 on surface in both themes ([`web-ui.md`](../../docs/areas/web-ui.md), *Contrast*), the rule the goods table's
-  delta already follows; a positive profit gets no colour, as the issue names only a deficit.
-- Number formats? Answered: (Lead) integers as counts, income (a float) as production.
+- How is a deficit marked without colour alone? Answered: (Lead) by the minus sign beside the `Error` colour (4.5:1 in
+  both themes, [`web-ui.md`](../../docs/areas/web-ui.md), *Contrast*), as the delta; a positive profit gets no colour.
+- Do the sums equal the sum of the listed rows, as the issue's AC2 words it? Answered: (Lead) no, deliberately: they
+  cover all rows of the island or region, the ones beyond the 500 listed included, and income is rounded once after
+  summing, so adding up the listed, rounded cells can differ (more than 500 rows, cent rounding); the efficiency and the
+  goods balance sum the same way, and the user guide says so (AC8).
 - Page name? Answered: (Lead) `Economics` / `Wirtschaft`, route segment `economics`; the Product Manager sees it at spec
   approval.
 
@@ -150,29 +149,17 @@ largest losses are.
   section like *Efficiency*, and the area in its *Not here*.
 - `docs/areas/README.md`: the index row of the new area, and the new area in the *Not here* of `web-pages`.
 
-## Challenge notes
+## Challenge
 
-I challenged spec.md in `/home/user/Censio/specs/feature-50-economics-view/spec.md` once, in mode `spec`. It holds up: I found no major objections and two minor ones.
+Spec challenge (Devil's Advocate, 0 major, 2 minor); both notes accepted.
 
-**Claims I checked against the code and documents (all hold):**
-- **Data types.** In `ContractTickEntry`, maintenance, profit and building count are `int` and income is `float?` (`src/Censio.Contracts/ContractTickEntry.cs:48,53,58`). `ContractRules.IsAllowed` accepts only null or a finite value (`src/Censio.Contracts/ContractRules.cs:95-97`). So E1's statement that only income can be missing is correct.
-- **Maintenance sign.** `docs/protocol.md:77` gives maintenance as "never negative, confirmed (sign)", and `docs/protocol.md:79` gives profit as within 1 of income minus maintenance. This matches E6 and the rule never to recompute profit.
-- **Formatters already exist.**
-  - `PageFormat.Number` gives a whole number with grouped thousands and is already used for the trade-routes counts.
-  - `PageFormat.Count` (no grouping) is what the goods table uses for buildings.
-  - `PageFormat.Rate(double?)` rounds to two decimals, midpoint away from zero, and turns negative zero into 0 (`src/Censio.Server/PageFormat.cs:37-53,129-143,207-215`).
-  - So the formats in S2 and S4 can be built without anything new.
-- **Island list link.** The links "Goods balance · Efficiency" sit in `src/Censio.Server/Components/Pages/RegionIslands.razor:11-14`, and `RegionPage` has only `Balance` and `Efficiency`. The S1 link fits the existing pattern.
-- **Not a duplicate.** No web page shows maintenance, income or profit today; only the Companion diagnostics window does. `docs/areas/web-pages.md:324` lists Economics as later feature #50.
-- **Copied patterns.** Layout, 500-row cap, tie order, live updates and memory follow `docs/areas/web-efficiency.md` consistently. The Error colour meets 4.5:1 on surface in both themes (`docs/areas/web-ui.md:97,109`).
-- **Fixtures.** The pipe fixtures (`tests/Censio.Pipe.Tests/Fixtures/*.jsonl`) are already used by `tests/Censio.Server.Tests` (`PageReaderTests.cs`, `TrendFixture.cs`), so AC1 can be tested.
+1. AC2 could pass on a build that recomputes profit, since real and anonymised entries keep profit within 1 of income
+   minus maintenance — accepted: the plan's *Tests per criterion* gives AC2 a builder test with a synthetic entry whose
+   profit is far from income minus maintenance (profit 7, income 30.4, maintenance 20) and one with income `null` and a
+   non-zero profit, asserting the row, the island sum and the region total carry the given profit.
+2. The spec departs from the issue's AC2 ("the sum of the listed rows") without saying so — accepted: an *Open
+   questions* entry names the difference for the Product Manager, and AC8 has the user guide say that the sums cover
+   all goods of the region, the unlisted rows included, rounded once.
 
-**Objections:**
-
-1. `minor`: AC2 could pass on a build that recomputes profit.
-   - **Why:** real entries carry a profit within 1 of income minus maintenance (`docs/protocol.md:79`), and the anonymiser keeps it that way (`src/Censio.Pipe/PipeFrameAnonymiser.cs:799-809`). A build that computes profit as income minus maintenance and rounds it to a whole number can therefore match the fixture values.
-   - **Instruction for the Tester:** test the "game's value, not recomputed" part of AC2 with a synthetic entry whose profit is clearly not income minus maintenance (for example profit 7 with income 30.4 and maintenance 20). Also use an entry with income `null` and a non-zero profit. Assert that the row, the island sum and the region total show and add the given profit.
-
-2. `minor`: the spec departs from the wording of the issue's AC2 without saying so.
-   - **Why:** the issue says "Island and region sums equal the sum of the listed rows". The spec (S4, E5, AC2) includes the rows beyond the 500 shown and rounds income once after summing. With more than 500 rows, or after cent rounding, a reader adding up the listed rows gets a different total.
-   - **Instruction for the Lead:** keep the behavior, which is the same as the efficiency and goods balance pages. Add an `Answered:` open question that names this difference from the issue's AC2, so the Product Manager sees it at spec approval. Have `docs/USER_GUIDE.md` (AC8) say that the sums cover all of the region's goods, including rows that are not listed, and are rounded once.
+Spec defect found while planning: S5's total line separated its figures with `, `, which next to the German decimal
+comma reads `Einkommen 5.678,50, Gewinn -30`; the figures are now separated by ` · `, as the page's other lines.
