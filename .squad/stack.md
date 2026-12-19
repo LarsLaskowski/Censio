@@ -47,7 +47,7 @@ profile and owned by this repository: keep it true when the build changes.
 
 | Name | Command |
 | ---- | ------- |
-| *Restore* | `dotnet restore Censio.slnx` |
+| *Restore* | `dotnet restore Censio.slnx && dotnet tool restore` |
 | *Format* (in the squad: by the member that changed the files, `.squad/team.md`) | `dotnet tool run reihitsu-format --force ./` |
 | *Format check* | `dotnet tool run reihitsu-format --check ./` (CI runs it too, after *Restore*) |
 | *Build* | `dotnet build Censio.slnx -c Release --no-restore` |
