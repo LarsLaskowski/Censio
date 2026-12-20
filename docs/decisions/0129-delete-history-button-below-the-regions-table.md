@@ -1,6 +1,6 @@
 # 0129: The delete-history button stands below the regions table, its hint below the button
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-20
 - **Area:** web-pages
 - **Source:** Issue #314

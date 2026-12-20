@@ -194,5 +194,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0126](0126-region-workforce-on-a-page-of-its-own-drill-down-built-per-selection.md) | Region workforce on a page of its own, the drill-down built per selection | Accepted | 2026-12-18 |
 | [0127](0127-goods-result-shows-the-total-table-only-for-two-or-more-regions.md) | The goods result shows the total table only for two or more regions | Accepted | 2026-12-20 |
 | [0128](0128-goods-result-tables-share-fixed-column-widths.md) | The goods result tables share fixed column widths | Accepted | 2026-12-20 |
-| [0129](0129-delete-history-button-below-the-regions-table.md) | The delete-history button stands below the regions table, its hint below the button | Proposed | 2026-12-20 |
+| [0129](0129-delete-history-button-below-the-regions-table.md) | The delete-history button stands below the regions table, its hint below the button | Accepted | 2026-12-20 |
 <!-- project:end index -->
