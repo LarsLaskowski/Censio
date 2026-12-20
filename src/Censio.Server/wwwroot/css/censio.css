@@ -67,3 +67,33 @@
         animation: none;
     }
 }
+
+.censio-frame .censio-result-table .mud-table-container {
+    overflow-x: auto;
+}
+
+.censio-frame .censio-result-table table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 44rem;
+}
+
+.censio-frame .censio-result-table table tr > th,
+.censio-frame .censio-result-table table tr > td {
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+}
+
+.censio-frame .censio-result-table table tr > :first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.censio-frame .censio-col-number {
+    width: 7rem;
+}
+
+.censio-frame .censio-col-link {
+    width: 6rem;
+}

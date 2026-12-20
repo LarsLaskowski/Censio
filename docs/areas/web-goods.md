@@ -31,6 +31,11 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
 - Only the field shows the typed text: the text is never put into an address or a link. Selecting a good, and any
   other change of the good in the address, empties the field; a reload or a copied address of a result shows the same
   profile and good with an empty field.
+- The search field, the result heading (`h2`), every region heading (`h3`), every result table and the text `No island carries
+  this good in the latest tick.` stand 16 pixels (MudBlazor's `mt-4`) below the element before them. The result tables
+  share fixed column widths: each figure column is 7rem wide, the link column 6rem, the island column takes the rest, and
+  a cell has 8 pixels of padding left and right. A table is at least 44rem wide; below that width each table scrolls
+  sideways on its own. Figures, headers and the link stay on one line; an island name wraps inside its column.
 
 ### List and matching
 
@@ -64,8 +69,8 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
   link to its goods table and the last cell holds the link `Charts` / `Diagramme` to the good's page on that island
   ([`web-charts.md`](web-charts.md)). The figures are formatted and the delta coloured as on the goods table; the number
   columns are right-aligned.
-- The last row of a region's table is `Sum` / `Summe`. After the regions one more table with the same header and the single
-  row `Total` / `Gesamt` follows.
+- The last row of a region's table is `Sum` / `Summe`. With two or more regions one more table with the same header and the
+  single row `Total` / `Gesamt` follows the regions; with one region the region's `Sum` row is the only total.
 - An island that carries the good twice is listed and summed with its first entry only. A value an entry does not carry is `–`;
   a sum is that of the islands that carry the value and `–` when none does. The buildings are whole numbers summed in 64 bits.
 - Sums are formed from the raw values widened to `double` and rounded once when shown, as the goods balance does
@@ -111,6 +116,8 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
 
 ## Related decisions
 
+- [`decisions/0127-goods-result-shows-the-total-table-only-for-two-or-more-regions.md`](../decisions/0127-goods-result-shows-the-total-table-only-for-two-or-more-regions.md) — the total table follows only with two or more regions.
+- [`decisions/0128-goods-result-tables-share-fixed-column-widths.md`](../decisions/0128-goods-result-tables-share-fixed-column-widths.md) — the result tables share fixed column widths.
 - [`decisions/0123-goods-search-page-keeps-the-latest-ticks-goods-and-matches-both-shown-names.md`](../decisions/0123-goods-search-page-keeps-the-latest-ticks-goods-and-matches-both-shown-names.md) — the page keeps the latest tick's goods in its view and matches the typed text against both shown names.
 - [`decisions/0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md`](../decisions/0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md) — the sums of raw values rounded once, which the result's sums follow.
 
