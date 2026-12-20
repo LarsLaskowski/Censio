@@ -95,7 +95,7 @@ public partial class GoodsSearch
     }
 
     /// <summary>
-    /// Gives the tables of a result: one per region with islands, then the total.
+    /// Gives the tables of a result: one per region with islands, then the total when there are two or more regions.
     /// </summary>
     /// <param name="result">The result</param>
     /// <returns>The tables with their region, island rows, label of the sum row and sums</returns>
@@ -106,7 +106,10 @@ public partial class GoodsSearch
             yield return (region, PageNames.OrderIslands(region.Islands, row => row.Key, row => row.Name, Language), Texts.RowSum, region.Sum);
         }
 
-        yield return (null, [], Texts.RowTotal, result.Total);
+        if (result.Regions.Count > 1)
+        {
+            yield return (null, [], Texts.RowTotal, result.Total);
+        }
     }
 
     #endregion // Methods

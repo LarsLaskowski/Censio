@@ -113,6 +113,21 @@ public sealed class GoodsSearchTests
     private const string RowSelector = "tbody tr";
 
     /// <summary>
+    /// MudBlazor's spacing class that puts 16 px above an element.
+    /// </summary>
+    private const string SpacingClass = "mt-4";
+
+    /// <summary>
+    /// The selector of the result's tables.
+    /// </summary>
+    private const string TableSelector = ".censio-result-table";
+
+    /// <summary>
+    /// The classes of the columns of every result table, in order.
+    /// </summary>
+    private const string ColumnClasses = "censio-col-island|censio-col-number|censio-col-number|censio-col-number|censio-col-number|censio-col-link";
+
+    /// <summary>
     /// The selector of the search field.
     /// </summary>
     private const string FieldSelector = "input";
@@ -212,6 +227,7 @@ public sealed class GoodsSearchTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC2")]
+    [TestCategory("AC1")]
     [DataRow(UiLanguage.English, "Clay", "No island carries this good in the latest tick.")]
     [DataRow(UiLanguage.German, "Lehm", "Keine Insel führt diese Ware im letzten Tick.")]
     public async Task GoodsSearchUncarriedGoodShowsNoIslandText(UiLanguage language, string name, string expected)
@@ -232,7 +248,130 @@ public sealed class GoodsSearchTests
 
         Assert.AreEqual(name, page.Find("h2").TextContent.Trim(), "The result heading should stay with the good's shown name");
         Assert.IsEmpty(page.FindAll("table"), "A good no island carries should show no table");
+        Assert.IsTrue(page.FindAll("p").Single(paragraph => paragraph.TextContent.Trim() == expected).ClassList.Contains(SpacingClass), "The text of E2 should carry the spacing class");
         Assert.DoesNotContain(NotFoundText, PageTestHost.Text(page), "A well-formed good no island carries should not show the not-found text");
+    }
+
+    /// <summary>
+    /// A result of two regions carries MudBlazor's spacing class on the search field, the good's heading, each region heading
+    /// and each result table, and none of the headings and tables carries an inline style.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task GoodsSearchResultElementsCarrySpacingClass()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreTwoRegionResultAsync(host);
+
+        // Act
+        var page = Render(host, UiLanguage.English, ProfileText, WoodText);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll(TableSelector).Count == 3, PageTestHost.WaitBound);
+
+        var spaced = page.FindAll("h2").Concat(page.FindAll("h3")).Concat(page.FindAll(TableSelector)).ToList();
+
+        Assert.HasCount(6, spaced, "The result should show one good heading, two region headings and three tables");
+        Assert.IsTrue(spaced.All(element => element.ClassList.Contains(SpacingClass)), "The good's heading, each region heading and each table should carry the spacing class");
+        Assert.IsEmpty(spaced.Where(element => element.HasAttribute("style")).ToList(), "No heading or table should carry an inline style");
+        Assert.IsTrue(FieldCarriesSpacing(page), "The search field's root element should carry the spacing class");
+    }
+
+    /// <summary>
+    /// With two regions the total table is a table of its own that carries the spacing class, so it stands 16 px below the
+    /// last region's table, and it holds only the total row.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task GoodsSearchRenderSeparatesTotalTableBySpacing()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreTwoRegionResultAsync(host);
+
+        // Act
+        var page = Render(host, UiLanguage.English, ProfileText, WoodText);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll(TableSelector).Count == 3, PageTestHost.WaitBound);
+
+        var tables = page.FindAll(TableSelector);
+
+        Assert.IsTrue(tables.All(table => table.ClassList.Contains(SpacingClass)), "Every table, the total table included, should carry the spacing class");
+        Assert.AreEqual("Total|3.00|3.00|+3.00|2", string.Join(';', tables[2].QuerySelectorAll("tbody tr").Select(DescribeRow)), "The last table should hold only the total row");
+    }
+
+    /// <summary>
+    /// A result of exactly one region renders one table with the region's island rows and its sum row and no total row.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="expected">The expected rows, joined by <c>;</c></param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(UiLanguage.English, "Alpha|1.00|1.00|+1.00|1;Sum|1.00|1.00|+1.00|1")]
+    [DataRow(UiLanguage.German, "Alpha|1,00|1,00|+1,00|1;Summe|1,00|1,00|+1,00|1")]
+    public async Task GoodsSearchSingleRegionShowsSumWithoutTotal(UiLanguage language, string expected)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        // Act
+        var page = Render(host, language, ProfileText, WoodText);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreEqual(expected, string.Join(';', Describe(page)), "The one region should show its island rows and its sum row only");
+        Assert.HasCount(1, page.FindAll("table"), "A result of one region should render one table");
+        Assert.DoesNotContain("Total", PageTestHost.Text(page), "A result of one region should show no total row in English");
+        Assert.DoesNotContain("Gesamt", PageTestHost.Text(page), "A result of one region should show no total row in German");
+    }
+
+    /// <summary>
+    /// Every result table of a result carries the same colgroup of six columns, so the columns stand at the same positions
+    /// whatever the cells hold.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task GoodsSearchResultTablesShareColumnGroup()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreRegionCatalogAsync(host);
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                     0,
+                                                     PageTestHost.Island(Session, 1, "A", PageTestHost.Entry(Wood, 0f, 0f, 0f, 1, 100f)),
+                                                     PageTestHost.Island(Session, 2, "A very long island name that needs the whole width of its column and more", PageTestHost.Entry(Wood, 12345f, 12345f, 12345f, 12345, 100f)),
+                                                     PageTestHost.Island(OtherSession, 1, "Delos", PageTestHost.Entry(Wood, 1f, 1f, 1f, 1, 100f))));
+
+        // Act
+        var page = Render(host, UiLanguage.English, ProfileText, WoodText);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll(TableSelector).Count == 3, PageTestHost.WaitBound);
+
+        var groups = page.FindAll($"{TableSelector} table").Select(table => string.Join('|', table.QuerySelectorAll("colgroup col").Select(column => column.ClassName))).ToList();
+
+        Assert.HasCount(3, groups, "The result should show three tables");
+        Assert.IsTrue(groups.All(group => group == ColumnClasses), "Every table should carry the same colgroup of the island, four number and the link column");
     }
 
     /// <summary>
@@ -361,14 +500,14 @@ public sealed class GoodsSearchTests
         await WaitForListAsync(list, 2);
         await TypeAsync(list, clock, "o");
         await list.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Wood"), ListNames(list), "The typed text should narrow the list first"), PageTestHost.WaitBound);
-        await result.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|1.00|1.00|-2.00|1", "Sum|1.00|1.00|-2.00|1", "Total|1.00|1.00|-2.00|1"), Describe(result), "The result should show the first tick's figures"), PageTestHost.WaitBound);
+        await result.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|1.00|1.00|-2.00|1", "Sum|1.00|1.00|-2.00|1"), Describe(result), "The result should show the first tick's figures"), PageTestHost.WaitBound);
 
         // Act
         await host.StoreTicksAsync(PageTestHost.Tick(_profile, 10, PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(Wood, 1f, 6f, -5f, 2, 100f), PageTestHost.Entry(Clay, 1f, 1f, 1f, 1, 100f), PageTestHost.Entry(Stone, 1f, 1f, 1f, 1, 100f))));
 
         // Assert
         await list.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Stone", "Wood"), ListNames(list), "The list should show the new tick's goods under the kept text"), PageTestHost.WaitBound);
-        await result.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|1.00|6.00|-5.00|2", "Sum|1.00|6.00|-5.00|2", "Total|1.00|6.00|-5.00|2"), Describe(result), "The result should show the new tick's figures"), PageTestHost.WaitBound);
+        await result.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|1.00|6.00|-5.00|2", "Sum|1.00|6.00|-5.00|2"), Describe(result), "The result should show the new tick's figures"), PageTestHost.WaitBound);
 
         Assert.AreEqual("o", FieldText(list), "The field should keep its text");
         Assert.AreEqual(_baseReceiveTime.AddSeconds(10), list.FindComponent<DataStatus>().Instance.AsOf, "The list's as-of time should be the new tick's");
@@ -447,7 +586,7 @@ public sealed class GoodsSearchTests
     [TestMethod]
     [TestCategory("AC4")]
     [DataRow(null, "Good 7")]
-    [DataRow(WoodText, "Alpha|1.00|1.00|-1.00|1;Sum|1.00|1.00|-1.00|1;Total|1.00|1.00|-1.00|1")]
+    [DataRow(WoodText, "Alpha|1.00|1.00|-1.00|1;Sum|1.00|1.00|-1.00|1")]
     public async Task GoodsSearchOtherProfileOrTradeRoutesNoticeLeavesPage(string? good, string shown)
     {
         // Arrange
@@ -576,7 +715,7 @@ public sealed class GoodsSearchTests
         var page = Render(host, UiLanguage.English, ProfileText, WoodText);
 
         // Assert
-        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 2, PageTestHost.WaitBound);
 
         Assert.IsEmpty(page.FindAll("button").Where(button => button.TextContent.Trim() == "Delete history").ToList(), "The page should offer no Delete history button");
     }
@@ -819,7 +958,7 @@ public sealed class GoodsSearchTests
         source.ReleaseReads();
 
         // Assert
-        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+5.00|4", "Sum|2.00|2.00|+5.00|4", "Total|2.00|2.00|+5.00|4"), Describe(page), "The page should show the result of the good of its new address"), PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+5.00|4", "Sum|2.00|2.00|+5.00|4"), Describe(page), "The page should show the result of the good of its new address"), PageTestHost.WaitBound);
 
         Assert.AreSequenceEqual([_profile, _profile], source.Reads.ToList(), "The page should read the new good once the old read ended");
         Assert.IsEmpty(markups.Where(markup => markup.Contains("-1.00", StringComparison.Ordinal)).ToList(), "The page should never show the result of the good of its old address");
@@ -851,7 +990,7 @@ public sealed class GoodsSearchTests
         var page = Render(host, language, ProfileText, WoodText);
 
         // Assert
-        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 4, PageTestHost.WaitBound);
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
 
         var alpha = new IslandKey(Session, 1, 0);
         var beta = new IslandKey(Session, 2, 0);
@@ -884,7 +1023,7 @@ public sealed class GoodsSearchTests
         var page = Render(host, UiLanguage.English, ProfileText, WoodText);
 
         // Assert
-        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 2, PageTestHost.WaitBound);
 
         Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result heading should name the good of the address");
         Assert.AreEqual($"/icons/{IconReference(Wood)}", page.Find("h2 img").GetAttribute("src"), "The result heading should show the good's icon");
@@ -920,7 +1059,7 @@ public sealed class GoodsSearchTests
         page.Render(parameters => parameters.Add(search => search.Good, WoodText));
 
         // Assert
-        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 2, PageTestHost.WaitBound);
 
         Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result of the selected good should show");
         Assert.AreEqual(string.Empty, FieldText(page), "Selecting a good should empty the field");
@@ -945,7 +1084,7 @@ public sealed class GoodsSearchTests
 
         var page = Render(host, UiLanguage.English, ProfileText, WoodText);
 
-        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 2, PageTestHost.WaitBound);
         await TypeAsync(page, clock, "LEH");
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Clay"), ListNames(page), "Typing over the result should show the matching list"), PageTestHost.WaitBound);
 
@@ -956,7 +1095,7 @@ public sealed class GoodsSearchTests
         await TypeAsync(page, clock, string.Empty);
 
         // Assert
-        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 2, PageTestHost.WaitBound);
 
         Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "Emptying the field should show the result again");
         Assert.IsEmpty(page.FindAll(ListSelector), "Emptying the field should hide the list");
@@ -981,7 +1120,7 @@ public sealed class GoodsSearchTests
 
         var page = Render(host, UiLanguage.English, ProfileText, WoodText);
 
-        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 2, PageTestHost.WaitBound);
         await TypeAsync(page, clock, "woo");
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(PageAddress.GoodsResultLink(_profile, Wood)), ListLinks(page), "The list should link the good to the address already shown"), PageTestHost.WaitBound);
 
@@ -993,7 +1132,7 @@ public sealed class GoodsSearchTests
         await page.WaitForAssertionAsync(() => Assert.AreEqual(string.Empty, FieldText(page), "Selecting the shown good from the list should empty the field"), PageTestHost.WaitBound);
 
         Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result heading of the good should show again");
-        Assert.HasCount(2, page.FindAll("table"), "The result tables of the region and the total should show again");
+        Assert.HasCount(1, page.FindAll("table"), "The result table of the region should show again, without a total table");
         Assert.IsEmpty(page.FindAll(ListSelector), "The result should show in place of the list");
     }
 
@@ -1021,17 +1160,17 @@ public sealed class GoodsSearchTests
 
         page.Render(parameters => parameters.Add(search => search.Good, WoodText));
 
-        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 3, PageTestHost.WaitBound);
+        await page.WaitForStateAsync(() => page.FindAll(RowSelector).Count == 2, PageTestHost.WaitBound);
 
         // Act
         await host.StoreTicksAsync(PageTestHost.Tick(_profile, 10, PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(Wood, 2f, 2f, 1f, 1, 100f))));
-        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+1.00|1", "Sum|2.00|2.00|+1.00|1", "Total|2.00|2.00|+1.00|1"), DescribeShown(page), "The tick should replace the shown view"), PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+1.00|1", "Sum|2.00|2.00|+1.00|1"), DescribeShown(page), "The tick should replace the shown view"), PageTestHost.WaitBound);
 
         // One more render of the same view, so that the renderer's previous render tree, which still holds the frames of the
         // earlier view, is replaced as well: only what the page itself keeps can hold the earlier view then
         page.Render();
 
-        Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+1.00|1", "Sum|2.00|2.00|+1.00|1", "Total|2.00|2.00|+1.00|1"), DescribeShown(page), "The render should show the same result");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|2.00|2.00|+1.00|1", "Sum|2.00|2.00|+1.00|1"), DescribeShown(page), "The render should show the same result");
 #pragma warning disable S1215 // The test checks that the page leaves an earlier view collectable, which only a collection shows
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -1194,6 +1333,44 @@ public sealed class GoodsSearchTests
                                       PageTestHost.GoodEntry(Clay, "Clay", "Lehm", null),
                                       PageTestHost.GoodEntry(Stone, "Stone", "Stein", null),
                                       PageTestHost.GoodEntry(Salt, "Salt", "Salz", null));
+    }
+
+    /// <summary>
+    /// Stores the region catalog and a tick with the good <c>Wood</c> on two islands of <c>Latium</c> and one of <c>Albion</c>,
+    /// so the result has two regions and a total of production 3, consumption 3, delta 3 and buildings 2 (1 + 0 + 1).
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <returns>A task that completes when the data is stored</returns>
+    private static async Task StoreTwoRegionResultAsync(PageTestHost host)
+    {
+        await StoreRegionCatalogAsync(host);
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                     0,
+                                                     PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(Wood, 1f, 1f, 1f, 1, 100f)),
+                                                     PageTestHost.Island(Session, 2, Beta, PageTestHost.Entry(Wood, 1f, 1f, 1f, 0, 100f)),
+                                                     PageTestHost.Island(OtherSession, 1, "Delos", PageTestHost.Entry(Wood, 1f, 1f, 1f, 1, 100f))));
+    }
+
+    /// <summary>
+    /// Tells whether the search field's root element, an ancestor of its input, carries the spacing class.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns><see langword="true" /> when an ancestor of the input carries the spacing class</returns>
+    private static bool FieldCarriesSpacing(IRenderedComponent<GoodsSearch> page)
+    {
+        var element = page.Find(FieldSelector).ParentElement;
+
+        while (element is not null)
+        {
+            if (element.ClassList.Contains(SpacingClass))
+            {
+                return true;
+            }
+
+            element = element.ParentElement;
+        }
+
+        return false;
     }
 
     /// <summary>
