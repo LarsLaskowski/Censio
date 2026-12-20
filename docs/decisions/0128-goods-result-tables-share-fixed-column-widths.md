@@ -18,27 +18,34 @@ font is fetched from elsewhere ([`web-ui.md`](../areas/web-ui.md), *Resources*).
 
 ## Options considered
 
-1. **One shared class on every result table, a fixed table layout and the same `<colgroup>` of six column classes with
-   percentage widths** (chosen) — keeps one table per region with its heading as today, so the region links, the row
-   order and the tests that read them stay; the widths are set once in `censio.css`. A headless Chrome probe with
-   MudBlazor 9.16.0's style sheet showed every header cell at the same left and right edge in three tables of different
-   content.
-2. **One single table with one `<tbody>` per region**, the region heading as a full-width row and the total in a final
-   body — aligns by construction, but moves the region headings (`h3` links) into table rows, changes the document outline
-   and the hover rows, and rewrites the markup the existing tests read.
-3. **Fixed pixel widths per column** — aligned too, but too wide for a narrow window and too narrow for a wide one.
+1. **One shared class on every result table, a fixed table layout, the same `<colgroup>` of six column classes, fixed
+   widths for the figure and link columns with the island column taking the rest, and one shared minimum width with
+   sideways scrolling below it** (chosen) — keeps one table per region with its heading as today, so the region links,
+   the row order and the tests that read them stay; the widths are set once in `censio.css`. A headless Chrome probe in
+   a reproduction of the frame (open 240 px drawer, container gutters, MudBlazor 9.16.0's style sheet and the theme's
+   14 px text) put every header cell at the same edges in three tables of different content at 1280 and 1000 px windows,
+   with no figure, header or link on two lines.
+2. **Percentage widths for every column** (the plan's first draft: island 30 %, the others 14 %) — aligned, but in the
+   real frame a 1000 px window leaves a 712 px table, and 14 % wrapped `Consumption`, `12.345,67` and `Diagramme`.
+3. **One single table with one `<tbody>` per region**, the region heading as a full-width row and the total in a final
+   body — aligns by construction, also while scrolling, but moves the region headings (`h3` links) into table rows,
+   changes the document outline and the hover rows, and rewrites the markup the existing tests read.
 
 ## Decision
 
 Every table of a goods result carries the class `censio-result-table`, a fixed table layout and the same `<colgroup>`
-with the column classes `censio-col-island`, `censio-col-number` (four times) and `censio-col-link`, whose percentage
-widths are defined once in `wwwroot/css/censio.css`; a cell's content wraps inside its column. The widths are stated in
-[`web-goods.md`](../areas/web-goods.md), *Layout*.
+with the column classes `censio-col-island`, `censio-col-number` (four times) and `censio-col-link`; the figure and link
+columns have fixed widths and stay on one line, the island column takes the rest and wraps, and every table has the same
+minimum width, below which its container scrolls sideways. The values are defined once in `wwwroot/css/censio.css` and
+stated in [`web-goods.md`](../areas/web-goods.md), *Layout*.
 
 ## Consequences
 
-- Column positions no longer depend on content: a long island name wraps instead of widening its column, and in a very
-  narrow window a figure or a header can break inside its cell rather than overlap the next one.
-- The widths are a guess at the content (island names up to about 30 % of the table, `Diagramme` and `12.345,67` within
-  14 %); changing them is an edit of `censio.css` alone.
+- Column positions no longer depend on content: a long island name wraps instead of widening its column, and figures,
+  headers and the link never break.
+- The widths are sized to the widest texts measured at 14 px (`Consumption`, a ten-digit building count, `Diagramme`) with
+  a narrower cell padding than MudBlazor's dense default; a longer header text or a larger theme font needs new widths,
+  an edit of `censio.css` alone.
+- Below the minimum width (a window narrower than about 1000 px with the drawer open) each table scrolls on its own, so
+  the columns line up only while the tables are scrolled alike; closing the drawer widens the tables again.
 - The other data pages keep their automatic layout; the regions page has an issue of its own.
