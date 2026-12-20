@@ -12,3 +12,4 @@ are quoted in full.
 | 2026-12-20 17:23 | 5 Analyzer baseline | Orchestrator | Plan fact 5 confirmed: analyzer gate on a scratch clone with harmless edits in Regions.razor and RegionsTests.cs: 0 diagnostics, PASS |
 | 2026-12-20 17:24 | 6 Implement | Dev | RESULT: DONE, Regions.razor block moved below table, docs updated, 44 Regions tests green, image check passed (sonnet/medium · 80,574 tokens · 9 tool uses · 518 s · 18 in · 3,930 out · 588,424 cache read · 79,475 cache write · 177,854 weighted) |
 | 2026-12-20 17:26 | 6 Coverage | Tester | RESULT: PASS, 5 plan tests written, 49/49 Regions tests green, 4 new fail on base (sonnet/medium · 91,013 tokens · 10 tool uses · 635 s · 18 in · 6,879 out · 685,258 cache read · 43,645 cache write · 157,495 weighted) |
+| 2026-12-20 17:26 | 6 Documentation | Orchestrator | written in 6 Implement |
