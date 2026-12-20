@@ -154,3 +154,60 @@ no contract, store or version change; names stay text.
 
 - Spacing of the list branch (the `ul` and its texts under the field): the issue puts the list out of scope.
 - The regions page and the other data pages (their own issue).
+
+## Challenge notes
+
+Devil's Advocate, plan mode, issue #313 (`/home/user/Censio/specs/issue-313/plan.md`, records `/home/user/Censio/docs/decisions/0127-goods-result-shows-the-total-table-only-for-two-or-more-regions.md` and `/home/user/Censio/docs/decisions/0128-goods-result-tables-share-fixed-column-widths.md`)
+
+Most of the plan holds up. I checked these points and they are correct:
+- The root cause in `GoodsSearch.razor.cs` lines 102–110: the last `yield return` always runs.
+- `MudSimpleTable` takes a `Class` and puts `<table>` around its child content, so the plan's `<colgroup>` before `<thead>` is valid.
+- MudBlazor sets `.mud-simple-table table{width:100%}`.
+- Every test line the plan lists in `tests/Censio.Server.Tests/GoodsSearchTests.cs` is right: lines 364, 371, 450, 822, 1028 and 1034 (the `Total|` lines), the row-count waits, and `HasCount(2, … "table")` at line 996.
+- Spacing with `mt-4` and the condition `Regions.Count > 1` meet the issue's criteria AC1–AC5.
+
+### Objection 1 (major): the column widths are too narrow in the real layout, and the probe that should catch this does not use the real layout
+
+The issue requires widths "wide enough for the longest island name and for `Diagramme` / `Charts`" and figures that "stand exactly above each other". The plan's widths do not meet that in the real page:
+- **Real table width.** `MainLayout.razor` opens a persistent `MudDrawer` by default (`_drawerOpen = true`, `MainLayout.razor.cs` line 65; MudBlazor's drawer is 240 px wide). Inside it, `MudContainer` has 24 px gutters on each side. So at a 1000 px window the table is about 712 px wide, not 1000 px.
+- **Space per column.** A 14 % column is then about 100 px. The dense padding of `MudSimpleTable` is `6px 16px` (`MudBlazor.min.css` 9.16.0), which leaves about 68 px for text.
+- **What I ran.** Headless Chrome with MudBlazor 9.16.0's CSS and the plan's four rules, the table at 712 px and at 600 px, 14 px text. In the files under `/tmp/claude-0/s/071692836707/scratchpad/p313/` these cells wrapped onto two lines (40 px high instead of 20 px): the headers `Production`, `Consumption` and `Buildings`, the figures `12.345,67` and `+12.345,67`, and the link `Diagramme`.
+- **Why it matters.** With `overflow-wrap: anywhere` a figure breaks in the middle (for example `12.345,` / `67`), and the existing test fixture already uses the 10-digit `2147483652`.
+- **Why the plan misses it.** Fact 6 and the step-6 `check:` both lay the markup out in a bare `<div class="censio-frame">` at the window width. That has no drawer, no container gutters and no theme font size, so they cannot catch this.
+
+What the Lead should change in the plan:
+1. Run the probe and the `check:` inside the real frame: drawer open, `MudContainer` gutters, windows of 1280 px and 1000 px. Report both that the column edges line up and that no header, figure or link wraps.
+2. Keep the four figure columns and the link column on one line (`white-space: nowrap`). Only the island column may wrap or get an ellipsis with a `title`.
+3. Pick widths that hold in that frame. One option is a `min-width` on `.censio-result-table table`, the same in every table, with horizontal scrolling on its container. It keeps the columns aligned below that width.
+4. Update record 0128 (*Consequences*: "`Diagramme` and `12.345,67` within 14 %") and the *Layout* text in `web-goods.md` to match.
+
+### No minor objections
+
+## Security notes
+
+Security plan review: specs/issue-313/plan.md (records 0127 and 0128), base origin/main (ebda1b0)
+
+**Tier:** `standard` is right. The plan creates, changes or removes no security control. It changes no limit, auth, token, logging, outbound call, resource loading or CSP behavior.
+
+**Security areas touched:** the plan names "Logging and showing external data" (`GoodsSearch`, `.squad/project.md` line 26), and that is the complete list. No other area is touched: there are no CI, Docker or build changes and no new dependency.
+
+What I read:
+- `/home/user/Censio/src/Censio.Server/Components/Pages/GoodsSearch.razor`
+- `/home/user/Censio/src/Censio.Server/Components/Pages/GoodsSearch.razor.cs` (`ResultTables`, lines 102-110)
+- `/home/user/Censio/src/Censio.Server/wwwroot/css/censio.css`
+- `/home/user/Censio/docs/areas/web-goods.md` (*Logging*, lines 109-110: names shown as text, never as markup)
+- `/home/user/Censio/docs/areas/web-pages.md` (lines 239 and 249: the only CSP headers are `frame-ancestors 'self'` and the icon endpoint's own; neither restricts page styles)
+- record 0128
+
+Findings for showing external data:
+- **Attributes:** the new `class` values (`mt-4`, `censio-result-table`, `censio-col-*`) and the `<colgroup>` are constant strings. No island, region or good name, and no search text, goes into an attribute.
+- **Text rendering:** names still render through `@...` text expressions. The plan adds no `MarkupString` and no raw HTML.
+- **No inline `style`:** AC1 forbids it, and nothing reaches CSS from external data.
+- **CSS rules:** the four new rules in `censio.css` use no `url()`, `@import` or font. No resource is fetched from elsewhere, so the `web-ui.md` *Resources* guarantee holds, as the *Architecture check* says.
+- **Long names:** `overflow-wrap: anywhere` with `table-layout: fixed` keeps a long external island name inside its column. It wraps instead of widening the table or running into the next column, which is no worse than today.
+- **Hiding the total:** the total table is dropped only when it would repeat the one region's `Sum`. No data is lost or misattributed.
+- **Logging:** nothing new is logged, so the *Logger arguments* check does not apply.
+
+The plan has no parser or input guard, no resource-bound claim, and no security property that depends on measured or library behavior. Fact 5a is unverified, but it concerns layout only, and the Tester's AC6 test pins it. So no measurement from me was needed and I ran none.
+
+No blocking or non-blocking security findings.
