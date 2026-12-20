@@ -325,8 +325,8 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
 - [`decisions/0077-page-address-carries-the-shown-profile.md`](../decisions/0077-page-address-carries-the-shown-profile.md) — the page address carries the shown profile.
 - [`decisions/0078-times-shown-at-the-browsers-utc-offset.md`](../decisions/0078-times-shown-at-the-browsers-utc-offset.md) — times are shown at the browser's UTC offset for the instant.
 - [`decisions/0085-deletion-only-from-pages-opened-by-a-trusted-host.md`](../decisions/0085-deletion-only-from-pages-opened-by-a-trusted-host.md) — the deletion of a profile's history only from a page opened by a trusted host.
-- [`decisions/0129-delete-history-button-below-the-regions-table.md`](../decisions/0129-delete-history-button-below-the-regions-table.md) — the delete-history button stands below the regions table, its hint below the button.
 - [`decisions/0086-charts-drawn-with-mudblazors-own-time-series-chart.md`](../decisions/0086-charts-drawn-with-mudblazors-own-time-series-chart.md) — the charts of the good's page and the island overview are MudBlazor's own time-series chart.
+- [`decisions/0129-delete-history-button-below-the-regions-table.md`](../decisions/0129-delete-history-button-below-the-regions-table.md) — the delete-history button stands below the regions table, its hint below the button.
 
 ## Not here
 
