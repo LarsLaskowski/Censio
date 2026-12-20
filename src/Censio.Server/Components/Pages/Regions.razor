@@ -14,21 +14,13 @@
 {
     <DataStatus AsOf="View?.AsOf" />
 }
-@if (Profile is not null && Mode != PageMode.NotFound)
-{
-    <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="@(DeletionAllowed == false)" OnClick="OpenDeleteDialog">@Texts.DeleteHistory</MudButton>
-    @if (DeletionAllowed == false)
-    {
-        <span class="mud-typography mud-typography-body2">@Texts.DeleteHistoryHostRefused</span>
-    }
-}
 @if (StatusText is { } status)
 {
     <p>@status</p>
 }
 else if (View is { } shown)
 {
-    <MudSimpleTable Dense="true" Hover="true">
+    <MudSimpleTable Dense="true" Hover="true" Class="mt-4">
         <thead>
             <tr>
                 <th>@Texts.ColumnRegion</th>
@@ -51,6 +43,16 @@ else if (View is { } shown)
             }
         </tbody>
     </MudSimpleTable>
+}
+@if (Profile is not null && Mode != PageMode.NotFound)
+{
+    <div class="mt-4">
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="@(DeletionAllowed == false)" OnClick="OpenDeleteDialog">@Texts.DeleteHistory</MudButton>
+        @if (DeletionAllowed == false)
+        {
+            <p class="mud-typography mud-typography-body2 mt-2">@Texts.DeleteHistoryHostRefused</p>
+        }
+    </div>
 }
 @if (Profile is not null)
 {
