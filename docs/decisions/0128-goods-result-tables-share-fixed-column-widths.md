@@ -1,6 +1,6 @@
 # 0128: The goods result tables share fixed column widths
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-20
 - **Area:** web-goods
 - **Source:** Issue #313

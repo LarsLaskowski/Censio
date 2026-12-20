@@ -192,6 +192,6 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0124](0124-region-efficiency-on-a-page-of-its-own-from-the-latest-ticks-first-entries.md) | Region efficiency on a page of its own, from the latest tick's first entries | Accepted | 2026-12-17 |
 | [0125](0125-region-economics-on-a-page-of-its-own-with-the-games-profit-summed.md) | Region economics on a page of its own, with the game's profit summed | Accepted | 2026-12-18 |
 | [0126](0126-region-workforce-on-a-page-of-its-own-drill-down-built-per-selection.md) | Region workforce on a page of its own, the drill-down built per selection | Accepted | 2026-12-18 |
-| [0127](0127-goods-result-shows-the-total-table-only-for-two-or-more-regions.md) | The goods result shows the total table only for two or more regions | Proposed | 2026-12-20 |
-| [0128](0128-goods-result-tables-share-fixed-column-widths.md) | The goods result tables share fixed column widths | Proposed | 2026-12-20 |
+| [0127](0127-goods-result-shows-the-total-table-only-for-two-or-more-regions.md) | The goods result shows the total table only for two or more regions | Accepted | 2026-12-20 |
+| [0128](0128-goods-result-tables-share-fixed-column-widths.md) | The goods result tables share fixed column widths | Accepted | 2026-12-20 |
 <!-- project:end index -->

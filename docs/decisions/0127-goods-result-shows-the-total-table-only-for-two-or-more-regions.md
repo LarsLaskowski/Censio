@@ -1,6 +1,6 @@
 # 0127: The goods result shows the total table only for two or more regions
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-20
 - **Area:** web-goods
 - **Source:** Issue #313
