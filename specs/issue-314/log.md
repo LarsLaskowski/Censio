@@ -14,3 +14,4 @@ are quoted in full.
 | 2026-12-20 17:26 | 6 Coverage | Tester | RESULT: PASS, 5 plan tests written, 49/49 Regions tests green, 4 new fail on base (sonnet/medium · 91,013 tokens · 10 tool uses · 635 s · 18 in · 6,879 out · 685,258 cache read · 43,645 cache write · 157,495 weighted) |
 | 2026-12-20 17:26 | 6 Documentation | Orchestrator | written in 6 Implement |
 | 2026-12-20 17:29 | 7 Gate stamp | Orchestrator | PASS on ac31c43b66b11b8c5c564b68fb995965ba93fb7b (tier trivial): Format check pass; Analyzer gate pass; Test with coverage pass; Coverage gate pass; decision-check.py pass; scope-check.py pass · figure-check.py 0 hit(s) |
+| 2026-12-20 17:31 | 8 Review | Reviewer | VERDICT: BLOCKING 0 \| NON-BLOCKING 1 on ac31c43b66b11b8c5c564b68fb995965ba93fb7b; 1 verbatim: move 0129 line after 0086 in web-pages.md Related decisions (opus/medium · 49,995 tokens · 6 tool uses · 934 s · 12 in · 3,654 out · 172,255 cache read · 48,780 cache write · 175,740 weighted) |
