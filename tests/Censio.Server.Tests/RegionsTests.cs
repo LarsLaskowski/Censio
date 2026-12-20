@@ -141,6 +141,8 @@ public sealed class RegionsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC9")]
+    [TestCategory("AC3")]
+    [TestCategory("AC4")]
     [DataRow(UiLanguage.English, "Delete history", "Deleting needs this page opened by IP address or as localhost, or by a host name the setting AllowedHosts lists.")]
     [DataRow(UiLanguage.German, "Verlauf löschen", "Löschen setzt voraus, dass diese Seite über die IP-Adresse oder localhost geöffnet wurde, oder über einen Hostnamen, den die Einstellung AllowedHosts nennt.")]
     public async Task RegionsProfileAddressOffersDeleteHistory(UiLanguage language, string label, string refusal)
@@ -177,6 +179,7 @@ public sealed class RegionsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC9")]
+    [TestCategory("AC5")]
     [TestCategory("AC6")]
     [DataRow(UiLanguage.English, FirstProfileName, "Delete history?", FirstProfileDialogText, "Cancel", "Delete")]
     [DataRow(UiLanguage.German, FirstProfileName, "Verlauf löschen?", "Alle Daten des Profils Profile one werden vom Server entfernt: seine Regionen, Inseln, Waren, Handelsrouten und sein Verlauf. Das lässt sich nicht rückgängig machen.", "Abbrechen", "Löschen")]
@@ -211,6 +214,7 @@ public sealed class RegionsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC7")]
+    [TestCategory("AC5")]
     [TestCategory("AC9")]
     public async Task RegionsDeleteConfirmedDeletesProfileOfDialog()
     {
@@ -252,6 +256,7 @@ public sealed class RegionsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC9")]
+    [TestCategory("AC5")]
     public async Task RegionsDeleteCancelledDeletesNothing()
     {
         // Arrange
@@ -284,6 +289,7 @@ public sealed class RegionsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC9")]
+    [TestCategory("AC5")]
     public async Task RegionsDeleteFailedShowsFailureText()
     {
         // Arrange
@@ -321,6 +327,7 @@ public sealed class RegionsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC9")]
+    [TestCategory("AC4")]
     [DataRow(UiLanguage.English, "Deleting needs this page opened by IP address or as localhost, or by a host name the setting AllowedHosts lists.")]
     [DataRow(UiLanguage.German, "Löschen setzt voraus, dass diese Seite über die IP-Adresse oder localhost geöffnet wurde, oder über einen Hostnamen, den die Einstellung AllowedHosts nennt.")]
     public async Task RegionsUntrustedHostDisablesButtonAndIgnoresEvent(UiLanguage language, string refusal)
@@ -384,6 +391,7 @@ public sealed class RegionsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC9")]
+    [TestCategory("AC3")]
     public async Task RegionsDeleteDialogWhileLoadingNamesProfileAsSwitch()
     {
         // Arrange
@@ -421,6 +429,7 @@ public sealed class RegionsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC9")]
+    [TestCategory("AC3")]
     public async Task RegionsNewestAddressOffersNoDeleteHistory()
     {
         // Arrange
@@ -436,6 +445,123 @@ public sealed class RegionsTests
 
         Assert.IsEmpty(Buttons(page, "Delete history"), "The overview of the newest profile should offer no Delete history button");
         Assert.DoesNotContain("Deleting needs this page", PageTestHost.Text(page), "The overview of the newest profile should show no refusal text");
+    }
+
+    /// <summary>
+    /// On the ready page, the table and the block that holds the <c>Delete history</c> button each carry the spacing
+    /// class <c>mt-4</c>, and neither carries an inline style.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task RegionsLayoutSpacesTableAndDeleteBlock()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNamedProfileAsync(host, _firstProfile, FirstProfileName, 0);
+
+        // Act
+        var page = await RenderReadyAsync(host, _firstProfile, UiLanguage.English);
+
+        // Assert
+        var table = page.Find(".mud-simple-table");
+        var block = Buttons(page, "Delete history")[0].ParentElement!;
+
+        Assert.IsTrue(table.ClassList.Contains("mt-4"), "The table should stand 16 pixels below the as-of line");
+        Assert.IsFalse(table.HasAttribute("style"), "The table should carry no inline style");
+        Assert.AreEqual("DIV", block.TagName, "The button should stand in a div block of its own");
+        Assert.IsTrue(block.ClassList.Contains("mt-4"), "The block should stand 16 pixels below the table");
+        Assert.IsFalse(block.HasAttribute("style"), "The block should carry no inline style");
+    }
+
+    /// <summary>
+    /// On a page of an untrusted host, the block of the button directly follows the table, and the refusal text stands
+    /// in a paragraph below the button with the small text class and the spacing class <c>mt-2</c>.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="refusal">The refusal text of the spec</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(UiLanguage.English, "Deleting needs this page opened by IP address or as localhost, or by a host name the setting AllowedHosts lists.")]
+    [DataRow(UiLanguage.German, "Löschen setzt voraus, dass diese Seite über die IP-Adresse oder localhost geöffnet wurde, oder über einen Hostnamen, den die Einstellung AllowedHosts nennt.")]
+    public async Task RegionsDeleteBlockFollowsTableWithHintBelowButton(UiLanguage language, string refusal)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        host.DeletionAllowed = false;
+
+        await StoreNamedProfileAsync(host, _firstProfile, FirstProfileName, 0);
+
+        // Act
+        var page = await RenderReadyAsync(host, _firstProfile, language);
+
+        // Assert
+        var button = Buttons(page, UiTexts.For(language).DeleteHistory)[0];
+        var block = button.ParentElement!;
+        var hint = button.NextElementSibling!;
+
+        Assert.IsTrue(block.PreviousElementSibling!.ClassList.Contains("mud-simple-table"), "The block should directly follow the table");
+        Assert.AreEqual("P", hint.TagName, "The refusal text should stand in a paragraph, which starts below the button");
+        Assert.AreEqual(refusal, hint.TextContent.Trim(), "The paragraph should hold the refusal text");
+        Assert.IsTrue(hint.ClassList.Contains("mud-typography-body2"), "The refusal text should keep the small text class");
+        Assert.IsTrue(hint.ClassList.Contains("mt-2"), "The refusal text should stand 8 pixels below the button");
+    }
+
+    /// <summary>
+    /// On the page of a profile without a tick, the block of the button directly follows the no-data text, which
+    /// carries no class, and carries the spacing class <c>mt-4</c>.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task RegionsDeleteBlockFollowsNoDataText()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreProfileAsync(_firstProfile, "Hello only");
+
+        // Act
+        var page = RenderPicked(host, _firstProfile);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, Buttons(page, "Delete history"), "The page should offer the Delete history button"), PageTestHost.WaitBound);
+
+        var block = Buttons(page, "Delete history")[0].ParentElement!;
+        var text = block.PreviousElementSibling!;
+
+        Assert.AreEqual("P", text.TagName, "The block should directly follow a paragraph");
+        Assert.AreEqual("No data yet. The pages fill once the Companion sends data.", text.TextContent.Trim(), "The paragraph should be the no-data text");
+        Assert.IsFalse(text.HasAttribute("class"), "The no-data text should carry no class");
+        Assert.IsTrue(block.ClassList.Contains("mt-4"), "The block should stand 16 pixels below the no-data text");
+    }
+
+    /// <summary>
+    /// The page of an unknown profile on an untrusted host offers no <c>Delete history</c> button and no refusal text.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task RegionsNotFoundOffersNoDeleteHistory()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        host.DeletionAllowed = false;
+
+        await StoreNamedProfileAsync(host, _firstProfile, FirstProfileName, 0);
+
+        // Act
+        var page = RenderPicked(host, _secondProfile);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains("Not found.", PageTestHost.Text(page), "An unknown profile should show the not-found text"), PageTestHost.WaitBound);
+
+        Assert.IsEmpty(Buttons(page, "Delete history"), "The not-found page should offer no Delete history button");
+        Assert.DoesNotContain("Deleting needs this page", PageTestHost.Text(page), "The not-found page should show no refusal text");
     }
 
     /// <summary>

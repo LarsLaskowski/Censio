@@ -55,6 +55,7 @@ application rely on it.
   list.
 - The overview has the columns `Region`, `Islands`, `Buildings`, `Produced goods`, `Goods in deficit` (German `Region`,
   `Inseln`, `Gebäude`, `Produzierte Waren`, `Waren im Defizit`).
+- The table stands 16 pixels (MudBlazor's `mt-4`) below the as-of line.
 
 ### Key figures
 
@@ -208,8 +209,9 @@ text and is not retried until the page is loaded again: a notice of the server s
 
 ### Deleting a profile's history
 
-- `/profiles/{profile}/regions` shows, after the as-of line and in every state but `Not found.`, the outlined button
-  `Delete history` / `Verlauf löschen` in the error colour. `/regions`, which follows the newest profile, shows none, so
+- `/profiles/{profile}/regions` shows, in every state but `Not found.`, the outlined button
+  `Delete history` / `Verlauf löschen` in the error colour, in a block of its own below the table, or below the status
+  text while the page shows none, 16 pixels (`mt-4`) below it. `/regions`, which follows the newest profile, shows none, so
   a click never meets a profile that moved on.
 - The button opens a dialog `Delete history?` / `Verlauf löschen?` with the text of [`web-ui.md`](web-ui.md) (*Texts*),
   `<name>` being the profile's shown name as in the profile switch (`Unnamed profile` / `Unbenanntes Profil` without
@@ -230,8 +232,8 @@ text and is not retried until the page is loaded again: a notice of the server s
   unset, empty or `*` lists no name. A request without a host, or a page rendered without an HTTP request, is not trusted.
 - On a page whose host is not trusted the button is disabled and the text `Deleting needs this page opened by IP address
   or as localhost, or by a host name the setting AllowedHosts lists.` / `Löschen setzt voraus, dass diese Seite über die
-  IP-Adresse oder localhost geöffnet wurde, oder über einen Hostnamen, den die Einstellung AllowedHosts nennt.` follows it
-  on the same line; the page's handlers check the answer again, so no event of such a page deletes.
+  IP-Adresse oder localhost geöffnet wurde, oder über einen Hostnamen, den die Einstellung AllowedHosts nennt.` stands below it,
+  8 pixels (`mt-2`) apart; the page's handlers check the answer again, so no event of such a page deletes.
 - **Behind a reverse proxy** the rule sees the host the proxy sends. A proxy that replaces `Host` by an address or by a
   listed name (nginx's default `$proxy_host`) makes every page it serves trusted, the pages of a DNS-rebinding attack
   included; the proxy must pass the client's host (nginx: `proxy_set_header Host $host;`) and answer only its own names,
@@ -324,6 +326,7 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
 - [`decisions/0078-times-shown-at-the-browsers-utc-offset.md`](../decisions/0078-times-shown-at-the-browsers-utc-offset.md) — times are shown at the browser's UTC offset for the instant.
 - [`decisions/0085-deletion-only-from-pages-opened-by-a-trusted-host.md`](../decisions/0085-deletion-only-from-pages-opened-by-a-trusted-host.md) — the deletion of a profile's history only from a page opened by a trusted host.
 - [`decisions/0086-charts-drawn-with-mudblazors-own-time-series-chart.md`](../decisions/0086-charts-drawn-with-mudblazors-own-time-series-chart.md) — the charts of the good's page and the island overview are MudBlazor's own time-series chart.
+- [`decisions/0129-delete-history-button-below-the-regions-table.md`](../decisions/0129-delete-history-button-below-the-regions-table.md) — the delete-history button stands below the regions table, its hint below the button.
 
 ## Not here
 
