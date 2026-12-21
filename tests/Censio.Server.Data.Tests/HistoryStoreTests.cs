@@ -1430,6 +1430,56 @@ public sealed class HistoryStoreTests
     }
 
     /// <summary>
+    /// Storing and the fold keep the entry of product GUID 0: the good trend of product 0 reads it for the two islands that
+    /// carry it, summed, before and after the fold (generation 4, consumption 2, delta -2).
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task HistoryStoreZeroProductGuidIsStoredAndFolded()
+    {
+        // Arrange
+        var (store, history, _) = await OpenAsync();
+
+        var profileId = Guid.NewGuid();
+
+        await StoreAsync(store, ZeroEntryTick(profileId, 10 * Minute), ZeroEntryTick(profileId, 20 * Minute), ZeroEntryTick(profileId, Hour + (10 * Minute)));
+
+        var query = new HistoryGoodTrendQuery
+                    {
+                        ProfileId = profileId,
+                        Islands = [TrendIsland(IslandKey), TrendIsland(OtherIslandKey)],
+                        ProductGuid = 0,
+                        RangeStart = _hour,
+                        RangeEnd = _hour.AddHours(2),
+                        MaxPoints = 100
+                    };
+
+        // Act
+        var ticks = await history.ReadGoodTrendAsync(query, TestContext.CancellationToken);
+
+        await FoldAllAsync(history, profileId);
+
+        var folded = await history.ReadGoodTrendAsync(query, TestContext.CancellationToken);
+
+        // Assert
+        var expectedTicks = new[]
+                            {
+                                $"tick {FormatTime(_hour.AddSeconds(10 * Minute))} 4 2 -2",
+                                $"tick {FormatTime(_hour.AddSeconds(20 * Minute))} 4 2 -2",
+                                $"tick {FormatTime(_hour.AddSeconds(Hour + (10 * Minute)))} 4 2 -2"
+                            };
+        var expectedFolded = new[]
+                             {
+                                 $"hourly {FormatTime(_hour)} 4 2 -2",
+                                 $"tick {FormatTime(_hour.AddSeconds(Hour + (10 * Minute)))} 4 2 -2"
+                             };
+
+        Assert.AreSequenceEqual(expectedTicks, ticks.Points.Select(DescribeGoodPoint), "A stored tick should carry the entry of product GUID 0");
+        Assert.AreSequenceEqual(expectedFolded, folded.Points.Select(DescribeGoodPoint), "The fold should keep the entry of product GUID 0");
+    }
+
+    /// <summary>
     /// The deficit of a figures point rounds the delta to two decimals first: -0.004 is no deficit, -0.006 is, for a
     /// tick and for an hourly point.
     /// </summary>
