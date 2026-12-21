@@ -98,7 +98,8 @@
     width: 6rem;
 }
 
-.censio-frame .censio-route-summary {
+.censio-frame .censio-route-summary,
+.censio-frame .censio-start-figures {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -110,6 +111,25 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 8px;
+}
+
+.censio-frame .censio-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 16px;
+}
+
+.censio-frame .censio-card {
+    display: block;
+}
+
+.censio-frame .censio-card:hover h2,
+.censio-frame .censio-guide-link {
+    text-decoration: underline;
+}
+
+.censio-frame .censio-start-profile {
+    overflow-wrap: anywhere;
 }
 
 .censio-frame .censio-visually-hidden {
