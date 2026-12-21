@@ -23,7 +23,7 @@ ordering and the reads stay as they are.
 1. **Two figures as plain text on the page background, each a large number with its label, in a wrapping row; the
    sentence in a visually hidden paragraph and the figures `aria-hidden`** (chosen) — a screen reader reads the
    sentence of today once, and sighted readers see the counts first. The colour pairs are ones the contrast test
-   already checks. It needs one visually-hidden class and one row class in `censio.css`.
+   already checks. It needs a visually-hidden class, a row class and a figure class in `censio.css`.
 2. **MudBlazor chips or papers with a fill, the problem chip filled with `Color.Error`** — they look like key figures,
    but the fill adds pairs the test does not cover. A filled `Error` chip in the dark theme (`#FF8A80`) with white
    contrast text stays below 4.5:1. A chip also reads as a control.
