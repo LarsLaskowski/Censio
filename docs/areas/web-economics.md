@@ -29,11 +29,12 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
 
 ### What is listed
 
+- The entry with product GUID 0 is left out of every row and sum ([`web-pages.md`](web-pages.md), *Key figures*); a region whose islands carry only such entries has no values.
 - The figures are those of the profile's latest tick; no older tick is used and the page reads no history and no trend. An
   island the tick lacks or that has no entries is in no row of either table. An island that carries a good twice counts with
   its first entry only, in the table of goods and in every sum, as the goods balance and the efficiency do
   ([`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md)).
-- Every first entry is a row, an entry with building count 0 included; it shows `0` as `Buildings` and the maintenance,
+- Every first entry of a good is a row, an entry with building count 0 included; it shows `0` as `Buildings` and the maintenance,
   income and profit the game reports for it, and is no special case in sums or order.
 
 ### Table of goods

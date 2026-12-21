@@ -62,6 +62,9 @@ application rely on it.
 - Per island: buildings is the sum of the building counts of its entries in the latest tick, produced goods the entries
   with a building count above 0, goods in deficit the entries whose delta, rounded as *Number formats* says, is below 0
   (a delta that is no value is not counted).
+- The entry with product GUID 0 is no good ([`protocol.md`](../protocol.md), *AreaProductionStatistics*; [record 0131](../decisions/0131-entry-with-product-guid-0-is-no-good-on-the-pages-the-history-keeps-it.md)): it is in
+  no row, list, result or figure of the pages, its buildings included, and an island whose only entries have GUID 0 has no
+  figures. Stored data keeps it.
 - An island that the latest tick lacks, or that has no entries in it, has no figures: every figure shows `–`. Nothing
   is shown as zero and no older tick is used.
 - Per region: the island count is the number of its islands; the other three figures are the sums over its islands with
@@ -89,7 +92,7 @@ application rely on it.
 - Above the goods table, under the as-of line, the chart `Overview` / `Übersicht` shows the island's key figures over the
   range of the chart choice (by default the last 24 hours) up to the latest tick, with the range picker and the time-axis
   switch under its heading ([`web-charts.md`](web-charts.md)).
-- The table lists one row per entry of the island in the latest tick, with the columns (an unlabelled icon column of
+- The table lists one row per entry of a good of the island in the latest tick (not the GUID 0 entry, *Key figures*), with the columns (an unlabelled icon column of
   24 pixels, then) `Good`, `Production`, `Consumption`, `Delta`, `Trend`, `Buildings`, `Productivity` (German `Ware`,
   `Produktion`, `Verbrauch`, `Delta`, `Trend`, `Gebäude`, `Produktivität`). The `Trend` cell of a row is the sparkline of the
   good's delta on the island over the last 4 hours with an arrow, in the row of the good's first entry only; the figures show

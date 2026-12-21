@@ -88,7 +88,7 @@ each of one profile, a range and the newest `MaxPoints` points (the server asks 
     holds, for each island that has entries, its buildings: the sum of the entries' `BuildingCount` for a tick, and for an
     hourly point `Math.Round(Σ BuildingCountSum / EntryCount, MidpointRounding.AwayFromZero)`, the quotients of the island's
     hourly entries added in C# in product GUID order, as the figures read does, never summed in SQL; an island with no entries in
-    the point is absent. The island set is one JSON parameter as the figures read has it.
+    the point is absent; the entry with product GUID 0 is not counted ([`history.md`](history.md), *A figures point*). The island set is one JSON parameter as the figures read has it.
   - *Parts of island points.* A part reads at most 240 island points (a tick or hourly point of one island), so that it scans
     no more entries than a part of the figures read: the islands are cut in chunks of 240, the last chunk taking the rest,
     and a chunk of `c` islands reads its points in slices of `240 / c` points (integer division, at least one). 24 islands by

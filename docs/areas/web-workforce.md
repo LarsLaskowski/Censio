@@ -30,6 +30,7 @@ Users of the web application rely on it.
 
 ### What is listed
 
+- The entry with product GUID 0 is left out of every row and sum ([`web-pages.md`](web-pages.md), *Key figures*); a region whose islands carry only such entries has no values.
 - The amounts are those of the profile's latest tick; no older tick is used and the page reads no history and no trend. An
   island the tick lacks or that has no entries is in no row. An island that carries a good twice counts with its first entry
   only, as the goods balance, the efficiency and the economics do ([`web-balance.md`](web-balance.md),

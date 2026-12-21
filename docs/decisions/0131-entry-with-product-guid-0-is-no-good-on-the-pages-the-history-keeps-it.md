@@ -4,7 +4,7 @@
 - **Date:** 2026-12-21
 - **Area:** web-pages
 - **Source:** Issue #318
-- **Supersedes:** 0122, 0123, 0124, 0125 — amends them only: the goods they list, sum and search no longer include an entry with product GUID 0, which they showed as the good `Good 0` / `Ware 0`
+- **Supersedes:** 0122, 0123, 0124, 0125, 0126 — amends them only: the goods they list, sum and search no longer include an entry with product GUID 0, which they showed as the good `Good 0` / `Ware 0`
 
 ## Context
 

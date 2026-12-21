@@ -17,7 +17,7 @@ internal static class RegionEntries
     /// <returns><see langword="true"/> when an island of the region has entries</returns>
     public static bool HasValues(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands)
     {
-        return region.Islands.Any(island => tickIslands.TryGetValue(island.Key, out var tickIsland) && tickIsland.Entries.Count > 0);
+        return region.Islands.Any(island => tickIslands.TryGetValue(island.Key, out var tickIsland) && tickIsland.Entries.Any(ShownEntries.IsShown));
     }
 
     /// <summary>
@@ -30,14 +30,14 @@ internal static class RegionEntries
     {
         foreach (var island in region.Islands)
         {
-            if (tickIslands.TryGetValue(island.Key, out var tickIsland) == false || tickIsland.Entries.Count == 0)
+            if (tickIslands.TryGetValue(island.Key, out var tickIsland) == false || tickIsland.Entries.Any(ShownEntries.IsShown) == false)
             {
                 continue;
             }
 
             var seen = new HashSet<int>();
 
-            foreach (var entry in tickIsland.Entries.Where(candidate => seen.Add(candidate.ProductGuid)))
+            foreach (var entry in tickIsland.Entries.Where(candidate => ShownEntries.IsShown(candidate) && seen.Add(candidate.ProductGuid)))
             {
                 yield return new RegionEntry(island, entry);
             }

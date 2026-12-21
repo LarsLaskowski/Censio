@@ -75,7 +75,7 @@ public static class GoodsViewBuilder
 
             var seen = new HashSet<int>();
 
-            foreach (var entry in tickIsland.Entries.Where(entry => seen.Add(entry.ProductGuid)))
+            foreach (var entry in tickIsland.Entries.Where(entry => ShownEntries.IsShown(entry) && seen.Add(entry.ProductGuid)))
             {
                 if (goods.ContainsKey(entry.ProductGuid) == false)
                 {

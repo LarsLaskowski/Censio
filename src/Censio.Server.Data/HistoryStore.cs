@@ -110,6 +110,11 @@ public sealed class HistoryStore : IHistoryTrends
     private const string NumbersParameter = "$numbers";
 
     /// <summary>
+    /// The join condition that leaves out the entry with product GUID 0, which is no good on the pages (record 0131).
+    /// </summary>
+    private const string ShownEntrySql = "e.\"ProductGuid\" <> 0";
+
+    /// <summary>
     /// The expression that makes one number of an island key of a tick entry's island.
     /// </summary>
     private const string TickIslandKeySql = "(ti.\"SessionGuid\" * 65536 + ti.\"IslandId\" * 256 + ti.\"AreaIndex\")";
@@ -204,7 +209,7 @@ public sealed class HistoryStore : IHistoryTrends
     private const string TickIslandsTrendSql = "SELECT t.\"Number\", " + TickIslandKeySql + ", sum(e.\"BuildingCount\") "
                                                + FromTicksSql
                                                + "JOIN \"TickIslands\" ti ON ti.\"TickNumber\" = t.\"Number\" "
-                                               + "JOIN \"TickEntries\" e ON e.\"TickIslandId\" = ti.\"Id\" "
+                                               + "JOIN \"TickEntries\" e ON e.\"TickIslandId\" = ti.\"Id\" AND " + ShownEntrySql + " "
                                                + "WHERE t.\"ProfileId\" = $profile AND t.\"Number\" IN (SELECT \"value\" FROM json_each($numbers)) AND " + TickIslandKeySql + IslandsInSql
                                                + "GROUP BY t.\"Number\", ti.\"Id\";";
 
@@ -214,7 +219,7 @@ public sealed class HistoryStore : IHistoryTrends
     private const string HourlyIslandsTrendSql = "SELECT p.\"Number\", " + HourlyIslandKeySql + ", e.\"BuildingCountSum\", e.\"EntryCount\" "
                                                  + FromHourlyPointsSql
                                                  + "JOIN \"HourlyIslands\" hi ON hi.\"PointNumber\" = p.\"Number\" "
-                                                 + "JOIN \"HourlyEntries\" e ON e.\"HourlyIslandId\" = hi.\"Id\" "
+                                                 + "JOIN \"HourlyEntries\" e ON e.\"HourlyIslandId\" = hi.\"Id\" AND " + ShownEntrySql + " "
                                                  + "WHERE p.\"ProfileId\" = $profile AND p.\"Number\" IN (SELECT \"value\" FROM json_each($numbers)) AND " + HourlyIslandKeySql + IslandsInSql
                                                  + "ORDER BY p.\"Number\", hi.\"Id\", e.\"ProductGuid\";";
 
@@ -289,7 +294,7 @@ public sealed class HistoryStore : IHistoryTrends
     /// </summary>
     private const string TickFiguresFromSql = FromTicksSql
                                               + "JOIN \"TickIslands\" ti ON ti.\"TickNumber\" = t.\"Number\" AND ti.\"SessionGuid\" = $session AND ti.\"IslandId\" = $island AND ti.\"AreaIndex\" = $area "
-                                              + "JOIN \"TickEntries\" e ON e.\"TickIslandId\" = ti.\"Id\" "
+                                              + "JOIN \"TickEntries\" e ON e.\"TickIslandId\" = ti.\"Id\" AND " + ShownEntrySql + " "
                                               + "WHERE t.\"ProfileId\" = $profile AND t.\"Number\" IN (SELECT \"value\" FROM json_each($numbers))";
 
     /// <summary>
@@ -297,7 +302,7 @@ public sealed class HistoryStore : IHistoryTrends
     /// </summary>
     private const string HourlyFiguresFromSql = FromHourlyPointsSql
                                                 + "JOIN \"HourlyIslands\" hi ON hi.\"PointNumber\" = p.\"Number\" AND hi.\"SessionGuid\" = $session AND hi.\"IslandId\" = $island AND hi.\"AreaIndex\" = $area "
-                                                + "JOIN \"HourlyEntries\" e ON e.\"HourlyIslandId\" = hi.\"Id\" "
+                                                + "JOIN \"HourlyEntries\" e ON e.\"HourlyIslandId\" = hi.\"Id\" AND " + ShownEntrySql + " "
                                                 + "WHERE p.\"ProfileId\" = $profile AND p.\"Number\" IN (SELECT \"value\" FROM json_each($numbers))";
 
     #endregion // Constants

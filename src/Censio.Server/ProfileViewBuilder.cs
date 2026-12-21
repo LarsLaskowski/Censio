@@ -85,7 +85,7 @@ public static class ProfileViewBuilder
         var regions = CreateRegions(names, tickIslands, catalog);
         var requested = FindRegion(regions, region);
         var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
-                          ? shownIsland.Entries
+                          ? ShownEntries.Of(shownIsland)
                           : [];
 
         return new ProfileView
@@ -260,16 +260,18 @@ public static class ProfileViewBuilder
     /// <returns>The figures, or <see langword="null"/> when the island has no entries</returns>
     private static KeyFigures? Figure(ContractTickIsland island)
     {
-        if (island.Entries.Count == 0)
+        var entries = ShownEntries.Of(island);
+
+        if (entries.Count == 0)
         {
             return null;
         }
 
         return new KeyFigures
                {
-                   Buildings = island.Entries.Sum(entry => (long)entry.BuildingCount),
-                   ProducedGoods = island.Entries.Count(entry => entry.BuildingCount > 0),
-                   GoodsInDeficit = island.Entries.Count(entry => entry.Delta is { } delta && PageFormat.Round(delta) < 0)
+                   Buildings = entries.Sum(entry => (long)entry.BuildingCount),
+                   ProducedGoods = entries.Count(entry => entry.BuildingCount > 0),
+                   GoodsInDeficit = entries.Count(entry => entry.Delta is { } delta && PageFormat.Round(delta) < 0)
                };
     }
 

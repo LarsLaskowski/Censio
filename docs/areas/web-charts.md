@@ -82,7 +82,7 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
   [`web-pages.md`](web-pages.md) computes them for the latest tick, and no value when the tick lacks the island or the
   island has no entries.
 - An hourly point shows the hour's means: each value is the sum divided by the number of ticks that carried it, summed over
-  the islands for the region. Its overview figures are, from the means of the hour's goods: buildings the sum of the
+  the islands for the region. Its overview figures are, from the means of the hour's goods (not the entry with product GUID 0): buildings the sum of the
   mean building counts rounded to a whole number (midpoint away from zero), produced goods the goods with a mean building
   count above 0, goods in deficit the goods whose mean delta, rounded to two decimals as *Number formats* says, is below 0.
   A good is in deficit when `Math.Round(delta, 2, MidpointRounding.AwayFromZero) < 0`, the formula of the pages

@@ -39,7 +39,7 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
 
 ### List and matching
 
-- The list shows every good the latest tick carries on any island, once per product, as a list of its icon (24 pixels, when
+- The list shows every good (the entry with product GUID 0 is none, [`web-pages.md`](web-pages.md), *Key figures*) the latest tick carries on any island, once per product, as a list of its icon (24 pixels, when
   the good has one, as on the goods table) and its shown name as a link to the good's result address. Names, icons and the
   fallbacks `Good <GUID>` / `Ware <GUID>` without an icon are those of the goods table ([`web-pages.md`](web-pages.md),
   *Key figures*). The list is ordered by the shown name of the page's language (ordinal, letter case ignored), ties by
@@ -69,6 +69,7 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
   link to its goods table and the last cell holds the link `Charts` / `Diagramme` to the good's page on that island
   ([`web-charts.md`](web-charts.md)). The figures are formatted and the delta coloured as on the goods table; the number
   columns are right-aligned.
+- A request for GUID 0 gives no region and shows `No island carries this good in the latest tick.`
 - The last row of a region's table is `Sum` / `Summe`. With two or more regions one more table with the same header and the
   single row `Total` / `Gesamt` follows the regions; with one region the region's `Sum` row is the only total.
 - An island that carries the good twice is listed and summed with its first entry only. A value an entry does not carry is `–`;
