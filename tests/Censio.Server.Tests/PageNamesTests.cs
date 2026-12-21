@@ -337,15 +337,15 @@ public sealed class PageNamesTests
     }
 
     /// <summary>
-    /// The summary line counts the routes and those with a major or minor problem or a lost ship above 0, in the one-route
+    /// The summary sentence counts the routes and those with a major or minor problem or a lost ship above 0, in the one-route
     /// form for one route and with the thousands separator of the language.
     /// </summary>
     /// <param name="language">The language</param>
     /// <param name="counts">The major problems, minor problems and lost ships of each route, separated by commas</param>
     /// <param name="repeat">The number of times the routes are repeated</param>
-    /// <param name="expected">The summary line of the spec</param>
+    /// <param name="expected">The summary sentence of the spec</param>
     [TestMethod]
-    [TestCategory("AC2")]
+    [TestCategory("AC4")]
     [DataRow(UiLanguage.English, "0/0/0,1/0/0,0/1/0,0/0/1,-1/0/0,0/-2/-3", 1, "6 trade routes, 3 with problems or lost ships.")]
     [DataRow(UiLanguage.German, "0/0/0,1/0/0,0/1/0,0/0/1,-1/0/0,0/-2/-3", 1, "6 Handelsrouten, 3 mit Problemen oder verlorenen Schiffen.")]
     [DataRow(UiLanguage.English, "0/0/0", 1, "1 trade route, 0 with problems or lost ships.")]
@@ -363,7 +363,41 @@ public sealed class PageNamesTests
         var summary = PageNames.TradeRoutesSummary(routes, language);
 
         // Assert
-        Assert.AreEqual(expected, summary, "The summary line should be the one of the spec");
+        Assert.AreEqual(expected, summary.Sentence, "The summary sentence should be the one of the spec");
+    }
+
+    /// <summary>
+    /// The summary gives the two figures as the sentence counts them: both numbers grouped with the thousands separator
+    /// of the language, the route label singular for exactly one route, the problem label, and whether any route has a
+    /// problem (a negative count is none).
+    /// </summary>
+    /// <param name="language">The language</param>
+    /// <param name="counts">The major problems, minor problems and lost ships of each route, separated by commas</param>
+    /// <param name="repeat">The number of times the routes are repeated</param>
+    /// <param name="expected">The route count, route label, problem count, problem label and problem flag, joined by <c>|</c></param>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(UiLanguage.English, "0/0/0,1/0/0,0/1/0,0/0/1,-1/0/0,0/-2/-3", 1, "6|Trade routes|3|with problems or lost ships|True")]
+    [DataRow(UiLanguage.German, "0/0/0,1/0/0,0/1/0,0/0/1,-1/0/0,0/-2/-3", 1, "6|Handelsrouten|3|mit Problemen oder verlorenen Schiffen|True")]
+    [DataRow(UiLanguage.English, "0/0/0,-1/-1/-1", 1, "2|Trade routes|0|with problems or lost ships|False")]
+    [DataRow(UiLanguage.English, "0/0/0", 1, "1|Trade route|0|with problems or lost ships|False")]
+    [DataRow(UiLanguage.German, "0/0/0", 1, "1|Handelsroute|0|mit Problemen oder verlorenen Schiffen|False")]
+    [DataRow(UiLanguage.English, "2/0/0", 1, "1|Trade route|1|with problems or lost ships|True")]
+    [DataRow(UiLanguage.German, "0/0/4", 1, "1|Handelsroute|1|mit Problemen oder verlorenen Schiffen|True")]
+    [DataRow(UiLanguage.English, "0/0/1", 1000, "1,000|Trade routes|1,000|with problems or lost ships|True")]
+    [DataRow(UiLanguage.German, "0/0/1", 1000, "1.000|Handelsrouten|1.000|mit Problemen oder verlorenen Schiffen|True")]
+    public void PageNamesTradeRoutesSummaryGivesFiguresAndLabels(UiLanguage language, string counts, int repeat, string expected)
+    {
+        // Arrange
+        var routes = CreateTradeRoutes(counts, repeat);
+
+        // Act
+        var summary = PageNames.TradeRoutesSummary(routes, language);
+
+        // Assert
+        var shown = string.Join('|', summary.RouteCount, summary.RouteLabel, summary.ProblemCount, summary.ProblemLabel, summary.HasProblems);
+
+        Assert.AreEqual(expected, shown, "The figures should be counted and grouped as the sentence counts them, with the label of the count");
     }
 
     /// <summary>

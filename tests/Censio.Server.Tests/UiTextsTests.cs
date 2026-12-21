@@ -151,6 +151,9 @@ public sealed class UiTextsTests
     [DataRow(nameof(UiTexts.UnnamedRoute), "Unnamed route", "Unbenannte Route")]
     [DataRow(nameof(UiTexts.NoTradeRoutes), "No trade routes received yet.", "Noch keine Handelsrouten empfangen.")]
     [DataRow(nameof(UiTexts.EmptyTradeRoutes), "No trade routes in the latest data.", "Keine Handelsrouten in den letzten Daten.")]
+    [DataRow(nameof(UiTexts.TradeRoutesFigureLabel), "Trade routes", "Handelsrouten")]
+    [DataRow(nameof(UiTexts.TradeRoutesFigureOneLabel), "Trade route", "Handelsroute")]
+    [DataRow(nameof(UiTexts.TradeRoutesProblemsFigureLabel), "with problems or lost ships", "mit Problemen oder verlorenen Schiffen")]
     public void UiTextsTradeRoutesTextsMatchSpec(string textName, string english, string german)
     {
         // Act

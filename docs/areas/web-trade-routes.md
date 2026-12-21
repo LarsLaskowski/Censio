@@ -2,7 +2,7 @@
 
 ## Scope
 
-The page of a profile's trade routes: its routes, heading, summary line, table, ordering, texts, the as-of exception and the
+The page of a profile's trade routes: its routes, heading, summary figures, table, ordering, texts, the as-of exception and the
 memory its view and tab need. It is part of the data pages; their frame, addresses, number formats, the as-of line and
 banner, live updates and the texts of a page that shows no figures are in [`web-pages.md`](web-pages.md). Users of the web
 application rely on it.
@@ -17,10 +17,16 @@ application rely on it.
   received trade routes (an empty set included), the as-of line; then the status text of the page (*Texts of a page that shows no figures* of [`web-pages.md`](web-pages.md#texts-of-a-page-that-shows-no-figures)),
   or `No trade routes received yet.` / `Noch keine Handelsrouten empfangen.` for a profile that never received trade
   routes (a protocol 2 game, or a profile of a release before trade routes), or `No trade routes in the latest data.` /
-  `Keine Handelsrouten in den letzten Daten.` when the latest message holds no route, or a summary line and the table.
-- The summary line reads `<n> trade routes, <p> with problems or lost ships.` / `<n> Handelsrouten, <p> mit Problemen oder
-  verlorenen Schiffen.` (`1 trade route, …` / `1 Handelsroute, …` for one route), `<n>` the routes and `<p>` those whose major
-  problems, minor problems or lost ships are above 0; both numbers are grouped as *Number formats* of [`web-pages.md`](web-pages.md) says.
+  `Keine Handelsrouten in den letzten Daten.` when the latest message holds no route, or the summary figures, 16 pixels (`mt-4`) below the as-of line, and the table, 16 pixels below them.
+- The summary figures are two figures side by side that wrap onto the next line when the window is too narrow: the number
+  of routes, then the number of routes with problems, each a number larger than the body text followed by its label,
+  `Trade routes` / `Handelsrouten` (`Trade route` / `Handelsroute` for one route) and `with problems or lost ships` /
+  `mit Problemen oder verlorenen Schiffen`. A route has problems when its major problems, minor problems or lost ships are
+  above 0; both numbers are grouped as *Number formats* of [`web-pages.md`](web-pages.md) says. Above 0 the problem figure
+  and its label take the palette's `Error` colour; at 0 neither figure does. The figures draw no background of their own.
+  They are hidden from assistive technology; a visually hidden sentence reads instead `<n> trade routes, <p> with problems or
+  lost ships.` / `<n> Handelsrouten, <p> mit Problemen oder verlorenen Schiffen.` (`1 trade route, …` / `1 Handelsroute, …`
+  for one route), built with the figures from the one set of routes.
 - The table has the columns `Route`, `Folder`, `Ships`, `Lost ships`, `Major problems`, `Minor problems`, `Stations` (German
   `Route`, `Ordner`, `Schiffe`, `Verlorene Schiffe`, `Große Probleme`, `Kleine Probleme`, `Stationen`), a dense table with a hover
   row. The four counts are right-aligned whole numbers, shown as received (also lost ships above ships and a negative
@@ -64,6 +70,7 @@ application rely on it.
 
 ## Related decisions
 
+- [`decisions/0130-trade-routes-summary-as-two-figures-with-a-hidden-sentence.md`](../decisions/0130-trade-routes-summary-as-two-figures-with-a-hidden-sentence.md) — the summary as two figures with a visually hidden sentence.
 - [`decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md`](../decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md) — the latest trade routes of a profile on a page of their own, ignored by the other pages.
 
 ## Not here

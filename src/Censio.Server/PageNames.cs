@@ -242,19 +242,30 @@ public static class PageNames
     }
 
     /// <summary>
-    /// Gives the summary line of the trade routes.
+    /// Gives the summary of the trade routes: the sentence and the two figures with their labels.
     /// </summary>
     /// <param name="routes">The routes</param>
     /// <param name="language">The language</param>
     /// <returns>The summary</returns>
-    public static string TradeRoutesSummary(IReadOnlyList<TradeRouteView> routes, UiLanguage language)
+    public static TradeRoutesSummaryView TradeRoutesSummary(IReadOnlyList<TradeRouteView> routes, UiLanguage language)
     {
         var texts = UiTexts.For(language);
+        var routeCount = PageFormat.Number(routes.Count, language);
+        var problemTotal = routes.Count(route => route.HasProblem);
+        var problemCount = PageFormat.Number(problemTotal, language);
 
-        return string.Format(CultureInfo.InvariantCulture,
-                             routes.Count == 1 ? texts.TradeRoutesSummaryOneFormat : texts.TradeRoutesSummaryFormat,
-                             PageFormat.Number(routes.Count, language),
-                             PageFormat.Number(routes.Count(route => route.HasProblem), language));
+        return new TradeRoutesSummaryView
+               {
+                   Sentence = string.Format(CultureInfo.InvariantCulture,
+                                            routes.Count == 1 ? texts.TradeRoutesSummaryOneFormat : texts.TradeRoutesSummaryFormat,
+                                            routeCount,
+                                            problemCount),
+                   RouteCount = routeCount,
+                   RouteLabel = routes.Count == 1 ? texts.TradeRoutesFigureOneLabel : texts.TradeRoutesFigureLabel,
+                   ProblemCount = problemCount,
+                   ProblemLabel = texts.TradeRoutesProblemsFigureLabel,
+                   HasProblems = problemTotal > 0
+               };
     }
 
     /// <summary>
