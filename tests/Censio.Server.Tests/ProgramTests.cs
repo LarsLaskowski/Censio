@@ -504,6 +504,44 @@ public sealed class ProgramTests
     }
 
     /// <summary>
+    /// A profile named like the version line is shown as text in its own element, and the release check's expression
+    /// still finds exactly one version, the product's.
+    /// </summary>
+    /// <param name="name">The profile name</param>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow("Version 9")]
+    [DataRow("<p>Version 9</p>")]
+    public async Task ProgramGetRootWithVersionLikeProfileNameShowsTextAndOneVersion(string name)
+    {
+        // Arrange
+        using var factory = new CensioServerFactory("Production");
+        using var client = factory.CreateClient();
+        var profileId = new Guid("11111111-1111-4111-8111-111111111111");
+        var state = factory.Services.GetRequiredService<ServerState>();
+        var profile = await state.StoreProfileAsync(profileId, name, TestContext.CancellationToken);
+        var tick = await state.StoreTickAsync(PageTestHost.Tick(profileId, 0, PageTestHost.Island(3245, 1, "Isle A", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f))), TestContext.CancellationToken);
+        var expectedVersion = ProductVersion.Read(typeof(Program).Assembly);
+
+        // Act
+        var (status, body) = await GetRootAsync(client, null, null);
+
+        // Assert
+        var versions = body.Split('\n')
+                           .Select(line => _releaseCheckVersion.Match(line))
+                           .Where(match => match.Success)
+                           .Select(match => match.Groups[1].Value)
+                           .ToList();
+
+        Assert.AreEqual(ServerStoreOutcome.Stored, profile.Outcome, "The profile should be stored");
+        Assert.AreEqual(ServerStoreOutcome.Stored, tick.Outcome, "The tick should be stored");
+        Assert.AreEqual(HttpStatusCode.OK, status, "The start page should answer 200");
+        Assert.AreEqual(name, ParseHtml(body).QuerySelector(".censio-start-profile")?.TextContent.Trim(), "The name should be shown as text in its own element");
+        Assert.AreSequenceEqual([expectedVersion], versions, "The release check's expression should find the product version only");
+    }
+
+    /// <summary>
     /// A language list that ranks German first shows the frame in German.
     /// </summary>
     /// <returns>A task that completes when the test is done</returns>

@@ -47,6 +47,24 @@ public sealed class PageAddressTests
     #region Methods
 
     /// <summary>
+    /// The user guide link names the Companion section of the language's part of the guide on main.
+    /// </summary>
+    /// <param name="language">The language</param>
+    /// <param name="expected">The address</param>
+    [TestMethod]
+    [TestCategory("AC14")]
+    [DataRow(UiLanguage.English, "https://github.com/LarsLaskowski/Censio/blob/main/docs/USER_GUIDE.md#companion")]
+    [DataRow(UiLanguage.German, "https://github.com/LarsLaskowski/Censio/blob/main/docs/USER_GUIDE.md#companion-1")]
+    public void PageAddressUserGuideCompanionLinkNamesSectionOfLanguage(UiLanguage language, string expected)
+    {
+        // Act
+        var address = PageAddress.UserGuideCompanionLink(language);
+
+        // Assert
+        Assert.AreEqual(expected, address, "The link should name the language's Companion section");
+    }
+
+    /// <summary>
     /// A profile identity in its 36-character form parses to that identity.
     /// </summary>
     [TestMethod]
