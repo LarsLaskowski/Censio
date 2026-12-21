@@ -86,6 +86,7 @@ One island per frame; the frames of one tick follow each other. *Confirmed*: 789
   9, mostly from 0.5 to 2.4; the unit (per minute) is *assumed* (no source states it).
 - *Confirmed*: with a building count of 0 (3,587 entries) generation, perfect generation, summed and average
   productivity are 0 and the building map is empty; so is the workforce map.
+- *Confirmed*: one entry per island with product GUID 0 occurs in every tick with data on some islands (90-minute recording: 31 ticks, 10 of 24 islands; version 3 recordings: 10 of 25 islands in 4 ticks and 11 of 25 in 11 ticks), never as an island's first entry; its generation, consumption, delta, maintenance, income and profit are 0, its building count 1 to 6, its workforce map one pair GUID 0 with amount 0. *Assumed*: it stands for buildings that produce no good; no source names it, and the server shows it as no good ([record 0131](decisions/0131-entry-with-product-guid-0-is-no-good-on-the-pages-the-history-keeps-it.md)).
 - *Confirmed*: no entry has a NaN, a duplicate map GUID or a non-ASCII name byte; the average productivity stays
   between 0 and 435.
 

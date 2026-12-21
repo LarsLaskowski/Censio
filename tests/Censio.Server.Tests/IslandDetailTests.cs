@@ -142,6 +142,34 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// An entry of product GUID 0 is no good: the island's table shows no row for it, so neither <c>Good 0</c> nor
+    /// <c>Ware 0</c> appears, in either language.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="expectedRow">The cell texts of the only row, joined by <c>|</c></param>
+    /// <param name="fallbackName">The fallback name of product GUID 0 in the language</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(UiLanguage.English, "|Good 1001|2.00|1.00|+1.00|–|1|100%", "Good 0")]
+    [DataRow(UiLanguage.German, "|Ware 1001|2,00|1,00|+1,00|–|1|100 %", "Ware 0")]
+    public async Task IslandDetailZeroProductGuidShowsNoFallbackName(UiLanguage language, string expectedRow, string fallbackName)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.Entry(0, 5f, 1f, 4f, 3, 50f), PageTestHost.Entry(1001, 2f, 1f, 1f, 1, 100f));
+
+        // Act
+        var page = RenderIsland(host, language);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(expectedRow), PageTestHost.Describe(page), "The table should hold the row of the good only"), PageTestHost.WaitBound);
+
+        Assert.DoesNotContain(fallbackName, page.Find("table").TextContent, "The table should not name product GUID 0");
+    }
+
+    /// <summary>
     /// A value the tick holds as no value shows a dash.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>

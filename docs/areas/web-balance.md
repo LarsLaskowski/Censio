@@ -29,6 +29,7 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 
 ### What is listed
 
+- The entry with product GUID 0 is left out of every row and sum ([`web-pages.md`](web-pages.md), *Key figures*); a region whose islands carry only such entries has no values.
 - The figures are those of the profile's latest tick; no older tick is used. An island the tick lacks or that has no
   entries adds nothing and is in no row. An island that carries a good twice counts with its first entry only (its goods
   table still shows both rows).

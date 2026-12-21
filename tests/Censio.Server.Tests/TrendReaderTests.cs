@@ -152,6 +152,7 @@ public sealed class TrendReaderTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC3")]
+    [TestCategory("AC5")]
     public async Task TrendReaderFixtureFiguresMatchKeyFiguresPerTick()
     {
         // Arrange
@@ -173,7 +174,8 @@ public sealed class TrendReaderTests
 
         // Assert
         Assert.HasCount(24, islands, "The fixture should have 24 islands, or the test would prove less");
-        Assert.AreSequenceEqual(expected, actual, "Each overview point should be the key figures of its tick");
+        Assert.Contains(entry => entry.ProductGuid == 0, fixture.Ticks.SelectMany(tick => tick.Islands).SelectMany(island => island.Entries).ToList(), "The fixture should hold entries of product GUID 0, or the test would prove less");
+        Assert.AreSequenceEqual(expected, actual, "Each overview point should be the key figures of its tick, without the entries of product GUID 0");
     }
 
     /// <summary>
@@ -847,7 +849,7 @@ public sealed class TrendReaderTests
     /// <returns>The line</returns>
     private static string DescribeKeyFigures(IslandKey island, ContractTick tick)
     {
-        var entries = TrendFixture.FindIsland(tick, island)?.Entries ?? [];
+        var entries = (TrendFixture.FindIsland(tick, island)?.Entries ?? []).Where(entry => entry.ProductGuid != 0).ToList();
         var figures = entries.Count == 0
                           ? "null/null/null"
                           : $"{entries.Sum(entry => (long)entry.BuildingCount)}/{entries.Count(entry => entry.BuildingCount > 0)}/{entries.Count(entry => entry.Delta is { } delta && Math.Round((double)delta, 2, MidpointRounding.AwayFromZero) < 0)}";

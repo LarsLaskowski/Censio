@@ -58,6 +58,47 @@ public sealed class RegionBalanceBuilderTests
     }
 
     /// <summary>
+    /// An entry of product GUID 0 is no good: it is no row and adds nothing to a region sum or a cell, though its delta is
+    /// not zero.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public void RegionBalanceBuilderBuildZeroProductGuidIsNotListed()
+    {
+        // Arrange
+        var region = CreateRegion(Listed(10, 1, IsleA));
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(0, 5f, 9f, -4f), Entry(7, 1f, 2f, -1f)));
+
+        // Act
+        var balance = RegionBalanceBuilder.Build(region, tick, null, null);
+
+        // Assert
+        string[] expected = ["7 Deficit production 1 consumption 2 delta -1 deficits [1] Isle A (-1) surpluses [0] "];
+
+        Assert.AreSequenceEqual(expected, DescribeRows(balance), "The balance should list no row of product GUID 0");
+        Assert.AreEqual(1, balance.RowCount, "The row count should not count product GUID 0");
+    }
+
+    /// <summary>
+    /// A region whose islands carry only entries of product GUID 0 has no values.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public void RegionBalanceBuilderBuildOnlyZeroProductGuidHasNoValues()
+    {
+        // Arrange
+        var region = CreateRegion(Listed(10, 1, IsleA));
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(0, 5f, 9f, -4f)));
+
+        // Act
+        var balance = RegionBalanceBuilder.Build(region, tick, null, null);
+
+        // Assert
+        Assert.IsFalse(balance.HasValues, "A region with only entries of product GUID 0 should have no values");
+        Assert.IsEmpty(balance.Rows, "No row should be listed for product GUID 0");
+    }
+
+    /// <summary>
     /// A good no island is in deficit or in surplus for is listed when its raw region delta rounds to a value that is not
     /// zero: three islands at <c>-0.004</c> sum to <c>-0.012</c>, shown <c>-0.01</c>, and the row has no island in either cell.
     /// </summary>

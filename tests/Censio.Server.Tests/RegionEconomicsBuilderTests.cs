@@ -32,6 +32,27 @@ public sealed class RegionEconomicsBuilderTests
     #region Methods
 
     /// <summary>
+    /// An entry of product GUID 0 is no row and adds nothing to an island's or the region's sums.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public void RegionEconomicsBuilderBuildZeroProductGuidIsNotListedOrSummed()
+    {
+        // Arrange
+        var region = CreateRegion(Listed(10, 1, IsleA));
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(0, 90, 50f, 70, 3), Entry(7, 20, 30f, 7, 1)));
+
+        // Act
+        var economics = RegionEconomicsBuilder.Build(region, tick, null, null);
+
+        // Assert
+        Assert.AreSequenceEqual(["10/1/0 7"], DescribeKeys(economics), "No row of product GUID 0 should be listed");
+        Assert.AreEqual(1, economics.RowCount, "The row count should not count product GUID 0");
+        Assert.AreEqual("maintenance 20 income 30 profit 7", DescribeSums(economics.Islands.Single().Sums), "The island's sums should leave product GUID 0 out");
+        Assert.AreEqual("maintenance 20 income 30 profit 7", DescribeSums(economics.Total), "The region's sums should leave product GUID 0 out");
+    }
+
+    /// <summary>
     /// Each island's maintenance, income and profit sums, and the region total's, are the sums over its first entries, the
     /// income summed in <see cref="double" /> from the raw floats: <c>30.4f + 0.1f</c> is <c>30.49999962…</c>, where a sum
     /// in <see cref="float" /> would give <c>30.5</c>; an island of the region without entries has no sums and an island of

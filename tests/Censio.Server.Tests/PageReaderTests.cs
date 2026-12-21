@@ -337,7 +337,8 @@ public sealed class PageReaderTests : IDisposable
         // Assert
         Assert.AreEqual(2, renamedNames, "The island (6627, 10, 1) should carry two names in the fixture, or the test would prove less");
         Assert.HasCount(24, expected, "The fixture should have 24 islands, or the test would prove less");
-        Assert.AreSequenceEqual(expected, actual, "Each island should show its latest name and the goods of the last tick with data");
+        AssertHoldsZeroProductGuid(ticks[^1]);
+        Assert.AreSequenceEqual(expected, actual, "Each island should show its latest name and the goods of the last tick with data, without the entries of product GUID 0");
     }
 
     /// <summary>
@@ -587,6 +588,7 @@ public sealed class PageReaderTests : IDisposable
         // Assert
         var efficiency = read.View?.Efficiency ?? throw new AssertFailedException("The fixture's view should carry the efficiency of session 3245");
 
+        AssertHoldsZeroProductGuid(ticks[^1]);
         Assert.IsNotEmpty(expected.Where(line => line.EndsWith(NoEfficiency, StringComparison.Ordinal) == false).ToList(), "The last tick with data should hold rows with an efficiency, or the test would prove less");
         Assert.IsNotEmpty(expected.Where(line => line.EndsWith(NoEfficiency, StringComparison.Ordinal)).ToList(), "The last tick with data should hold rows without an efficiency, or the test would prove less");
         Assert.IsLessThanOrEqualTo(RegionEfficiencyBuilder.MaxRows, expected.Count, "The region's rows should all be kept, or the comparison below would prove less");
@@ -616,6 +618,7 @@ public sealed class PageReaderTests : IDisposable
         var read = await reader.ReadAsync(_fixtureProfile, null, false, new RegionPageRequest(FixtureSession, RegionPage.Economics), null, TestContext.CancellationToken);
 
         // Assert
+        AssertHoldsZeroProductGuid(ticks[^1]);
         Assert.IsNotEmpty(entries.Where(pair => pair.Entry.Maintenance != 0).ToList(), "The last tick with data should hold rows with a non-zero maintenance, or the test would prove less");
         Assert.IsNotEmpty(entries.Where(pair => pair.Entry.Profit != 0).ToList(), "The last tick with data should hold rows with a non-zero profit, or the test would prove less");
         Assert.IsLessThanOrEqualTo(RegionEconomicsBuilder.MaxRows, expected.Count, "The region's rows should all be kept, or the comparison below would prove less");
@@ -645,12 +648,13 @@ public sealed class PageReaderTests : IDisposable
         var entries = FirstEntries(ticks[^1], FixtureSession);
         var sums = ExpectedWorkforceSums(entries);
         var types = ExpectedWorkforceTypes(sums);
-        var guidZeroPairs = entries.Count(pair => pair.Entry.WorkforceAmounts.ContainsKey(0));
+        var guidZeroPairs = ticks[^1].Islands.Where(island => island.SessionGuid == FixtureSession).SelectMany(island => island.Entries).Count(entry => entry.WorkforceAmounts.ContainsKey(0));
 
         // Act
         var read = await reader.ReadAsync(_fixtureProfile, null, false, new RegionPageRequest(FixtureSession, RegionPage.Workforce), null, TestContext.CancellationToken);
 
         // Assert
+        AssertHoldsZeroProductGuid(ticks[^1]);
         Assert.IsGreaterThan(0, guidZeroPairs, "The region's first entries of the latest tick should carry pairs of GUID 0, or the check of its column would prove less");
         Assert.HasCount(4, types, "The latest tick should give 4 types with a non-zero sum, or the comparison below would prove less");
         Assert.IsNotEmpty(sums.Values.SelectMany(island => island.Values).Where(sum => sum != 0).ToList(), "The latest tick should give a non-zero cell, or the comparison below would prove less");
@@ -892,12 +896,12 @@ public sealed class PageReaderTests : IDisposable
     {
         var island = tick.Islands.FirstOrDefault(candidate => new IslandKey(candidate.SessionGuid, candidate.IslandId, candidate.AreaIndex) == key);
 
-        if (island is null || island.Entries.Count == 0)
+        if (island is null || island.Entries.Any(entry => entry.ProductGuid != 0) == false)
         {
             return NoValues;
         }
 
-        return string.Join(';', island.Entries.OrderBy(entry => entry.ProductGuid).Select(entry => DescribeGood(entry.ProductGuid, entry.Generation, entry.Consumption, entry.Delta, entry.BuildingCount, entry.AverageProductivity)));
+        return string.Join(';', island.Entries.Where(entry => entry.ProductGuid != 0).OrderBy(entry => entry.ProductGuid).Select(entry => DescribeGood(entry.ProductGuid, entry.Generation, entry.Consumption, entry.Delta, entry.BuildingCount, entry.AverageProductivity)));
     }
 
     /// <summary>
@@ -1008,6 +1012,15 @@ public sealed class PageReaderTests : IDisposable
     }
 
     /// <summary>
+    /// Asserts that a tick holds an entry of product GUID 0, so that the expectations that skip it prove something.
+    /// </summary>
+    /// <param name="tick">The tick</param>
+    private static void AssertHoldsZeroProductGuid(ContractTick tick)
+    {
+        Assert.Contains(entry => entry.ProductGuid == 0, tick.Islands.SelectMany(island => island.Entries).ToList(), "The tick should hold entries of product GUID 0, or the test would prove less");
+    }
+
+    /// <summary>
     /// Describes the expected efficiency rows of a session in a tick: one line per island of the session and good, the
     /// island's first entry, ordered ordinally.
     /// </summary>
@@ -1018,7 +1031,8 @@ public sealed class PageReaderTests : IDisposable
     {
         return [
                    .. tick.Islands.Where(island => island.SessionGuid == sessionGuid)
-                                  .SelectMany(island => island.Entries.DistinctBy(entry => entry.ProductGuid)
+                                  .SelectMany(island => island.Entries.Where(entry => entry.ProductGuid != 0)
+                                                                      .DistinctBy(entry => entry.ProductGuid)
                                                                       .Select(entry => DescribeEfficiencyRow(new IslandKey(island.SessionGuid, island.IslandId, island.AreaIndex), entry.ProductGuid, entry.Generation, entry.PerfectGeneration, entry.AverageProductivity, entry.BuildingCount, ExpectedEfficiency(entry))))
                                   .Order(StringComparer.Ordinal)
                ];
@@ -1078,7 +1092,8 @@ public sealed class PageReaderTests : IDisposable
     {
         return [
                    .. tick.Islands.Where(island => island.SessionGuid == sessionGuid)
-                                  .SelectMany(island => island.Entries.DistinctBy(entry => entry.ProductGuid)
+                                  .SelectMany(island => island.Entries.Where(entry => entry.ProductGuid != 0)
+                                                                      .DistinctBy(entry => entry.ProductGuid)
                                                                       .Select(entry => (new IslandKey(island.SessionGuid, island.IslandId, island.AreaIndex), entry)))
                ];
     }

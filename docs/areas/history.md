@@ -75,7 +75,8 @@ series read.
 - **A figures point.** For a tick: the island's key figures as *Key figures* of [`web-pages.md`](web-pages.md) count them
   (buildings the sum of the entries' building counts, produced goods the entries with a building count above 0, goods in
   deficit the entries whose delta rounded to two decimals, midpoint away from zero, is below 0), and no value when the tick
-  lacks the island or the island has no entries. For an hourly point: buildings `Math.Round(Σ BuildingCountSum / EntryCount,
+  lacks the island or the island has no entries; the entry with product GUID 0 is left out of every figure of the reads
+  (their statements join only entries with a product GUID other than 0, [record 0131](../decisions/0131-entry-with-product-guid-0-is-no-good-on-the-pages-the-history-keeps-it.md)), while storing and the fold keep it. For an hourly point: buildings `Math.Round(Σ BuildingCountSum / EntryCount,
   MidpointRounding.AwayFromZero)` over the island's goods, produced goods the goods with `BuildingCountSum > 0`, goods in
   deficit the goods with at least one delta whose mean `DeltaSum / DeltaCount`, rounded as above, is below 0. The hourly entries are read in product GUID order.
 - The island set is one JSON parameter read through SQLite's `json_each`, never one parameter per island and never

@@ -45,6 +45,27 @@ public sealed class RegionWorkforceBuilderTests
     #region Methods
 
     /// <summary>
+    /// An entry of product GUID 0 adds nothing to a workforce cell, a column or a region total: its workforce type 300 has
+    /// no column, and type 100 keeps the sum of the good's entry only.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public void RegionWorkforceBuilderBuildZeroProductGuidIsNotSummed()
+    {
+        // Arrange
+        var region = CreateRegion(Listed(Session, 1, IsleA));
+        var tick = CreateTickIslands(TickIsland(Session, 1, IsleA, Entry(0, 1, (100, 40), (300, 9)), Entry(1, 1, (100, 5))));
+
+        // Act
+        var workforce = RegionWorkforceBuilder.Build(region, tick, null, null, null);
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("100 Workforce 100|Arbeitskraft 100 total 5"), DescribeTypes(workforce), "Only the good's workforce should have a column and a total");
+        Assert.AreSequenceEqual(PageTestHost.Expect("10/1/0 Isle A 5"), DescribeIslands(workforce), "The island's cell should leave product GUID 0 out");
+        Assert.AreEqual(1, workforce.TypeCount, "The type count should leave the workforce of product GUID 0 out");
+    }
+
+    /// <summary>
     /// Each island's cell of a type is the sum of that type's amounts over its first entries, the region total the sum of the
     /// island cells: on island A, good 1 gives <c>5</c> of type 100 and <c>3</c> of type 200 and good 2 <c>7</c> of type 100,
     /// while the second entry of good 1 (<c>1000</c> of types 100 and 300) is ignored; island B gives <c>4</c> of type 200. An

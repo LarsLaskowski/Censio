@@ -156,7 +156,7 @@ public sealed class RegionEfficiencyBuilderTests
     {
         // Arrange
         var region = CreateRegion(Listed(10, 1, IsleA));
-        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, [Entry(0, 1f, 0f, 0, 0f), Entry(1, float.MaxValue, float.Epsilon, 1, 1f), .. Enumerable.Range(2, 499).Select(guid => Entry(guid, 1f, 1f, 1, 1f))]));
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, [Entry(1000, 1f, 0f, 0, 0f), Entry(1, float.MaxValue, float.Epsilon, 1, 1f), .. Enumerable.Range(2, 499).Select(guid => Entry(guid, 1f, 1f, 1, 1f))]));
 
         // Act
         var efficiency = RegionEfficiencyBuilder.Build(region, tick, null, null);
@@ -168,6 +168,28 @@ public sealed class RegionEfficiencyBuilderTests
         Assert.AreEqual(2.4283359705420498E+85, tiny, 1E+70, "The efficiency of a tiny perfect generation should be the finite double ratio, never capped or infinite");
         Assert.AreSequenceEqual(Enumerable.Range(1, 500).ToList(), [.. efficiency.Rows.Select(row => row.ProductGuid).Order()], "The very large ratio should sort before the row without efficiency");
         Assert.AreEqual(501, efficiency.RowCount, "Every row should be counted");
+    }
+
+    /// <summary>
+    /// An entry of product GUID 0 is no row and weighs in no island or region productivity: 1 summed over 2 buildings is
+    /// 50 %, where the entry (2 summed over 2 buildings) would make it 75 %.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public void RegionEfficiencyBuilderBuildZeroProductGuidIsNotListedOrWeighted()
+    {
+        // Arrange
+        var region = CreateRegion(Listed(10, 1, IsleA));
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(0, 1f, 1f, 2, 2f), Entry(1, 1f, 1f, 2, 1f)));
+
+        // Act
+        var efficiency = RegionEfficiencyBuilder.Build(region, tick, null, null);
+
+        // Assert
+        Assert.AreSequenceEqual([1], [.. efficiency.Rows.Select(row => row.ProductGuid)], "No row of product GUID 0 should be listed");
+        Assert.AreEqual(1, efficiency.RowCount, "The row count should not count product GUID 0");
+        Assert.AreEqual(50d, efficiency.Islands.Single().Productivity ?? double.NaN, Tolerance, "The island's productivity should leave product GUID 0 out");
+        Assert.AreEqual(50d, efficiency.Productivity ?? double.NaN, Tolerance, "The region's productivity should leave product GUID 0 out");
     }
 
     /// <summary>
