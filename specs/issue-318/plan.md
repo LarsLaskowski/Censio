@@ -171,10 +171,29 @@ The pages show less external data; the SQL condition is a constant, no value is 
 ## Decision records
 
 - `docs/decisions/0131-entry-with-product-guid-0-is-no-good-on-the-pages-the-history-keeps-it.md` (Proposed), amending
-  the released 0122–0125 (unedited).
+  the released 0122–0126 (unedited).
 
 ## Out of scope / follow-ups
 
 - A good page typed by hand for GUID 0 (`/profiles/{p}/islands/…/goods/0`) still reads stored values; no page links
   there (record 0131, *Consequences*).
 - The Companion's diagnostics view (fact 12), the catalog extraction, non-zero GUIDs the catalog lacks.
+
+## Challenge notes
+
+Devil's Advocate, plan mode: issue #318 (`/home/user/Censio/specs/issue-318/plan.md`)
+
+The plan holds up. I found no major objection and two minor ones.
+
+**What I checked and found to be right:**
+- **Root cause:** it is where the plan says. `ProfileViewBuilder.Build` (lines 87–99) takes `shownIsland.Entries` unfiltered, and `Figure` (lines 261–274) sums and counts every entry. `RegionEntries.HasValues` and `FirstEntries` (lines 20 and 33–40) do not filter, and neither does `GoodsViewBuilder.CollectRegion` (line 78).
+- **No missed reader:** a grep for `.Entries`, `ProductGuid` and `BuildingCount` in `src/Censio.Server` turns up no other reader of tick entries. The four region builders all go through `RegionEntries`.
+- **History reads:** all six figure and island-buildings statements are built from `TickFiguresFromSql`, `HourlyFiguresFromSql`, `TickIslandsTrendSql` and `HourlyIslandsTrendSql` (`HistoryStore.cs` lines 165–180, 204–218 and 290–301). One extra join condition therefore covers the tick read, the hourly read and the hourly-resolution path (`AccumulateFiguresAsync`, line 1325). The per-product good and series reads rightly stay unchanged.
+- **AC3 fails on today's code:** with today's code the AC3 figures come out as buildings 6, produced 3, in deficit 2. After the fix they are 5, 2, 1, as the criterion says.
+- **Options:** the choice of options is well argued. Filtering only in the view builders would break the documented rule that the charts' figures equal the page's key figures (`history.md`, *A figures point*).
+
+**Minor objections**
+
+1. **minor: the decision record leaves out 0126.** Record 0131 (`docs/decisions/0131-…md`, *Supersedes*) and the plan's *Decision records* section name only 0122–0125. But AC4 also changes the workforce page, whose record 0126 is in the v1.1.0 tag (`git ls-tree v1.1.0 docs/decisions/`). Instruction to the Lead/Dev: add 0126 to the amended records in 0131's *Supersedes* line and in the plan. It is a record-keeping gap, not a change to the build.
+
+2. **minor: AC2's "returns none" is only true with a particular test catalog.** `GoodsMatcher.Find` (`src/Censio.Server/GoodsMatcher.cs`) matches by a substring of the English or German name. Any other good in the test that has no catalog entry gets a fallback name like `Good 1000` / `Ware 1000`, which still matches `0`, `Good` and `Ware`. The test may also fail to fail on today's code if it misses the GUID 0 item. Instruction to the Tester: assert that the result holds no item with product GUID 0, or give every other good a catalog name without `0`, `Good` or `Ware`. Also note that `/goods/0` still shows the heading `Good 0` / `Ware 0` above the `No island carries this good in the latest tick.` text: `GoodsViewBuilder` lines 44–46 call `CreateItem(requested, …)` and `GoodsSearch.razor` renders the heading before that text, as it does for any unknown GUID. So the AC2 test asserts only the "no region" text, not that the name is absent.

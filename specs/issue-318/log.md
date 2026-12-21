@@ -7,3 +7,6 @@ are quoted in full.
 | ---- | ---- | ------ | ------ |
 | 2026-12-21 17:32 | 1 Intake | Orchestrator | Bug issue 318 (open, milestone v1.1.1, label bug); branch claude/practical-volta-vo600g off main; no Intake line from milestone-list |
 | 2026-12-21 17:46 | 2 Plan | Lead | RESULT: DONE, tier standard; plan.md + record 0131 (Proposed); GUID 0 entry filtered in views and history reads (opus/medium · 220,981 tokens · 95 tool uses · 842 s · 180 in · 53,709 out · 12,076,865 cache read · 218,986 cache write · 2,292,602 weighted) |
+| 2026-12-21 17:46 | 3 Plan security | Security | VERDICT: APPROVED; no findings (opus/medium · 32,793 tokens · 4 tool uses · 875 s · 8 in · 2,151 out · 68,103 cache read · 31,445 cache write · 106,949 weighted) |
+| 2026-12-21 17:48 | 2 Plan challenge | Devil's Advocate | VERDICT: OBJECTIONS 0 major, 2 minor; minor: record 0131 omits 0126 in Supersedes; AC2 test must assert no GUID 0 item (fallback names of other goods match 0/Good/Ware) and /goods/0 still shows heading (opus/medium · 78,032 tokens · 20 tool uses · 962 s · 36 in · 9,216 out · 888,943 cache read · 75,850 cache write · 370,751 weighted) |
+| 2026-12-21 17:48 | 2 Challenge notes | Orchestrator | minor objections appended verbatim to plan.md; plan names 0122–0126; record 0131 Supersedes 0126 to be added by Dev |
