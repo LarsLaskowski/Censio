@@ -28,8 +28,19 @@ else if (routes.Routes.Count == 0)
 }
 else
 {
-    <p>@PageNames.TradeRoutesSummary(routes.Routes, Language).Sentence</p>
-    <MudSimpleTable Dense="true" Hover="true">
+    var summary = PageNames.TradeRoutesSummary(routes.Routes, Language);
+    <div class="censio-route-summary mt-4">
+        <p class="censio-visually-hidden">@summary.Sentence</p>
+        <div class="censio-summary-figure" aria-hidden="true">
+            <span class="mud-typography mud-typography-h5">@summary.RouteCount</span>
+            <span class="mud-typography mud-typography-body1">@summary.RouteLabel</span>
+        </div>
+        <div class="censio-summary-figure" aria-hidden="true">
+            <span class="mud-typography mud-typography-h5 @(summary.HasProblems ? "mud-error-text" : null)">@summary.ProblemCount</span>
+            <span class="mud-typography mud-typography-body1 @(summary.HasProblems ? "mud-error-text" : null)">@summary.ProblemLabel</span>
+        </div>
+    </div>
+    <MudSimpleTable Dense="true" Hover="true" Class="mt-4">
         <thead>
             <tr>
                 <th>@Texts.ColumnRoute</th>

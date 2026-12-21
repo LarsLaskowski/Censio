@@ -250,18 +250,21 @@ public static class PageNames
     public static TradeRoutesSummaryView TradeRoutesSummary(IReadOnlyList<TradeRouteView> routes, UiLanguage language)
     {
         var texts = UiTexts.For(language);
+        var routeCount = PageFormat.Number(routes.Count, language);
+        var problemTotal = routes.Count(route => route.HasProblem);
+        var problemCount = PageFormat.Number(problemTotal, language);
 
         return new TradeRoutesSummaryView
                {
                    Sentence = string.Format(CultureInfo.InvariantCulture,
                                             routes.Count == 1 ? texts.TradeRoutesSummaryOneFormat : texts.TradeRoutesSummaryFormat,
-                                            PageFormat.Number(routes.Count, language),
-                                            PageFormat.Number(routes.Count(route => route.HasProblem), language)),
-                   RouteCount = string.Empty,
-                   RouteLabel = string.Empty,
-                   ProblemCount = string.Empty,
-                   ProblemLabel = string.Empty,
-                   HasProblems = false
+                                            routeCount,
+                                            problemCount),
+                   RouteCount = routeCount,
+                   RouteLabel = routes.Count == 1 ? texts.TradeRoutesFigureOneLabel : texts.TradeRoutesFigureLabel,
+                   ProblemCount = problemCount,
+                   ProblemLabel = texts.TradeRoutesProblemsFigureLabel,
+                   HasProblems = problemTotal > 0
                };
     }
 

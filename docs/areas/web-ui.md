@@ -106,7 +106,7 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
   primary contrast text on primary; secondary contrast text on secondary; secondary on background and surface.
 - Lines, icons and focus, 3:1: drawer icon on drawer background; action default and lines and inputs on background and
   surface; focus ring: app bar text on app bar background, primary on drawer background, background and surface.
-- Error and success on surface, 4.5:1 (the colours of the delta in the goods table).
+- Error and success on surface and background, 4.5:1 (the colours of the delta in the goods table and of the trade routes' problem figure).
 - The lines of the charts take error, success and secondary colours ([`web-charts.md`](web-charts.md), *Colours*), so they
   reuse the pairs above on surface (4.5:1) and meet the 3:1 of the *Lines* level; a unit test checks each line colour at 3:1
   in both themes.
