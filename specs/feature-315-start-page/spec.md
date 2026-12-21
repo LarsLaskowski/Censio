@@ -1,7 +1,7 @@
 # Spec: Start page as a landing page
 
 Source: Issue #315
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
