@@ -127,7 +127,13 @@ public sealed class UiTexts
                                                    ChartOverview = "Overview",
                                                    ChartNoValues = "No values in this period.",
                                                    ChartCapFormat = "Showing the newest 2,880 of {0} points.",
-                                                   HourlyAverage = "Hourly average"
+                                                   HourlyAverage = "Hourly average",
+                                                   StartWelcome = "Censio shows the live state and the history of your Anno 117 game, sent by the Companion.",
+                                                   StartLatestData = "Latest data",
+                                                   StartCompanionSetup = "How to set up the Companion",
+                                                   StartRegionsText = "Islands, buildings and goods of every region.",
+                                                   StartGoodsText = "Find a good and see which islands produce or consume it.",
+                                                   StartTradeRoutesText = "Routes with their ships, stations and problems."
                                                };
 
     /// <summary>
@@ -250,7 +256,13 @@ public sealed class UiTexts
                                                   ChartOverview = "Übersicht",
                                                   ChartNoValues = "Keine Werte in diesem Zeitraum.",
                                                   ChartCapFormat = "Die neuesten 2.880 von {0} Punkten angezeigt.",
-                                                  HourlyAverage = "Stundenmittel"
+                                                  HourlyAverage = "Stundenmittel",
+                                                  StartWelcome = "Censio zeigt den aktuellen Stand und den Verlauf Ihres Anno-117-Spiels, gesendet vom Companion.",
+                                                  StartLatestData = "Neueste Daten",
+                                                  StartCompanionSetup = "So richten Sie den Companion ein",
+                                                  StartRegionsText = "Inseln, Gebäude und Waren jeder Region.",
+                                                  StartGoodsText = "Eine Ware finden und sehen, welche Inseln sie produzieren oder verbrauchen.",
+                                                  StartTradeRoutesText = "Routen mit ihren Schiffen, Stationen und Problemen."
                                               };
 
     #endregion // Fields
@@ -836,6 +848,36 @@ public sealed class UiTexts
     /// Gets the chart text HourlyAverage.
     /// </summary>
     public required string HourlyAverage { get; init; }
+
+    /// <summary>
+    /// Gets the welcome sentence of the start page.
+    /// </summary>
+    public required string StartWelcome { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the latest data on the start page.
+    /// </summary>
+    public required string StartLatestData { get; init; }
+
+    /// <summary>
+    /// Gets the link to the Companion setup on the start page.
+    /// </summary>
+    public required string StartCompanionSetup { get; init; }
+
+    /// <summary>
+    /// Gets the description of the regions card.
+    /// </summary>
+    public required string StartRegionsText { get; init; }
+
+    /// <summary>
+    /// Gets the description of the goods card.
+    /// </summary>
+    public required string StartGoodsText { get; init; }
+
+    /// <summary>
+    /// Gets the description of the trade routes card.
+    /// </summary>
+    public required string StartTradeRoutesText { get; init; }
 
     #endregion // Properties
 

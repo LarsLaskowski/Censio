@@ -231,6 +231,19 @@ public static class PageAddress
         return string.Create(CultureInfo.InvariantCulture, $"{IslandLink(profileId, island)}/goods/{productGuid}");
     }
 
+    // Skeleton: removed with the implementation
+#pragma warning disable RH2003
+    /// <summary>
+    /// Gives the address of the Companion section of the user guide in a language.
+    /// </summary>
+    /// <param name="language">The language</param>
+    /// <returns>The address</returns>
+    public static string UserGuideCompanionLink(UiLanguage language)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
     /// <summary>
     /// Tells whether a text is one or more ASCII digits.
     /// </summary>
