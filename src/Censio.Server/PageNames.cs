@@ -247,14 +247,22 @@ public static class PageNames
     /// <param name="routes">The routes</param>
     /// <param name="language">The language</param>
     /// <returns>The summary</returns>
-    public static string TradeRoutesSummary(IReadOnlyList<TradeRouteView> routes, UiLanguage language)
+    public static TradeRoutesSummaryView TradeRoutesSummary(IReadOnlyList<TradeRouteView> routes, UiLanguage language)
     {
         var texts = UiTexts.For(language);
 
-        return string.Format(CultureInfo.InvariantCulture,
-                             routes.Count == 1 ? texts.TradeRoutesSummaryOneFormat : texts.TradeRoutesSummaryFormat,
-                             PageFormat.Number(routes.Count, language),
-                             PageFormat.Number(routes.Count(route => route.HasProblem), language));
+        return new TradeRoutesSummaryView
+               {
+                   Sentence = string.Format(CultureInfo.InvariantCulture,
+                                            routes.Count == 1 ? texts.TradeRoutesSummaryOneFormat : texts.TradeRoutesSummaryFormat,
+                                            PageFormat.Number(routes.Count, language),
+                                            PageFormat.Number(routes.Count(route => route.HasProblem), language)),
+                   RouteCount = string.Empty,
+                   RouteLabel = string.Empty,
+                   ProblemCount = string.Empty,
+                   ProblemLabel = string.Empty,
+                   HasProblems = false
+               };
     }
 
     /// <summary>

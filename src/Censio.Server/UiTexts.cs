@@ -29,6 +29,9 @@ public sealed class UiTexts
                                                    EmptyTradeRoutes = "No trade routes in the latest data.",
                                                    TradeRoutesSummaryFormat = "{0} trade routes, {1} with problems or lost ships.",
                                                    TradeRoutesSummaryOneFormat = "{0} trade route, {1} with problems or lost ships.",
+                                                   TradeRoutesFigureLabel = "Trade routes",
+                                                   TradeRoutesFigureOneLabel = "Trade route",
+                                                   TradeRoutesProblemsFigureLabel = "with problems or lost ships",
                                                    ProfileSwitch = "Profile",
                                                    SwitchToDarkTheme = "Switch to the dark theme",
                                                    SwitchToLightTheme = "Switch to the light theme",
@@ -149,6 +152,9 @@ public sealed class UiTexts
                                                   EmptyTradeRoutes = "Keine Handelsrouten in den letzten Daten.",
                                                   TradeRoutesSummaryFormat = "{0} Handelsrouten, {1} mit Problemen oder verlorenen Schiffen.",
                                                   TradeRoutesSummaryOneFormat = "{0} Handelsroute, {1} mit Problemen oder verlorenen Schiffen.",
+                                                  TradeRoutesFigureLabel = "Handelsrouten",
+                                                  TradeRoutesFigureOneLabel = "Handelsroute",
+                                                  TradeRoutesProblemsFigureLabel = "mit Problemen oder verlorenen Schiffen",
                                                   ProfileSwitch = "Profil",
                                                   SwitchToDarkTheme = "Zum dunklen Design wechseln",
                                                   SwitchToLightTheme = "Zum hellen Design wechseln",
@@ -350,6 +356,21 @@ public sealed class UiTexts
     /// Gets the format of the summary of one trade route.
     /// </summary>
     public required string TradeRoutesSummaryOneFormat { get; init; }
+
+    /// <summary>
+    /// Gets the label of the route figure of the trade routes summary.
+    /// </summary>
+    public required string TradeRoutesFigureLabel { get; init; }
+
+    /// <summary>
+    /// Gets the label of the route figure of the trade routes summary for one route.
+    /// </summary>
+    public required string TradeRoutesFigureOneLabel { get; init; }
+
+    /// <summary>
+    /// Gets the label of the problem figure of the trade routes summary.
+    /// </summary>
+    public required string TradeRoutesProblemsFigureLabel { get; init; }
 
     /// <summary>
     /// Gets the text of the profile switch.
