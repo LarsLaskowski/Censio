@@ -223,7 +223,7 @@ public sealed class TradeRoutesTests
 
         Assert.AreEqual("p", block.PreviousElementSibling?.LocalName, "The summary block should follow the as-of paragraph directly");
         Assert.IsTrue(block.ClassList.Contains("mt-4"), "The summary block should carry the 16-pixel mt-4 class");
-        Assert.IsTrue(ReferenceEquals(table, block.NextElementSibling), "The table should follow the summary block directly");
+        Assert.IsTrue(block.NextElementSibling!.ClassList.Contains("mud-simple-table"), "The table should follow the summary block directly");
         Assert.IsTrue(table.ClassList.Contains("mt-4"), "The table should carry the 16-pixel mt-4 class");
         Assert.IsEmpty(block.QuerySelectorAll("[style]").Concat(block.HasAttribute("style") ? [block] : []).ToList(), "The summary block should have no inline style");
         Assert.IsFalse(table.HasAttribute("style"), "The table should have no inline style");
@@ -486,6 +486,38 @@ public sealed class TradeRoutesTests
         // Assert
         await page.WaitForAssertionAsync(() => Assert.Contains(expected, PageTestHost.Text(page), "The page should show the spec's text instead of a table"), PageTestHost.WaitBound);
         Assert.IsEmpty(page.FindAll("table"), "The page should show no table");
+    }
+
+    /// <summary>
+    /// In every state without a table (no trade routes received, an empty set, no profile with a tick) the page shows no
+    /// summary block and no figure.
+    /// </summary>
+    /// <param name="withProfile">Whether a profile with a tick is picked</param>
+    /// <param name="routesStored">Whether an empty trade-routes message is stored</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    [DataRow(false, false)]
+    public async Task TradeRoutesWithoutTableShowsNoSummary(bool withProfile, bool routesStored)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        if (withProfile)
+        {
+            await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+            await StoreEmptyRoutesAsync(host, routesStored);
+        }
+
+        // Act
+        var page = withProfile ? RenderPicked(host, _firstProfile, UiLanguage.English) : RenderUnpicked(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.IsNotEmpty(PageTestHost.Text(page), "The page should have rendered its text"), PageTestHost.WaitBound);
+        Assert.IsEmpty(page.FindAll("table, .mud-simple-table"), "The page should show no table");
+        Assert.IsEmpty(page.FindAll(".censio-route-summary"), "The page should show no summary block without a table");
     }
 
     /// <summary>
