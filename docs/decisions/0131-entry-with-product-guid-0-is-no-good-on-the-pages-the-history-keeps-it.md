@@ -1,6 +1,6 @@
 # 0131: An entry with product GUID 0 is no good on the pages, and the history keeps it
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-21
 - **Area:** web-pages
 - **Source:** Issue #318
