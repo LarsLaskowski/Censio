@@ -44,7 +44,7 @@ ids below are the ones of [spec.md](spec.md).
 Layout (fixed here, not by the Tester), replacing `TradeRoutes.razor:31`:
 
 ```razor
-@{ var summary = PageNames.TradeRoutesSummary(routes.Routes, Language); }
+var summary = PageNames.TradeRoutesSummary(routes.Routes, Language);
 <div class="censio-route-summary mt-4">
     <p class="censio-visually-hidden">@summary.Sentence</p>
     <div class="censio-summary-figure" aria-hidden="true">
@@ -191,3 +191,33 @@ No guarantee of `docs/ARCHITECTURE.md` or `.squad/project.md` is touched. Resour
 ## Out of scope / follow-ups
 
 See [spec.md](spec.md), *Out of scope*. No follow-up issue.
+
+## Challenge notes
+
+Devil's Advocate, plan challenge for specs/feature-316-trade-routes-summary/ (issue #316, read via `gh api`)
+
+The plan holds up. I checked its verified facts against the code and found them accurate:
+- `TradeRoutes.razor:31-32`: the summary is a plain `<p>` and the table has no class.
+- `PageNames.cs` `TradeRoutesSummary` counts `HasProblem` once and groups both numbers with `PageFormat.Number`.
+- `Regions.razor` and `GoodsSearch.razor` use `Class="mt-4"` below `DataStatus`.
+- `MainLayout.razor:5` puts the page inside `.censio-frame`, so the new CSS rules apply.
+- No visually-hidden class and no key-figure markup exist yet, so there is nothing to reuse.
+- `PageTestHost.Colour` reads `mud-error-text` on an element or inside it.
+- The USER_GUIDE bullets are at lines 360 and 796.
+- The issue's "Colours and contrast" section is really *Contrast* (`web-ui.md:109`), and its texts-table hint is wrong. Both are already handled in the spec.
+
+The existing page-text checks (`TradeRoutesTests.cs:193, 250, 308, 362`) still pass with the new block. Its text adds no "Not found.", no address and no empty-state text.
+
+Need, alternatives, scope, tier and target host give no objection. No installer and no external format are involved.
+
+Minor objections (for the plan's *Challenge notes*):
+
+1. Instruction to the Dev: in `TradeRoutes.razor`, do not write `@{ var summary = PageNames.TradeRoutesSummary(routes.Routes, Language); }` as the *Approach* snippet shows. The line sits inside the `else { ... }` code block, where Razor rejects a nested `@{` (RZ1010). Write `var summary = PageNames.TradeRoutesSummary(routes.Routes, Language);` directly, as `GoodsSearch.razor` does with `var match = GetMatch(goods);`. Why minor: the build error points straight at it and the planned layout stays the same.
+
+2. Instruction to the Tester: in `TradeRoutesSummarySentenceIsOnlyAssistiveText`, the clause "the block holds no other text node outside those figures" contradicts the hidden sentence, which is itself a text node outside the figures. Assert instead that the block's direct children are exactly the one `.censio-visually-hidden` element and the two `.censio-summary-figure` elements, with no other non-whitespace text. Why minor: it is a wording fix to one assertion, and the intent (no second exposed text) is clear.
+
+Relevant files:
+- /home/user/Censio/specs/feature-316-trade-routes-summary/plan.md
+- /home/user/Censio/src/Censio.Server/Components/Pages/TradeRoutes.razor
+- /home/user/Censio/src/Censio.Server/Components/Pages/GoodsSearch.razor
+- /home/user/Censio/tests/Censio.Server.Tests/TradeRoutesTests.cs
