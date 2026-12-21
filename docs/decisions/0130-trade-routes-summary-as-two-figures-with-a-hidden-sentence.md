@@ -1,6 +1,6 @@
 # 0130: The trade routes summary shows two figures, its sentence kept as hidden text for assistive technology
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-21
 - **Area:** web-trade-routes
 - **Source:** Issue #316
