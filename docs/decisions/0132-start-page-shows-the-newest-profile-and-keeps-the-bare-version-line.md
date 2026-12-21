@@ -1,6 +1,6 @@
 # 0132: The start page shows the newest profile's state and keeps the bare version line
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-21
 - **Area:** server
 - **Source:** Issue #315
