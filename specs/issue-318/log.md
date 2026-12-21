@@ -14,3 +14,4 @@ are quoted in full.
 | 2026-12-21 18:00 | 6 Implement | Dev | RESULT: DONE; ShownEntries predicate + HistoryStore ShownEntrySql, docs and record 0131 updated; gates green, coverage 100% of changed lines (sonnet/medium · 102,158 tokens · 12 tool uses · 1689 s · 24 in · 6,838 out · 1,001,453 cache read · 54,577 cache write · 202,581 weighted) |
 | 2026-12-21 18:01 | 6 Coverage | Tester | RESULT: PASS; AC6 test HistoryStoreZeroProductGuidIsStoredAndFolded added, green (sonnet/medium · 90,890 tokens · 11 tool uses · 1778 s · 20 in · 3,961 out · 769,395 cache read · 43,948 cache write · 151,700 weighted) |
 | 2026-12-21 18:01 | 6 Documentation | Orchestrator | written in 6 Implement |
+| 2026-12-21 18:08 | 7 Gate stamp | Orchestrator | PASS on 3f9d11074397187b4af916da653f49f6271b3533 (tier standard): Format check pass; Analyzer gate pass; Test with coverage pass; Coverage gate pass; decision-check.py pass; scope-check.py pass · figure-check.py 0 hit(s) |
