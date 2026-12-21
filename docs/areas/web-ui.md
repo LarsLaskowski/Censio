@@ -4,7 +4,7 @@
 
 The frame of the server's web pages: the app bar, the navigation, the profile switch, the light and the
 dark theme with their palette, typography and contrast levels, the language choice and its default, the cookies
-that keep the choices (theme, language, chart range and time axis), the treatment of unknown stored values, the frame's texts in English and German, and that every
+that keep the choices (theme, language, chart range and time axis), the treatment of unknown stored values, the frame's and the start page's texts in English and German, and that every
 resource comes from the server itself. Desktop browsers only. Users of the web application rely on it; the pages'
 data is in [`web-pages.md`](web-pages.md).
 
@@ -110,6 +110,8 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 - The lines of the charts take error, success and secondary colours ([`web-charts.md`](web-charts.md), *Colours*), so they
   reuse the pairs above on surface (4.5:1) and meet the 3:1 of the *Lines* level; a unit test checks each line colour at 3:1
   in both themes.
+- The Companion banner of the data pages and the start page keeps MudBlazor's warning colours, which no test covers
+  ([issue 326](https://github.com/LarsLaskowski/Censio/issues/326)).
 - The profile switch takes the app bar text colour while it is disabled too (`wwwroot/css/censio.css`), instead of MudBlazor's disabled colour, so its label meets the text level.
 
 ### Focus ring
@@ -138,6 +140,12 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 | Navigation entry of the region overview | `Regions` | `Regionen` |
 | Navigation entry of the goods search | `Goods` | `Waren` |
 | Navigation entry of the trade routes | `Trade routes` | `Handelsrouten` |
+| Start page, welcome sentence | `Censio shows the live state and the history of your Anno 117 game, sent by the Companion.` | `Censio zeigt den aktuellen Stand und den Verlauf Ihres Anno-117-Spiels, gesendet vom Companion.` |
+| Start page, section heading | `Latest data` | `Neueste Daten` |
+| Start page, link without data | `How to set up the Companion` | `So richten Sie den Companion ein` |
+| Start page, card `Regions` / `Regionen` | `Islands, buildings and goods of every region.` | `Inseln, Gebäude und Waren jeder Region.` |
+| Start page, card `Goods` / `Waren` | `Find a good and see which islands produce or consume it.` | `Eine Ware finden und sehen, welche Inseln sie produzieren oder verbrauchen.` |
+| Start page, card `Trade routes` / `Handelsrouten` | `Routes with their ships, stations and problems.` | `Routen mit ihren Schiffen, Stationen und Problemen.` |
 | Island without a name | `Unnamed island` | `Unbenannte Insel` |
 | Profile without a name | `Unnamed profile` | `Unbenanntes Profil` |
 | Good the catalog does not name | `Good <GUID>` | `Ware <GUID>` |
@@ -157,13 +165,16 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 The texts come from a table of the application itself (`UiTexts`); the web UI creates no culture and uses no resource
 files or request localization, so both languages render in the Docker image, which runs without culture data
 ([record 0072](../decisions/0072-web-ui-texts-from-an-own-table-without-culture-data.md)). A new page or UI text adds
-its English and German text there and to this table; the texts of the data pages are in [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-workforce.md`](web-workforce.md), [`web-goods.md`](web-goods.md) and [`web-trade-routes.md`](web-trade-routes.md), and
+its English and German text there and to this table, the start page's included; the texts of the data pages are in [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-workforce.md`](web-workforce.md), [`web-goods.md`](web-goods.md) and [`web-trade-routes.md`](web-trade-routes.md), and
 those of the charts in [`web-charts.md`](web-charts.md).
 
 ### Resources
 
 - A page loads its style sheets, scripts and images only from the server itself, by paths relative to the document base `/` (`<base href="/">` in `App.razor`, so a page at any URL depth loads them): MudBlazor's style
   sheet and script, `css/censio.css`, `js/censio.js` and the Blazor script. No web font, no CDN, no external request.
+- The one link to another site is the start page's link to the user guide on GitHub ([`server.md`](server.md)). Nothing
+  is requested before a click; it opens in a new tab with `rel="noopener noreferrer"`, so GitHub learns no address of
+  the server and the new tab gets no handle on Censio.
 - `js/censio.js` offers three functions: `storePreference` writes a preference cookie, `setDocumentLanguage` sets the
   document language, and `utcOffsetMinutes(isoInstant)` gives the browser's UTC offset in minutes at that instant
   (`-new Date(isoInstant).getTimezoneOffset()`, daylight saving included), which the as-of line of the data pages and their
@@ -194,6 +205,6 @@ those of the charts in [`web-charts.md`](web-charts.md).
 
 ## Not here
 
-- The HTTP surface, the start page's title, heading and version line: [`server.md`](server.md).
+- The HTTP surface and the start page's content, states, title, heading and version line: [`server.md`](server.md).
 - The data pages, their texts, formats, live updates and the as-of line and banner: [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-workforce.md`](web-workforce.md), [`web-goods.md`](web-goods.md), [`web-trade-routes.md`](web-trade-routes.md).
 - The phone layout: a later feature (#53).

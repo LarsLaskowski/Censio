@@ -13,7 +13,7 @@ application rely on it.
 
 ### Pages and routes
 
-- Eleven routes show data, all inside the frame of [`web-ui.md`](web-ui.md), none needs a login ([record 0006](../decisions/0006-server-plain-http-and-open-health.md); only the deletion of a profile's history has a rule of its own, *Deleting a profile's history*):
+- The routes below show data, all inside the frame of [`web-ui.md`](web-ui.md), none needs a login ([record 0006](../decisions/0006-server-plain-http-and-open-health.md); only the deletion of a profile's history has a rule of its own, *Deleting a profile's history*):
 
   | Route | Page |
   | ----- | ---- |
@@ -32,11 +32,13 @@ application rely on it.
   | `/profiles/{profile}/goods` | the goods search of the named profile |
   | `/profiles/{profile}/goods/{good}` | the islands that carry one good in the named profile's latest tick |
 
+- The start page `/` shows and follows the newest profile too, by the rules of this document, except that its tab title
+  and heading are `Censio` and it never shows `Not found.` ([`server.md`](server.md), *Start page*).
 - The profile in an address is a picked profile: it stays until another is picked, and every link a page offers carries
   the profile the page shows, so a reload and a copied address show the same profile ([record 0077](../decisions/0077-page-address-carries-the-shown-profile.md)).
   A region is addressed by its smallest session GUID; the island list shows the region that holds the session of the
   address, whichever of its sessions that is.
-- The browser's tab title of every page is `Censio – <heading>`. The heading is the page's `h1`: `Regions` / `Regionen`
+- The browser's tab title of every page but the start page is `Censio – <heading>`. The heading is the page's `h1`: `Regions` / `Regionen`
   on the overview, the region's name on the island list, the island's name on the detail, the good's shown name on the
   good's page, `Goods balance` / `Warenbilanz` on the balance page, `Efficiency` / `Effizienz` on the efficiency page, `Economics` / `Wirtschaft` on the economics page, `Workforce` / `Arbeitskräfte` on the workforce page, `Trade routes` / `Handelsrouten` on the trade-routes page, `Goods` / `Waren` on every address of the goods search that shows figures, and `Regions` / `Regionen` while one of the other pages shows
   no data, a loading text or an error text.
@@ -275,7 +277,7 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
   island and the area a byte of at most ten digits, all digits ASCII, nothing else. Any other segment, of any length
   and with any characters, is not found.
 - The good of the good's page and of the goods search's result is a session-style integer: at most ten ASCII digits with an optional leading minus.
-- `Not found.` is shown for an address that matches one of the eleven routes but names a profile, region, island or good
+- `Not found.` is shown for an address that matches one of the routes of *Pages and routes* but names a profile, region, island or good
   that is malformed, or a profile, region or island that is unknown (a well-formed good the island never carried is not
   unknown, [`web-charts.md`](web-charts.md)). The address is neither echoed nor logged. A path that matches none of the routes keeps the
   empty `404` of [`server.md`](server.md), because the router has no content for it.

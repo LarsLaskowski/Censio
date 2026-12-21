@@ -29,6 +29,27 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
   `Version <version>`, shown in the frame of [`web-ui.md`](web-ui.md), in the interactive server render mode. The
   version line stays a bare `<p>` of its own line, which the release check reads. The page loads the Blazor script under
   `_framework/blazor.web` (a fingerprinted name is possible), which the server serves.
+- Top to bottom the page holds the heading, a welcome sentence, the section `Latest data`, three cards and the version
+  line. Its own texts are in [`web-ui.md`](web-ui.md) (*Texts*).
+- `Latest data` shows the newest profile, the one with the newest latest tick, and follows it without a reload: its
+  shown name, the Companion banner, the as-of line and four figures of the latest tick, `Regions`, `Islands`,
+  `Buildings` and `Goods in deficit`. Each is the total of the region overview: the number of its rows and the sums of
+  its columns; `Buildings` and `Goods in deficit` show `–` when no region has figures. Names, the as-of line, the
+  banner and the live updates are those of [`web-pages.md`](web-pages.md).
+- Without data (no profile, a profile without a tick, or one none of whose ticks carried an island) the section shows
+  the banner, the no-data text of the data pages and the link `How to set up the Companion`, also while a Companion is
+  connected. A profile that is being read with nothing shown yet, or that vanished before its read, shows the banner
+  and the loading text, never `Not found.`; the notice of the deletion then brings the next newest profile or the
+  no-data state. A failed read shows the banner and the reload text, without figures or link, until the page is loaded
+  again; a later tick or deletion does not change it, the banner still follows. The rest of the page stays.
+- Each card (icon, name, description) is one link to `/regions`, `/goods` or `/trade-routes`, the addresses of the
+  navigation entries on `/`.
+- The link without data leads to the user guide on the repository's branch `main`,
+  `https://github.com/LarsLaskowski/Censio/blob/main/docs/USER_GUIDE.md`, in English with `#companion`, in German with
+  `#companion-1` (the guide's second heading `Companion`); [`web-ui.md`](web-ui.md) (*Resources*) says how it opens.
+- The page reads the profile view the region overview reads, no history, trend or trade routes, and it logs nothing.
+- The element of the profile's name is not a bare `<p>`: the release check reads the first bare version paragraph, and
+  a profile can be named like one. Any further text from outside on `/` stands in an element with a class as well.
 - `<version>` is the informational version the server was built with: `0.0.0` without a version, otherwise the
   build property `Version` exactly as passed (`-p:Version=<v>`), without a source-revision suffix.
 
@@ -43,7 +64,7 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
   TLS is the job of a reverse proxy in front of it (`SECURITY.md`).
 - A request for an unknown path answers `404` with an empty body. In `Production` an unhandled error answers
   `500` with an empty body; the server has no exception page, status-code page or error handler of its own.
-- `/`, `/health`, the data pages (`/regions`, `/trade-routes` and the routes under `/profiles/`), `/icons/{reference}` and the Blazor hub
+- `/`, `/health`, the data pages (`/regions`, `/goods`, `/trade-routes` and the routes under `/profiles/`), `/icons/{reference}` and the Blazor hub
   need no login: anyone who reaches the port reads every stored profile ([`web-pages.md`](web-pages.md),
   `SECURITY.md`). Antiforgery protection is on.
 - `/ingest` is a WebSocket route for the Companion that needs no web login either: it authenticates a connection by the
@@ -146,7 +167,8 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
 ## Limits and errors
 
 - The server reads no request body and takes no input on `/health`; on `/` it reads the four preference cookies and the
-  `Accept-Language` header and handles unknown values as [`web-ui.md`](web-ui.md) says; what `/ingest` reads is in
+  `Accept-Language` header and handles unknown values as [`web-ui.md`](web-ui.md) says, and for its as-of line it asks
+  for the browser's UTC offset, bounded as on the data pages; what `/ingest` reads is in
   [`ingest.md`](ingest.md).
 - The data pages read the segments of their address, and `/icons/{reference}` its reference, parsed whole and
   checked before any read as [`web-pages.md`](web-pages.md) says (a profile in its 36-character form, numbers of at most
@@ -175,6 +197,7 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
 - [`decisions/0061-ingest-token-generated-into-a-file-of-the-data-directory.md`](../decisions/0061-ingest-token-generated-into-a-file-of-the-data-directory.md) — the ingest token lives in a file of the data directory or in a file named by `Censio:Ingest:TokenFile`.
 - [`decisions/0098-companion-hosts-the-server-from-a-reference-with-bundled-web-assets.md`](../decisions/0098-companion-hosts-the-server-from-a-reference-with-bundled-web-assets.md), [`0100`](../decisions/0100-local-server-on-loopback-only-with-host-filtering.md) — the Companion hosts the server on the loopback addresses only.
 - [`decisions/0065-database-schema-kept-by-migrations-applied-at-start.md`](../decisions/0065-database-schema-kept-by-migrations-applied-at-start.md), [`0066`](../decisions/0066-database-file-setting-and-in-memory-without-data-directory.md) — the database file in the data directory, set by `Censio:Database:File`, in memory without either.
+- [`decisions/0132-start-page-shows-the-newest-profile-and-keeps-the-bare-version-line.md`](../decisions/0132-start-page-shows-the-newest-profile-and-keeps-the-bare-version-line.md) — the start page shows the newest profile's state and keeps the version as a bare paragraph.
 
 ## Not here
 
