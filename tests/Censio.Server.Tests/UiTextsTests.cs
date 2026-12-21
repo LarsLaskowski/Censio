@@ -356,6 +356,29 @@ public sealed class UiTextsTests
     }
 
     /// <summary>
+    /// Every fixed text of the start page exists in English and German, each exactly the one of the spec's table.
+    /// </summary>
+    /// <param name="textName">The name of the text property</param>
+    /// <param name="english">The English text</param>
+    /// <param name="german">The German text</param>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(nameof(UiTexts.StartWelcome), "Censio shows the live state and the history of your Anno 117 game, sent by the Companion.", "Censio zeigt den aktuellen Stand und den Verlauf Ihres Anno-117-Spiels, gesendet vom Companion.")]
+    [DataRow(nameof(UiTexts.StartLatestData), "Latest data", "Neueste Daten")]
+    [DataRow(nameof(UiTexts.StartCompanionSetup), "How to set up the Companion", "So richten Sie den Companion ein")]
+    [DataRow(nameof(UiTexts.StartRegionsText), "Islands, buildings and goods of every region.", "Inseln, Gebäude und Waren jeder Region.")]
+    [DataRow(nameof(UiTexts.StartGoodsText), "Find a good and see which islands produce or consume it.", "Eine Ware finden und sehen, welche Inseln sie produzieren oder verbrauchen.")]
+    [DataRow(nameof(UiTexts.StartTradeRoutesText), "Routes with their ships, stations and problems.", "Routen mit ihren Schiffen, Stationen und Problemen.")]
+    public void UiTextsStartPageTextsMatchSpec(string textName, string english, string german)
+    {
+        // Act
+        var texts = $"{ReadText(UiTexts.For(UiLanguage.English), textName)}|{ReadText(UiTexts.For(UiLanguage.German), textName)}";
+
+        // Assert
+        Assert.AreEqual($"{english}|{german}", texts, $"The start page text {textName} should exist in English and German as the spec gives it");
+    }
+
+    /// <summary>
     /// Reads a text property by its name.
     /// </summary>
     /// <param name="texts">The texts</param>
