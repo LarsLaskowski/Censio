@@ -195,4 +195,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0127](0127-goods-result-shows-the-total-table-only-for-two-or-more-regions.md) | The goods result shows the total table only for two or more regions | Accepted | 2026-12-20 |
 | [0128](0128-goods-result-tables-share-fixed-column-widths.md) | The goods result tables share fixed column widths | Accepted | 2026-12-20 |
 | [0129](0129-delete-history-button-below-the-regions-table.md) | The delete-history button stands below the regions table, its hint below the button | Accepted | 2026-12-20 |
+| [0130](0130-trade-routes-summary-as-two-figures-with-a-hidden-sentence.md) | The trade routes summary shows two figures, its sentence kept as hidden text for assistive technology | Proposed | 2026-12-21 |
 <!-- project:end index -->
