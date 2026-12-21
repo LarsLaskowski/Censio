@@ -109,3 +109,20 @@ they are ([`web-trade-routes.md`](../../docs/areas/web-trade-routes.md)).
   listed pairs.
 - `docs/USER_GUIDE.md`, the *Trade routes* bullet in English and German: the route and problem counts shown at the top.
   `README.md` names the page only in its feature list and needs no change.
+
+## Challenge notes
+
+Devil's Advocate, mode `spec`, for specs/feature-316-trade-routes-summary/spec.md (issue #316)
+
+I found no major problems. The spec's claims about the code hold up:
+- The summary is a plain `<p>` with no spacing class, and the table follows at once (src/Censio.Server/Components/Pages/TradeRoutes.razor:31-32).
+- The goods and regions pages use `mt-4` on the first element below the as-of line and add no gap inside the header (GoodsSearch.razor:25, Regions.razor:23).
+- S2 and E2 match the existing fixture in tests/Censio.Server.Tests/TradeRoutesTests.cs:156-169: 4 routes, 3 with problems, and one route with a negative lost-ships count.
+
+Minor objections (to go into the spec's *Challenge notes* for the Lead):
+
+1. minor — The *Open questions* answer on contrast says the check covers "error on surface only". The unit test already checks Error on Background as well, in both themes (tests/Censio.Server.Tests/CensioThemeTests.cs:113-118, `CensioThemeDeltaColoursMeetTextContrast`). Only the web-ui.md *Contrast* list (docs/areas/web-ui.md:109) says surface only. Instruction: do not add a duplicate test row for error text on the page background. Add a row only for a pair that really is new, for example text on a filled error chip or paper. Correct the web-ui.md bullet to "error and success on surface and background". A filled MudBlazor `Color.Error` chip with white contrast text on the dark `#FF8A80` would fail 4.5:1, so AC6 must check the actual foreground/background pair the block renders. It must not be met by pointing at the existing rows. Why minor: the wrong premise only risks a redundant row or a misread pair, not the wrong feature.
+
+2. minor — AC4 and AC2 can pass on a wrong build if they are checked the way the current test checks the summary. TradeRoutesTests.cs:192 asserts `Assert.Contains(summary, PageTestHost.Text(page))` over the whole page text. That still passes if the sentence is shown visibly next to the figures, or if the figures are exposed to assistive technology a second time. Instruction: the AC4 test locates the element that holds the sentence and asserts that it is the one text for assistive technology (visually hidden class or accessible label). It also asserts that the visible figure-and-label elements are hidden from assistive technology (for example `aria-hidden="true"`). The AC2 test reads each figure and its label from their own elements, not from the page text. Why minor: the Tester can follow this without changing the spec.
+
+3. minor — E4 asks for the longer German problem label to wrap instead of overlapping the route figure, but no acceptance criterion covers it. AC6 covers only contrast. Instruction: either add the wrap rule to AC1 or AC2 as a stated layout property the Reviewer checks, for example a flex container with wrapping and no fixed width on the label, or drop the sentence from E4. Why minor: it is a single layout detail, and the rest of the spec does not depend on it.
