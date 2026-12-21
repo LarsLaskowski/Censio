@@ -146,12 +146,12 @@ public sealed class TradeRoutesTests
     }
 
     /// <summary>
-    /// On a message with counts above 0, the routes with problems or lost ships come first, the summary line counts them,
+    /// On a message with counts above 0, the routes with problems or lost ships come first, the summary sentence counts them,
     /// and each count above 0 of lost ships, major and minor problems shows its number in the error colour; ships, a 0
     /// and a negative count show no colour.
     /// </summary>
     /// <param name="language">The language shown</param>
-    /// <param name="summary">The summary line of the spec</param>
+    /// <param name="summary">The summary sentence of the spec</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC4")]
@@ -489,33 +489,44 @@ public sealed class TradeRoutesTests
     }
 
     /// <summary>
-    /// In every state without a table (no trade routes received, an empty set, no profile with a tick) the page shows no
-    /// summary block and no figure.
+    /// In every state without a table (no trade routes received, an empty set, an unknown profile, no profile with a tick)
+    /// the page shows its status text and no summary block and no figure.
     /// </summary>
-    /// <param name="withProfile">Whether a profile with a tick is picked</param>
-    /// <param name="routesStored">Whether an empty trade-routes message is stored</param>
+    /// <param name="language">The language shown</param>
+    /// <param name="state">The state: never, empty, unknown or notick</param>
+    /// <param name="expected">The status text of the state in the language</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC5")]
-    [DataRow(true, false)]
-    [DataRow(true, true)]
-    [DataRow(false, false)]
-    public async Task TradeRoutesWithoutTableShowsNoSummary(bool withProfile, bool routesStored)
+    [DataRow(UiLanguage.English, "never", "No trade routes received yet.")]
+    [DataRow(UiLanguage.German, "never", "Noch keine Handelsrouten empfangen.")]
+    [DataRow(UiLanguage.English, "empty", "No trade routes in the latest data.")]
+    [DataRow(UiLanguage.German, "empty", "Keine Handelsrouten in den letzten Daten.")]
+    [DataRow(UiLanguage.English, "unknown", "Not found.")]
+    [DataRow(UiLanguage.German, "unknown", "Nicht gefunden.")]
+    [DataRow(UiLanguage.English, "notick", "No data yet. The pages fill once the Companion sends data.")]
+    [DataRow(UiLanguage.German, "notick", "Noch keine Daten. Die Seiten füllen sich, sobald der Companion Daten sendet.")]
+    public async Task TradeRoutesWithoutTableShowsNoSummary(UiLanguage language, string state, string expected)
     {
         // Arrange
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
 
-        if (withProfile)
+        if (state is "never" or "empty")
         {
             await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
-            await StoreEmptyRoutesAsync(host, routesStored);
+            await StoreEmptyRoutesAsync(host, state == "empty");
         }
 
         // Act
-        var page = withProfile ? RenderPicked(host, _firstProfile, UiLanguage.English) : RenderUnpicked(host, UiLanguage.English);
+        var page = state switch
+                   {
+                       "unknown" => host.Render<TradeRoutes>(language, parameters => parameters.Add(tradeRoutes => tradeRoutes.Profile, "3f2504e0-4f89-41d3-9a0c-0305e82c3301")),
+                       "notick" => RenderUnpicked(host, language),
+                       _ => RenderPicked(host, _firstProfile, language)
+                   };
 
         // Assert
-        await page.WaitForAssertionAsync(() => Assert.IsNotEmpty(PageTestHost.Text(page), "The page should have rendered its text"), PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.Contains(expected, PageTestHost.Text(page), "The page should show the status text of the state"), PageTestHost.WaitBound);
         Assert.IsEmpty(page.FindAll("table, .mud-simple-table"), "The page should show no table");
         Assert.IsEmpty(page.FindAll(".censio-route-summary"), "The page should show no summary block without a table");
     }

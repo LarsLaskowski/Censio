@@ -337,7 +337,7 @@ public sealed class PageNamesTests
     }
 
     /// <summary>
-    /// The summary line counts the routes and those with a major or minor problem or a lost ship above 0, in the one-route
+    /// The summary sentence counts the routes and those with a major or minor problem or a lost ship above 0, in the one-route
     /// form for one route and with the thousands separator of the language.
     /// </summary>
     /// <param name="language">The language</param>

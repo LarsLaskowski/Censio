@@ -242,7 +242,7 @@ public static class PageNames
     }
 
     /// <summary>
-    /// Gives the summary line of the trade routes.
+    /// Gives the summary of the trade routes: the sentence and the two figures with their labels.
     /// </summary>
     /// <param name="routes">The routes</param>
     /// <param name="language">The language</param>
