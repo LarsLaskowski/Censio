@@ -1,3 +1,5 @@
+using AngleSharp.Dom;
+
 using Bunit;
 using Bunit.TestDoubles;
 
@@ -152,7 +154,7 @@ public sealed class TradeRoutesTests
     /// <param name="summary">The summary line of the spec</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
-    [TestCategory("AC2")]
+    [TestCategory("AC4")]
     [DataRow(UiLanguage.English, "4 trade routes, 3 with problems or lost ships.")]
     [DataRow(UiLanguage.German, "4 Handelsrouten, 3 mit Problemen oder verlorenen Schiffen.")]
     public async Task TradeRoutesCountsAboveZeroShowErrorColour(UiLanguage language, string summary)
@@ -190,7 +192,184 @@ public sealed class TradeRoutesTests
 
         Assert.AreSequenceEqual(expected, Describe(page), "The routes with problems or lost ships should come first, each count shown as its number");
         Assert.AreSequenceEqual(colours, CountColours(page), "Each count above 0 of lost ships, major or minor problems should show in the error colour, nothing else");
-        Assert.Contains(summary, PageTestHost.Text(page), "The page should show the summary line of the spec");
+        Assert.AreEqual(summary, page.Find(".censio-route-summary .censio-visually-hidden").TextContent.Trim(), "The summary sentence of the spec should stand on the visually hidden element");
+    }
+
+    /// <summary>
+    /// With routes, the summary block stands directly below the as-of paragraph and the table directly below the block,
+    /// each with the 16-pixel <c>mt-4</c> class and no <c>style</c> attribute, and the block draws no paper, chip or
+    /// filled element of its own.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [TestCategory("AC6")]
+    public async Task TradeRoutesSummaryAndTableSpacedBelowAsOfLine()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, CreateRoutes(4, 3)));
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 4, PageTestHost.WaitBound);
+
+        var block = page.Find(".censio-route-summary");
+        var table = page.Find(".mud-simple-table");
+
+        Assert.AreEqual("p", block.PreviousElementSibling?.LocalName, "The summary block should follow the as-of paragraph directly");
+        Assert.IsTrue(block.ClassList.Contains("mt-4"), "The summary block should carry the 16-pixel mt-4 class");
+        Assert.IsTrue(ReferenceEquals(table, block.NextElementSibling), "The table should follow the summary block directly");
+        Assert.IsTrue(table.ClassList.Contains("mt-4"), "The table should carry the 16-pixel mt-4 class");
+        Assert.IsEmpty(block.QuerySelectorAll("[style]").Concat(block.HasAttribute("style") ? [block] : []).ToList(), "The summary block should have no inline style");
+        Assert.IsFalse(table.HasAttribute("style"), "The table should have no inline style");
+        Assert.IsEmpty(block.QuerySelectorAll(".mud-paper, .mud-chip, [class*=\"-filled\"]").ToList(), "The summary block should draw no paper, chip or fill of its own");
+    }
+
+    /// <summary>
+    /// The page shows the route count and the problem count as two figures, each read from its own element: the number
+    /// in the large-text span and the label in the body-text span, counted and labelled as the sentence does, singular
+    /// for one route, in both languages.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="routeCount">The number of routes</param>
+    /// <param name="problemCount">The number of routes with problems</param>
+    /// <param name="expected">The number and label of the route figure, then of the problem figure, joined by <c>|</c></param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(UiLanguage.English, 4, 3, "4|Trade routes|3|with problems or lost ships")]
+    [DataRow(UiLanguage.German, 4, 3, "4|Handelsrouten|3|mit Problemen oder verlorenen Schiffen")]
+    [DataRow(UiLanguage.English, 1, 0, "1|Trade route|0|with problems or lost ships")]
+    [DataRow(UiLanguage.German, 1, 1, "1|Handelsroute|1|mit Problemen oder verlorenen Schiffen")]
+    public async Task TradeRoutesSummaryShowsFiguresWithLabels(UiLanguage language, int routeCount, int problemCount, string expected)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, CreateRoutes(routeCount, problemCount)));
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, language);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == routeCount, PageTestHost.WaitBound);
+
+        Assert.HasCount(2, page.FindAll(".censio-route-summary .censio-summary-figure"), "The block should hold the route figure and the problem figure");
+        Assert.AreEqual(expected, string.Join('|', FigureTexts(page)), "Each figure should show its number and its label from its own elements");
+    }
+
+    /// <summary>
+    /// The problem figure, number and label, takes the error colour only with a problem count above 0 and the route
+    /// figure never does; with every route in trouble both numbers are equal.
+    /// </summary>
+    /// <param name="routeCount">The number of routes</param>
+    /// <param name="problemCount">The number of routes with problems</param>
+    /// <param name="numbers">The expected route and problem numbers, joined by <c>|</c></param>
+    /// <param name="colours">The expected colours of the route number, route label, problem number and problem label</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(4, 0, "4|0", "none|none|none|none")]
+    [DataRow(4, 3, "4|3", "none|none|error|error")]
+    [DataRow(5, 5, "5|5", "none|none|error|error")]
+    public async Task TradeRoutesSummaryProblemFigureColouredOnlyAboveZero(int routeCount, int problemCount, string numbers, string colours)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, CreateRoutes(routeCount, problemCount)));
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == routeCount, PageTestHost.WaitBound);
+
+        var shown = FigureElements(page);
+
+        Assert.AreEqual(numbers, $"{shown[0].TextContent.Trim()}|{shown[2].TextContent.Trim()}", "The figures should show the counted numbers");
+        Assert.AreEqual(colours, string.Join('|', shown.Select(PageTestHost.Colour)), "Only the problem figure above 0 should take the error colour");
+    }
+
+    /// <summary>
+    /// A newer set in which a route now has a problem changes the figures, the sentence and the colour of the problem
+    /// figure without a new render.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task TradeRoutesSummaryFollowsNewerMessage()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, CreateRoutes(2, 0)));
+
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("2|0", string.Join('|', FigureNumbers(page)), "The page should first show the set without problems"), PageTestHost.WaitBound);
+
+        Assert.AreEqual("none|none|none|none", string.Join('|', FigureElements(page).Select(PageTestHost.Colour)), "No figure should take the error colour without problems");
+
+        // Act
+        await StoreRoutesAsync(host, Message(_firstProfile, 20, CreateRoutes(3, 1)));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("3|1", string.Join('|', FigureNumbers(page)), "The figures should follow the newer set"), PageTestHost.WaitBound);
+
+        Assert.AreEqual("3 trade routes, 1 with problems or lost ships.", page.Find(".censio-route-summary .censio-visually-hidden").TextContent.Trim(), "The sentence should follow the newer set");
+        Assert.AreEqual("none|none|error|error", string.Join('|', FigureElements(page).Select(PageTestHost.Colour)), "The problem figure should take the error colour after the update");
+    }
+
+    /// <summary>
+    /// The summary sentence is present once, on a visually hidden element that is not hidden from assistive technology,
+    /// and the two visible figures are hidden from it; the block's direct children are those three elements and no other
+    /// text.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="routeCount">The number of routes</param>
+    /// <param name="problemCount">The number of routes with problems</param>
+    /// <param name="sentence">The sentence of the spec</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(UiLanguage.English, 4, 3, "4 trade routes, 3 with problems or lost ships.")]
+    [DataRow(UiLanguage.German, 4, 3, "4 Handelsrouten, 3 mit Problemen oder verlorenen Schiffen.")]
+    [DataRow(UiLanguage.English, 1, 0, "1 trade route, 0 with problems or lost ships.")]
+    public async Task TradeRoutesSummarySentenceIsOnlyAssistiveText(UiLanguage language, int routeCount, int problemCount, string sentence)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, CreateRoutes(routeCount, problemCount)));
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, language);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == routeCount, PageTestHost.WaitBound);
+
+        var block = page.Find(".censio-route-summary");
+        var hidden = block.QuerySelectorAll(".censio-visually-hidden").ToList();
+        var figures = block.QuerySelectorAll(".censio-summary-figure").ToList();
+
+        Assert.HasCount(1, hidden, "The block should hold exactly one visually hidden element");
+        Assert.AreEqual(sentence, hidden[0].TextContent.Trim(), "The visually hidden element should hold the summary sentence");
+        Assert.IsFalse(hidden[0].HasAttribute("aria-hidden"), "The sentence should not be hidden from assistive technology");
+        Assert.HasCount(2, figures, "The block should hold the two visible figures");
+        Assert.IsTrue(figures.All(figure => figure.GetAttribute("aria-hidden") == "true"), "Each visible figure should be hidden from assistive technology");
+        Assert.AreEqual(3, block.Children.Length, "The block's direct children should be the sentence and the two figures");
+        Assert.IsTrue(ReferenceEquals(hidden[0], block.Children[0]) && ReferenceEquals(figures[0], block.Children[1]) && ReferenceEquals(figures[1], block.Children[2]), "The block should hold the sentence, then the route figure, then the problem figure");
+        Assert.IsEmpty(block.ChildNodes.Where(node => node.NodeType == NodeType.Text && string.IsNullOrWhiteSpace(node.TextContent) == false).ToList(), "The block should hold no text of its own besides its elements");
     }
 
     /// <summary>
@@ -441,6 +620,48 @@ public sealed class TradeRoutesTests
                                  .Select(Normalize)
                                  .Order(StringComparer.Ordinal)
                ];
+    }
+
+    /// <summary>
+    /// Creates routes of which the first ones have a lost ship and so a problem.
+    /// </summary>
+    /// <param name="routeCount">The number of routes</param>
+    /// <param name="problemCount">The number of routes with a problem</param>
+    /// <returns>The routes</returns>
+    private static ContractTradeRoute[] CreateRoutes(int routeCount, int problemCount)
+    {
+        return [.. Enumerable.Range(0, routeCount).Select(index => Route(index + 1, $"Route {index + 1}", "F", (0, 0, 1, index < problemCount ? 1 : 0), Station(FirstSession, 1)))];
+    }
+
+    /// <summary>
+    /// Gives the number and label elements of the two summary figures: the route number, the route label, the problem
+    /// number and the problem label.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The four elements, each from its own span</returns>
+    private static List<IElement> FigureElements(IRenderedComponent<TradeRoutes> page)
+    {
+        return [.. page.FindAll(".censio-route-summary .censio-summary-figure").SelectMany(figure => new[] { figure.QuerySelector("span.mud-typography-h5"), figure.QuerySelector("span.mud-typography-body1") }).Select(element => element ?? throw new AssertFailedException("A figure should hold a number span and a label span"))];
+    }
+
+    /// <summary>
+    /// Gives the texts of the number and label elements of the two summary figures.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The route number, route label, problem number and problem label</returns>
+    private static List<string> FigureTexts(IRenderedComponent<TradeRoutes> page)
+    {
+        return [.. FigureElements(page).Select(element => element.TextContent.Trim())];
+    }
+
+    /// <summary>
+    /// Gives the texts of the two figures' number elements.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The route number and the problem number</returns>
+    private static List<string> FigureNumbers(IRenderedComponent<TradeRoutes> page)
+    {
+        return [.. page.FindAll(".censio-route-summary .censio-summary-figure span.mud-typography-h5").Select(element => element.TextContent.Trim())];
     }
 
     /// <summary>
