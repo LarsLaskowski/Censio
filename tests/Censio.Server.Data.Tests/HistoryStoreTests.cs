@@ -1331,6 +1331,105 @@ public sealed class HistoryStoreTests
     }
 
     /// <summary>
+    /// The figures of an island leave the entry of product GUID 0 out, as the page's key figures do: buildings 5, two
+    /// produced goods and one in deficit where the entry (one building, a delta below 0) would make 6, 3 and 2, for a tick,
+    /// for the hourly point of the same ticks folded and by hours; an island whose only entries have product GUID 0 has no
+    /// value.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task HistoryStoreReadFiguresTrendSkipsZeroProductGuid()
+    {
+        // Arrange
+        var (store, history, _) = await OpenAsync();
+
+        var profileId = Guid.NewGuid();
+
+        await StoreAsync(store, ZeroEntryTick(profileId, 10 * Minute), ZeroEntryTick(profileId, 20 * Minute), ZeroEntryTick(profileId, Hour + (10 * Minute)));
+
+        var island = FiguresQuery(profileId, TrendIsland(IslandKey), _hour, _hour.AddHours(2), 100);
+        var onlyZero = FiguresQuery(profileId, TrendIsland(OtherIslandKey), _hour, _hour.AddHours(2), 100);
+        var byHours = FiguresQuery(profileId, TrendIsland(IslandKey), _hour, _hour.AddHours(2), 100, HistoryTrendResolution.Hours);
+
+        // Act
+        var ticks = await history.ReadFiguresTrendAsync(island, TestContext.CancellationToken);
+        var hours = await history.ReadFiguresTrendAsync(byHours, TestContext.CancellationToken);
+        var onlyZeroTicks = await history.ReadFiguresTrendAsync(onlyZero, TestContext.CancellationToken);
+
+        await FoldAllAsync(history, profileId);
+
+        var folded = await history.ReadFiguresTrendAsync(island, TestContext.CancellationToken);
+        var onlyZeroFolded = await history.ReadFiguresTrendAsync(onlyZero, TestContext.CancellationToken);
+
+        // Assert
+        var expectedTicks = new[]
+                            {
+                                $"tick {FormatTime(_hour.AddSeconds(10 * Minute))} 5 2 1",
+                                $"tick {FormatTime(_hour.AddSeconds(20 * Minute))} 5 2 1",
+                                $"tick {FormatTime(_hour.AddSeconds(Hour + (10 * Minute)))} 5 2 1"
+                            };
+        var expectedFolded = new[]
+                             {
+                                 $"hourly {FormatTime(_hour)} 5 2 1",
+                                 $"tick {FormatTime(_hour.AddSeconds(Hour + (10 * Minute)))} 5 2 1"
+                             };
+        var expectedHours = new[]
+                            {
+                                $"hourly {FormatTime(_hour)} 5 2 1",
+                                $"hourly {FormatTime(_hour.AddHours(1))} 5 2 1"
+                            };
+
+        Assert.AreSequenceEqual(expectedTicks, ticks.Points.Select(DescribeFiguresPoint), "Each tick should leave the entry of product GUID 0 out of the three figures");
+        Assert.AreSequenceEqual(expectedHours, hours.Points.Select(DescribeFiguresPoint), "The hourly resolution should leave the entry of product GUID 0 out");
+        Assert.AreSequenceEqual(expectedFolded, folded.Points.Select(DescribeFiguresPoint), "The folded hour should leave the entry of product GUID 0 out");
+        Assert.IsTrue(onlyZeroTicks.Points.All(point => point.Buildings is null && point.ProducedGoods is null && point.GoodsInDeficit is null), "An island with only entries of product GUID 0 should have no value in a tick");
+        Assert.IsTrue(onlyZeroFolded.Points.All(point => point.Buildings is null && point.ProducedGoods is null && point.GoodsInDeficit is null), "An island with only entries of product GUID 0 should have no value in a folded hour");
+    }
+
+    /// <summary>
+    /// The buildings of an islands read leave the entry of product GUID 0 out, for a tick and for the folded hour: 5 where
+    /// the entry would make 6; an island whose only entries have product GUID 0 gives no point value.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task HistoryStoreReadIslandsTrendSkipsZeroProductGuid()
+    {
+        // Arrange
+        var (store, history, _) = await OpenAsync();
+
+        var profileId = Guid.NewGuid();
+
+        await StoreAsync(store, ZeroEntryTick(profileId, 10 * Minute), ZeroEntryTick(profileId, 20 * Minute), ZeroEntryTick(profileId, Hour + (10 * Minute)));
+
+        var query = IslandsQuery(profileId, [TrendIsland(IslandKey), TrendIsland(OtherIslandKey)], _hour, _hour.AddHours(2), 240);
+
+        // Act
+        var ticks = await history.ReadIslandsTrendAsync(query, TestContext.CancellationToken);
+
+        await FoldAllAsync(history, profileId);
+
+        var folded = await history.ReadIslandsTrendAsync(query, TestContext.CancellationToken);
+
+        // Assert
+        var expectedTicks = new[]
+                            {
+                                $"tick {FormatTime(_hour.AddSeconds(10 * Minute))} {{1=5}}",
+                                $"tick {FormatTime(_hour.AddSeconds(20 * Minute))} {{1=5}}",
+                                $"tick {FormatTime(_hour.AddSeconds(Hour + (10 * Minute)))} {{1=5}}"
+                            };
+        var expectedFolded = new[]
+                             {
+                                 $"hourly {FormatTime(_hour)} {{1=5}}",
+                                 $"tick {FormatTime(_hour.AddSeconds(Hour + (10 * Minute)))} {{1=5}}"
+                             };
+
+        Assert.AreSequenceEqual(expectedTicks, ticks.Points.Select(DescribeIslandsPoint), "A tick should give the island's buildings without product GUID 0 and no point value for the island with only such entries");
+        Assert.AreSequenceEqual(expectedFolded, folded.Points.Select(DescribeIslandsPoint), "The folded hour should give the island's buildings without product GUID 0 and no value for the island with only such entries");
+    }
+
+    /// <summary>
     /// The deficit of a figures point rounds the delta to two decimals first: -0.004 is no deficit, -0.006 is, for a
     /// tick and for an hourly point.
     /// </summary>
@@ -2253,6 +2352,23 @@ public sealed class HistoryStoreTests
     private static ContractTick GoodTick(Guid profileId, long seconds, float generation)
     {
         return Tick(profileId, seconds, seconds, Island(IslandKey, IslandName, TrendEntry(ProductGuid, generation, 1f, 0f, 1)));
+    }
+
+    /// <summary>
+    /// Creates a tick whose first island holds the goods 1010 (2 buildings, delta -1) and 1011 (3 buildings, delta 1) and an
+    /// entry of product GUID 0 (1 building, generation 2, consumption 1, delta -1), and whose second island holds only an
+    /// entry of product GUID 0.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="seconds">The receive time in seconds after the hour <c>H</c></param>
+    /// <returns>The tick</returns>
+    private static ContractTick ZeroEntryTick(Guid profileId, long seconds)
+    {
+        return Tick(profileId,
+                    seconds,
+                    seconds,
+                    Island(IslandKey, IslandName, TrendEntry(ProductGuid, 1f, 1f, -1f, 2), TrendEntry(OtherProductGuid, 1f, 1f, 1f, 3), TrendEntry(0, 2f, 1f, -1f, 1)),
+                    Island(OtherIslandKey, "Second island", TrendEntry(0, 2f, 1f, -1f, 1)));
     }
 
     /// <summary>

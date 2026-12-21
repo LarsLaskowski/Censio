@@ -231,6 +231,65 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// An entry of product GUID 0 is no good: the shown island has no row for it and the row count leaves it out.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public void ProfileViewBuilderBuildZeroProductGuidGivesNoRow()
+    {
+        // Arrange
+        var island = new IslandKey(10, 1, 0);
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Island 1", Entry(1, 2, -1f), Entry(0, 1, -1f), Entry(2, 3, 1f))));
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, null, null, island);
+
+        // Assert
+        Assert.AreSequenceEqual([1, 2], [.. view.Rows.Select(row => row.ProductGuid).Order()], "The rows should hold no row for product GUID 0");
+        Assert.AreEqual(2, view.RowCount, "The row count should not count the entry of product GUID 0");
+    }
+
+    /// <summary>
+    /// An entry of product GUID 0 counts in no key figure, buildings included, of an island or its region.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public void ProfileViewBuilderBuildZeroProductGuidCountsInNoFigure()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Island 1", Entry(1, 2, -1f), Entry(2, 3, 1f), Entry(0, 1, -1f))));
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, null, null, null);
+
+        // Assert
+        var region = view.Regions.Single();
+
+        Assert.AreSequenceEqual(["10/1/0 Island 1 buildings 5 produced 2 deficit 1"], DescribeIslands(region), "The island's figures should leave the entry of product GUID 0 out");
+        Assert.AreEqual("buildings 5 produced 2 deficit 1", DescribeFigures(region.Figures), "The region's figures should leave the entry of product GUID 0 out");
+    }
+
+    /// <summary>
+    /// An island whose only entries have product GUID 0 has no figures, and so has a region of only such islands.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public void ProfileViewBuilderBuildOnlyZeroProductGuidGivesNoFigures()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Island 1", Entry(0, 1, -1f))));
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, null, null, null);
+
+        // Assert
+        var region = view.Regions.Single();
+
+        Assert.AreSequenceEqual([$"10/1/0 Island 1 {NoFigures}"], DescribeIslands(region), "The island with only entries of product GUID 0 should have no figures");
+        Assert.AreEqual(NoFigures, DescribeFigures(region.Figures), "The region of such islands should have no figures");
+    }
+
+    /// <summary>
     /// Of an island with more than 500 entries the first 500 in tick order are kept, and the count names all entries; a
     /// cut after ordering by name would keep others.
     /// </summary>

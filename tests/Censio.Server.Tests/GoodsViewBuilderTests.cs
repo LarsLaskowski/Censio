@@ -83,6 +83,44 @@ public sealed class GoodsViewBuilderTests
     }
 
     /// <summary>
+    /// An entry of product GUID 0 is no good: the goods list holds no item of it, while the other goods stay listed.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public void GoodsViewBuilderBuildZeroProductGuidIsNotListed()
+    {
+        // Arrange
+        var regions = new[] { CreateRegion(500, Listed(10, 1, IsleA)) };
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(0, 1f, 1f, 0f, 1), Entry(8, 1f, 1f, 0f, 1)));
+
+        // Act
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(null));
+
+        // Assert
+        Assert.AreSequenceEqual([8], [.. view.Goods.Select(item => item.ProductGuid)], "The goods list should hold no item of product GUID 0 and still the other good");
+    }
+
+    /// <summary>
+    /// A request for product GUID 0 gives a result with no region, though an island carries an entry of it.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public void GoodsViewBuilderBuildZeroProductGuidRequestGivesNoRegion()
+    {
+        // Arrange
+        var regions = new[] { CreateRegion(500, Listed(10, 1, IsleA)) };
+        var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(0, 1f, 1f, 0f, 1), Entry(8, 1f, 1f, 0f, 1)));
+
+        // Act
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(0));
+
+        // Assert
+        var result = view.Result ?? throw new AssertFailedException("A request for a good should give a result");
+
+        Assert.IsEmpty(result.Regions, "No region should carry product GUID 0");
+    }
+
+    /// <summary>
     /// A request without a good gives the list of the carried goods and no result (S1).
     /// </summary>
     [TestMethod]
