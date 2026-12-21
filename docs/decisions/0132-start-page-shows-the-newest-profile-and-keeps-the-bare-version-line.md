@@ -4,7 +4,8 @@
 - **Date:** 2026-12-21
 - **Area:** server
 - **Source:** Issue #315
-- **Supersedes:** —
+- **Supersedes:** 0006 — amends its consequence that the start page shows only the version, for the newest profile's
+  name and figures.
 
 ## Context
 
@@ -45,4 +46,6 @@ on GitHub. The content and states are in [`server.md`](../areas/server.md), the 
 - The guide link is the first link of the web UI to another site. It names the branch `main`, so an older server links to a newer
   guide, and the guide's two headings `Companion` must keep their number and order; a test pins them.
 - The Companion banner is the data pages' own, with warning colours no contrast test covers; a follow-up issue checks them.
+- A profile can be named like the version line, so on `/` a text from outside never stands in a bare paragraph: its element
+  carries a class, which the release check's expression does not match.
 - Restyling the version line needs a change of the release check first.

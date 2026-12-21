@@ -48,8 +48,9 @@ cards, the version line. Its fixed texts:
 - E2: A profile without a tick, or none of whose ticks carried an island, counts as no data (S2), as on `/regions`.
 - E3: The latest tick has values for no island (after a savegame is loaded): `Buildings` and `Goods in deficit` show
   `–`, never zero; the counts of regions and islands stay.
-- E4: A profile without a name, or with the name of another, is shown as the profile switch shows it. A name with
-  markup, such as `<p>Version 9</p>`, is shown as text and adds no second version paragraph.
+- E4: A profile without a name, or with the name of another, is shown as the profile switch shows it. A name
+  that reads like the version line, plain (`Version 9`) or with markup (`<p>Version 9</p>`), is shown as text and adds
+  no second version paragraph.
 - E5: The shown profile is deleted: the page shows the next newest profile, or the no-data state.
 - E6: The profile's data is still being read, with nothing shown yet: *Latest data* shows the banner and `Loading…` /
   `Wird geladen…`, no name, figure or user guide link; the rest of the page is there already.
@@ -96,8 +97,8 @@ cards, the version line. Its fixed texts:
   (S1, S2, N2).
 - AC8: After a failed read the page shows the reload text without figures or the user guide link, and the heading,
   welcome sentence, cards and version line stay; a later tick does not change that (E1).
-- AC9: A profile name with markup is shown as text, and the release check's expression still finds exactly one version
-  (E4).
+- AC9: A profile named `Version 9` and one named `<p>Version 9</p>` are each shown as text, and the release check's
+  expression still finds exactly one version, the product's (E4).
 - AC10: The page loads no resource from another host, and the user guide link is marked to send no referrer (N3).
 - AC11: The page's new elements use only colour pairs the palettes' contrast test covers, in both themes; the banner is
   exempt (S5, N4).
@@ -160,3 +161,9 @@ Other documents:
 - m5, missing documents: accepted, see *Other documents*.
 - m6, the meaning of `Goods in deficit`: accepted, explained in the user guide.
 - m7, record 0085: accepted, cited in *Open questions* and for the new record.
+
+## Amendments
+
+| Criterion | Change | Reason | Step | Decided by |
+| --------- | ------ | ------ | ---- | ---------- |
+| AC9 | names both forms, `Version 9` and `<p>Version 9</p>`, instead of only a name with markup (E4 likewise) | a plain name in a bare paragraph reads like the version line, which the markup case does not show | 3 | Lead |

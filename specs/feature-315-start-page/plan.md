@@ -37,7 +37,7 @@ The start page shows only its heading and the version; see *Problem* in [spec.md
 | AC6 | `HomeTickOfNewestProfileUpdatesFigures`, `HomeFollowsNewestProfile`, `HomeFirstTickReplacesNoDataText`, `HomeDeletedProfileShowsNextProfileThenNoData` | `tests/Censio.Server.Tests/HomeTests.cs` |
 | AC7 | `HomeCompanionNoticeChangesBannerWithoutRead` | `tests/Censio.Server.Tests/HomeTests.cs` |
 | AC8 | `HomeReadFailureShowsReloadTextAndKeepsRestOfPage`, `HomeReadFailureIsNotRetriedOnTick` | `tests/Censio.Server.Tests/HomeTests.cs` |
-| AC9 | `ProgramGetRootWithMarkupProfileNameShowsTextAndOneVersion` | `tests/Censio.Server.Tests/ProgramTests.cs` |
+| AC9 | `ProgramGetRootWithVersionLikeProfileNameShowsTextAndOneVersion` (two cases: `Version 9`, `<p>Version 9</p>`) | `tests/Censio.Server.Tests/ProgramTests.cs` |
 | AC10 | `HomeGuideLinkSendsNoReferrer`; existing `ProgramGetRootLoadsResourcesOnlyFromOwnOrigin` | `tests/Censio.Server.Tests/HomeTests.cs` |
 | AC11 | `HomeNewElementsUseCoveredColourClasses`; the pairs themselves: existing `CensioThemeTests` | `tests/Censio.Server.Tests/HomeTests.cs` |
 | AC12 | manual: the Reviewer, in its round, on a Release build of the branch head in headless Chromium (cases below) | — |
@@ -49,10 +49,13 @@ The start page shows only its heading and the version; see *Problem* in [spec.md
   the profile the newest is stored in the host's state.
 - `HomeNewElementsUseCoveredColourClasses`: outside `.mud-alert`, the only palette text class on the page is
   `mud-primary-text` (icons and guide link), each card carries `mud-paper`, and no element has a `style` with a colour.
+- The AC9 test finds the name, encoded, in the element `censio-start-profile` of the response of `GET /`, and exactly one
+  match of the release check's expression in the whole response, whose version is the product's.
 - AC12 cases: widths 1280 and 2000 px, light and dark, English and German, navigation open, without data and with data
   (a database file seeded by a scratch test through `PageTestHost` with `databaseFile`). For each: three cards in one row, equal
   height, content column centred, `scrollWidth` not above `clientWidth`, gaps of 16 px; the focus ring on each card by
-  Tab. Scratch files stay outside the repository.
+  Tab. With data, one more profile name: 1,024 letters without a space, which wraps and widens nothing.
+  Scratch files stay outside the repository.
 
 ## Approach
 
@@ -63,15 +66,18 @@ The start page shows only its heading and the version; see *Problem* in [spec.md
 Layout, top to bottom:
 
 1. `<h1>` as today, then the welcome sentence as `<p>`.
-2. `<section class="mt-4">`: `<h2>` (`mud-typography-h5`) `Latest data`; with a ready view the profile name as `<p>`
-   (`ProfileLabel`); `<DataStatus AsOf="View?.AsOf" />` in every mode, so name, banner and as-of line stand in the order of
-   the region overview. Then either the status text as `<p>`, or the figures: a row `censio-start-figures mt-4` of four
+2. `<section class="mt-4">`: `<h2>` (`mud-typography-h5`) `Latest data`; with a ready view the profile name (`ProfileLabel`) as
+   `<p class="censio-start-profile">`, never a bare `<p>` (rule below); `<DataStatus AsOf="View?.AsOf" />` in every mode,
+   so name, banner and as-of line stand in the order of the region overview. Then either the status text as `<p>`, or the figures: a row `censio-start-figures mt-4` of four
    `censio-summary-figure` blocks, value (`mud-typography-h5`) before label (`mud-typography-body1`), in the order of S1.
    Status text: `StatusText`, but the loading text for `PageMode.NotFound` (E7).
    Only in `PageMode.NoData` a `<p>` with the guide link follows.
 3. `<div class="censio-cards mt-4 mb-4">` with three `StartCard` components in the order of the navigation.
 4. `<p>Version …</p>` exactly as today, alone on its source line, last.
 
+- **No external text in a bare `<p>` on `/`.** The release check takes the first `<p>Version …</p>` of the page, and
+  encoding does not change a name such as `Version 9.9.9`. So the element of every text that comes from outside carries a
+  class; on this page that is the profile name alone. Bare paragraphs hold only fixed texts, the as-of line and the version.
 - **Figures.** Regions: `Regions.Count`; islands: the sum of `Islands.Count`; buildings and goods in deficit: the sums over
   the regions with figures, `null` (shown `–` by `PageFormat.Count`) when none has. One private helper in `Home` sums a
   selected figure. Labels: `RegionsEntry`, `ColumnIslands`, `ColumnBuildings`, `ColumnGoodsInDeficit`; no new texts.
@@ -83,7 +89,8 @@ Layout, top to bottom:
 - **CSS** (`censio.css`): `.censio-start-figures` joins the selector of `.censio-route-summary`; `.censio-cards` is a grid
   `repeat(auto-fit, minmax(16rem, 1fr))` with a 16 px gap, which needs no viewport breakpoint (992 px of content at a
   1280 px window hold three cards); `.censio-card` is a block that underlines its heading on hover;
-  `.censio-guide-link` is underlined. No new colour, no animation. The focus ring is the frame's.
+  `.censio-guide-link` is underlined; `.censio-start-profile` has `overflow-wrap: anywhere`, since a name may have 1,024
+  bytes without a space (N5). No new colour, no animation. The focus ring is the frame's.
 - The page passes the read token of `DataPageBase`, keeps only the view and logs nothing (N2, N6).
 
 The *Image build check* of `.squad/stack.md` runs before the review (new `.razor` files, changed style sheet), by the Dev.
@@ -154,7 +161,7 @@ Files no unit test can cover: none that count for coverage (`censio.css` is chec
 
 ## Areas
 
-- `docs/areas/server.md (+320 words)`: *Start page* gets the content, the states and the figures; the fixed HTTP facts stay.
+- `docs/areas/server.md (+350 words)`: *Start page* gets the content, the states and the figures; the fixed HTTP facts stay.
 - `docs/areas/web-ui.md (+170 words)`: the texts, the guide link, the new exception in *Contrast*.
 - `docs/areas/web-pages.md (+60 words)`: the start page as a further page that follows the newest profile.
 - `docs/areas/server-state.md (+4 words)`: who shows the newest profile.
@@ -163,8 +170,9 @@ Files no unit test can cover: none that count for coverage (`censio.css` is chec
 
 By the Dev, once the code is green, unless named otherwise:
 
-- `docs/areas/server.md`: *Start page*: order of the blocks, states (data, no data, loading, failed until reload,
-  vanished profile), figures as the totals of the region overview, card addresses, guide link on `main`, no read beyond
+- `docs/areas/server.md`: *Start page*: why the profile name's element is not a bare `<p>` (the release check reads the first
+  bare version paragraph, and a profile can be named like one) and the rule for further external text;
+  order of the blocks, states (data, no data, loading, failed until reload, vanished profile), figures as the totals of the region overview, card addresses, guide link on `main`, no read beyond
   the overview's, nothing logged; texts by link to `web-ui.md`, as-of line, banner and live updates by link to `web-pages.md`. Line 46: add
   `/goods`, missing today. *Limits and errors*: the as-of line of `/` asks for the browser's offset too. *Related decisions*: 0132.
 - `docs/areas/web-ui.md`: the six texts in *Texts*, with the sentence on where page texts live; *Resources*: the guide link is the
@@ -192,8 +200,9 @@ Plain HTTP, the start page without login and `/health` revealing only its status
 
 - [x] Limits on parsed input: no limits; the page parses no input. The browser's offset is bounded in `BrowserOffset` as on every data page.
 - [x] Exceptions reaching the user: none. A failed read shows the fixed reload text; the state logs the exception.
-- The profile name is untrusted (it comes from the Companion) and is rendered as Razor text only, never as `MarkupString`; AC9
-  tests it against the release check's expression.
+- The profile name is untrusted (it comes from the Companion) and is rendered as Razor text only, never as `MarkupString`, and in
+  an element with a class, never a bare `<p>`: encoding alone does not stop a name `Version 9.9.9` from being read as the
+  version. AC9 tests both forms against the release check's expression.
 - A DNS-rebinding page can now read the newest profile's name and figures from `/`, as it can from `/regions` (records 0006, 0085).
 - The guide link is a constant address with `noopener noreferrer`, so GitHub learns no server address and the new tab
   gets no handle on Censio.
@@ -202,6 +211,19 @@ Plain HTTP, the start page without login and `/health` revealing only its status
 ## Decision records
 
 - `docs/decisions/0132-start-page-shows-the-newest-profile-and-keeps-the-bare-version-line.md` (Proposed)
+
+## Challenge
+
+- M1 (major), a profile named like the version line: accepted. The name's element carries the class `censio-start-profile`;
+  *Approach* states the rule for all external text on `/`; E4 and AC9 name both forms, and the AC9 test runs both;
+  `server.md` states why the element is not bare.
+- m1 (minor), a long name scrolls sideways: accepted. `overflow-wrap: anywhere` on that class (Dev), and a name of 1,024
+  letters among the AC12 cases (Reviewer).
+
+## Security review
+
+- Finding 1 (blocking), a second bare version paragraph through the profile name: resolved as M1 of *Challenge*.
+- Finding 2 (non-blocking), the header of record 0132: fixed now; *Supersedes* names 0006 and what is amended.
 
 ## Out of scope / follow-ups
 
