@@ -196,4 +196,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0128](0128-goods-result-tables-share-fixed-column-widths.md) | The goods result tables share fixed column widths | Accepted | 2026-12-20 |
 | [0129](0129-delete-history-button-below-the-regions-table.md) | The delete-history button stands below the regions table, its hint below the button | Accepted | 2026-12-20 |
 | [0130](0130-trade-routes-summary-as-two-figures-with-a-hidden-sentence.md) | The trade routes summary shows two figures, its sentence kept as hidden text for assistive technology | Accepted | 2026-12-21 |
+| [0131](0131-entry-with-product-guid-0-is-no-good-on-the-pages-the-history-keeps-it.md) | An entry with product GUID 0 is no good on the pages, and the history keeps it | Proposed | 2026-12-21 |
 <!-- project:end index -->
