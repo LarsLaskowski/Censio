@@ -28,7 +28,7 @@ curl http://localhost:8080/health
 docker logs censio
 ```
 
-`http://localhost:8080/` shows the start page with the version. The image probes `/health` itself, so `docker ps` shows `(healthy)` after a few seconds. If a run failed, remove the container before starting again (`docker rm -f censio`).
+`http://localhost:8080/` shows the start page with the state of the latest data and the version. The image probes `/health` itself, so `docker ps` shows `(healthy)` after a few seconds. If a run failed, remove the container before starting again (`docker rm -f censio`).
 
 To check an image against the release text, compare the digest with the one in the section *Downloads and upgrading* of the release:
 
@@ -350,6 +350,7 @@ The pages sit in a frame: an app bar with the navigation button, the name `Censi
 
 *Example data, current development version.*
 
+- **Start page.** `Home` says what Censio shows and leads by three cards to `Regions`, `Goods` and `Trade routes`. Under `Latest data` it shows the profile with the newest data: its name, `As of <time>` and the totals of its `Regions`, `Islands`, `Buildings` and `Goods in deficit`, updated without a reload. Until a Companion has sent data it shows `No data yet.` and the link `How to set up the Companion` to this guide. `Goods in deficit` counts a good once for each island that lacks it, summed over all islands and regions, so one good can count several times.
 - **Theme and language.** The page starts light; the theme button switches at once. The page is German when your browser ranks a German variant above English, otherwise English; the language button changes it. Your choices (theme, language, chart period and time axis) are kept in the cookies `censio-theme`, `censio-language`, `censio-chart-range` and `censio-chart-axis` for a year; they hold no personal data.
 - **Regions and islands.** The region overview shows the regions of the profile with the newest data. A region opens its island list, an island its goods table with production, consumption, delta (red for a deficit, green for a surplus), trend, buildings and productivity. Names come from the game's catalog in your language; without a catalog a region is `Region <number>` and a good `Good <number>`. Every page shows `As of <time>` and a banner while the Companion is not connected, the game is not running or the statistics cannot be read. The pages update without a reload, and show `No data yet.` until a Companion has sent data.
 - **Goods balance.** The link `Goods balance` on a region's island list lists each good that an island is short of or has in surplus, with the region's production, consumption and delta, a status and the islands in deficit and surplus. `Deficit`: the region as a whole lacks the good. `Coverable`: some island is in deficit but the region's delta is not below zero. `Surplus`: no island is in deficit. It counts each good once per region, so its rows can differ from the `Goods in deficit` counts, which add up per island.
@@ -438,7 +439,7 @@ curl http://localhost:8080/health
 docker logs censio
 ```
 
-`http://localhost:8080/` zeigt die Startseite mit der Version. Das Image prüft `/health` selbst, daher zeigt `docker ps` nach einigen Sekunden `(healthy)`. Ist ein Lauf fehlgeschlagen, den Container vor dem erneuten Start entfernen (`docker rm -f censio`).
+`http://localhost:8080/` zeigt die Startseite mit dem Stand der neuesten Daten und der Version. Das Image prüft `/health` selbst, daher zeigt `docker ps` nach einigen Sekunden `(healthy)`. Ist ein Lauf fehlgeschlagen, den Container vor dem erneuten Start entfernen (`docker rm -f censio`).
 
 Um ein Image gegen den Release-Text zu prüfen, den Digest mit dem im Abschnitt *Downloads and upgrading* des Releases vergleichen:
 
@@ -786,6 +787,7 @@ Die Seiten stehen in einem Rahmen: eine Kopfleiste mit der Navigationsschaltflä
 
 *Beispieldaten, aktuelle Entwicklungsversion.*
 
+- **Startseite.** `Startseite` erklärt, was Censio zeigt, und führt über drei Karten zu `Regionen`, `Waren` und `Handelsrouten`. Unter `Neueste Daten` zeigt sie das Profil mit den neuesten Daten: seinen Namen, `Stand: <Zeit>` und die Summen für `Regionen`, `Inseln`, `Gebäude` und `Waren im Defizit`, aktualisiert ohne Neuladen. Bis ein Companion Daten gesendet hat, zeigt sie `Noch keine Daten.` und den Link `So richten Sie den Companion ein` zu dieser Anleitung. `Waren im Defizit` zählt eine Ware einmal für jede Insel, der sie fehlt, summiert über alle Inseln und Regionen, sodass eine Ware mehrfach zählen kann.
 - **Design und Sprache.** Die Seite startet hell; die Designschaltfläche wechselt sofort. Die Seite ist deutsch, wenn Ihr Browser eine deutsche Variante vor Englisch einordnet, sonst englisch; die Sprachschaltfläche ändert sie. Ihre Auswahlen (Design, Sprache, Diagrammzeitraum und Zeitachse) werden ein Jahr lang in den Cookies `censio-theme`, `censio-language`, `censio-chart-range` und `censio-chart-axis` gespeichert; sie enthalten keine personenbezogenen Daten.
 - **Regionen und Inseln.** Die Regionsübersicht zeigt die Regionen des Profils mit den neuesten Daten. Eine Region öffnet ihre Inselliste, eine Insel ihre Warentabelle mit Produktion, Verbrauch, Delta (rot bei Defizit, grün bei Überschuss), Trend, Gebäuden und Produktivität. Die Namen kommen aus dem Katalog des Spiels in Ihrer Sprache; ohne Katalog heißt eine Region `Region <Nummer>` und eine Ware `Ware <Nummer>`. Jede Seite zeigt `Stand: <Zeit>` und ein Banner, solange der Companion nicht verbunden ist, das Spiel nicht läuft oder die Statistik nicht gelesen werden kann. Die Seiten aktualisieren sich ohne Neuladen und zeigen `Noch keine Daten.`, bis ein Companion Daten gesendet hat.
 - **Warenbilanz.** Der Link `Warenbilanz` auf der Inselliste einer Region listet jede Ware, an der eine Insel Mangel hat oder Überschuss, mit Produktion, Verbrauch und Delta der Region, einem Status und den Inseln im Defizit und im Überschuss. `Defizit`: Der Region als Ganzes fehlt die Ware. `Ausgleichbar`: Eine Insel hat ein Defizit, aber das Delta der Region liegt nicht unter null. `Überschuss`: Keine Insel hat ein Defizit. Sie zählt jede Ware einmal je Region, daher können ihre Zeilen von den Zahlen `Waren im Defizit` abweichen, die je Insel addiert werden.

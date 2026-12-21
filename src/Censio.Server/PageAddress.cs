@@ -3,11 +3,16 @@ using System.Globalization;
 namespace Censio.Server;
 
 /// <summary>
-/// Parses the segments of a data page address and builds the links to the data pages.
+/// Parses the segments of a data page address and builds the links to the data pages and the user guide.
 /// </summary>
 public static class PageAddress
 {
     #region Constants
+
+    /// <summary>
+    /// The address of the Companion section of the user guide, at its English heading.
+    /// </summary>
+    private const string CompanionGuide = "https://github.com/LarsLaskowski/Censio/blob/main/docs/USER_GUIDE.md#companion";
 
     /// <summary>
     /// The length of an identity in its 36-character form.
@@ -229,6 +234,19 @@ public static class PageAddress
     public static string GoodLink(Guid profileId, IslandKey island, int productGuid)
     {
         return string.Create(CultureInfo.InvariantCulture, $"{IslandLink(profileId, island)}/goods/{productGuid}");
+    }
+
+    /// <summary>
+    /// Gives the address of the Companion section of the user guide in a language.
+    /// </summary>
+    /// <param name="language">The language</param>
+    /// <returns>The address</returns>
+    public static string UserGuideCompanionLink(UiLanguage language)
+    {
+        // The German part comes second in the file, so GitHub numbers its heading
+        return language == UiLanguage.German
+                   ? CompanionGuide + "-1"
+                   : CompanionGuide;
     }
 
     /// <summary>

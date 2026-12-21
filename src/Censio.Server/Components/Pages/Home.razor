@@ -1,7 +1,51 @@
 @page "/"
 @using Censio.Contracts
+@inherits DataPageBase
 
 <PageTitle>Censio</PageTitle>
 
 <h1 class="mud-typography mud-typography-h3">Censio</h1>
+<p>@Texts.StartWelcome</p>
+<section class="mt-4">
+    <h2 class="mud-typography mud-typography-h5">@Texts.StartLatestData</h2>
+    @if (Mode == PageMode.Ready && View is { } view)
+    {
+        <p class="censio-start-profile">@ProfileLabel(view)</p>
+    }
+    <DataStatus AsOf="View?.AsOf" />
+    @if (LatestStatus is { } status)
+    {
+        <p>@status</p>
+    }
+    else if (View is { } shown)
+    {
+        <div class="censio-start-figures mt-4">
+            <div class="censio-summary-figure">
+                <span class="mud-typography mud-typography-h5">@PageFormat.Count(shown.Regions.Count)</span>
+                <span class="mud-typography mud-typography-body1">@Texts.RegionsEntry</span>
+            </div>
+            <div class="censio-summary-figure">
+                <span class="mud-typography mud-typography-h5">@PageFormat.Count(shown.Regions.Sum(region => region.Islands.Count))</span>
+                <span class="mud-typography mud-typography-body1">@Texts.ColumnIslands</span>
+            </div>
+            <div class="censio-summary-figure">
+                <span class="mud-typography mud-typography-h5">@PageFormat.Count(Total(shown, figures => figures.Buildings))</span>
+                <span class="mud-typography mud-typography-body1">@Texts.ColumnBuildings</span>
+            </div>
+            <div class="censio-summary-figure">
+                <span class="mud-typography mud-typography-h5">@PageFormat.Count(Total(shown, figures => figures.GoodsInDeficit))</span>
+                <span class="mud-typography mud-typography-body1">@Texts.ColumnGoodsInDeficit</span>
+            </div>
+        </div>
+    }
+    @if (Mode == PageMode.NoData)
+    {
+        <p><a class="censio-guide-link mud-primary-text" href="@PageAddress.UserGuideCompanionLink(Language)" target="_blank" rel="noopener noreferrer">@Texts.StartCompanionSetup</a></p>
+    }
+</section>
+<div class="censio-cards mt-4 mb-4">
+    <StartCard Icon="@Icons.Material.Filled.Map" Href="@PageAddress.RegionsEntryLink(null)" Name="@Texts.RegionsEntry" Description="@Texts.StartRegionsText" />
+    <StartCard Icon="@Icons.Material.Filled.Search" Href="@PageAddress.GoodsEntryLink(null)" Name="@Texts.GoodsEntry" Description="@Texts.StartGoodsText" />
+    <StartCard Icon="@Icons.Material.Filled.DirectionsBoat" Href="@PageAddress.TradeRoutesEntryLink(null)" Name="@Texts.TradeRoutesEntry" Description="@Texts.StartTradeRoutesText" />
+</div>
 <p>Version @ProductVersion.Read(typeof(Program).Assembly)</p>

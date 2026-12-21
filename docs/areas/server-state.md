@@ -56,7 +56,7 @@ itself is in [`server-data.md`](server-data.md), what the ingest answers in [`in
   latest tick's receive time and stores it as the state; a failed read again keeps the mark until the next tick.
 - Another profile's state is read from the database when it is asked for (*Reading on demand*).
 - The profile whose latest tick is the newest among the held profiles (receive time, then storing order) is the newest
-  profile (`NewestProfile`); none is when no profile is held. The data pages show it where no profile is picked.
+  profile (`NewestProfile`); none is when no profile is held. The start page and the data pages show it where no profile is picked.
 
 ### Reading on demand
 

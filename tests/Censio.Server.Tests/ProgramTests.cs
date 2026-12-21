@@ -504,6 +504,89 @@ public sealed class ProgramTests
     }
 
     /// <summary>
+    /// A profile named like the version line is shown as text in its own element, and the release check's expression
+    /// still finds exactly one version, the product's.
+    /// </summary>
+    /// <param name="name">The profile name</param>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow("Version 9")]
+    [DataRow("<p>Version 9</p>")]
+    public async Task ProgramGetRootWithVersionLikeProfileNameShowsTextAndOneVersion(string name)
+    {
+        // Arrange
+        using var factory = new CensioServerFactory("Production");
+        using var client = factory.CreateClient();
+        var profileId = new Guid("11111111-1111-4111-8111-111111111111");
+        var state = factory.Services.GetRequiredService<ServerState>();
+        var profile = await state.StoreProfileAsync(profileId, name, TestContext.CancellationToken);
+        var tick = await state.StoreTickAsync(PageTestHost.Tick(profileId, 0, PageTestHost.Island(3245, 1, "Isle A", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f))), TestContext.CancellationToken);
+        var expectedVersion = ProductVersion.Read(typeof(Program).Assembly);
+
+        // Act
+        var (status, body) = await GetRootAsync(client, null, null);
+
+        // Assert
+        var versions = body.Split('\n')
+                           .Select(line => _releaseCheckVersion.Match(line))
+                           .Where(match => match.Success)
+                           .Select(match => match.Groups[1].Value)
+                           .ToList();
+
+        Assert.AreEqual(ServerStoreOutcome.Stored, profile.Outcome, "The profile should be stored");
+        Assert.AreEqual(ServerStoreOutcome.Stored, tick.Outcome, "The tick should be stored");
+        Assert.AreEqual(HttpStatusCode.OK, status, "The start page should answer 200");
+        Assert.AreEqual(name, ParseHtml(body).QuerySelector(".censio-start-profile")?.TextContent.Trim(), "The name should be shown as text in its own element");
+        Assert.AreSequenceEqual([expectedVersion], versions, "The release check's expression should find the product version only");
+    }
+
+    /// <summary>
+    /// With data, the start page keeps its title, its one heading, the bare version line and the interactive render mode
+    /// in both languages.
+    /// </summary>
+    /// <param name="acceptLanguage">The language list of the request</param>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow("en-US,en;q=0.9")]
+    [DataRow("de-DE,en;q=0.8")]
+    public async Task ProgramGetRootWithDataKeepsTitleHeadingAndVersion(string acceptLanguage)
+    {
+        // Arrange
+        using var factory = new CensioServerFactory("Production");
+        using var client = factory.CreateClient();
+        var profileId = new Guid("11111111-1111-4111-8111-111111111111");
+        var state = factory.Services.GetRequiredService<ServerState>();
+        var profile = await state.StoreProfileAsync(profileId, "Rome", TestContext.CancellationToken);
+        var tick = await state.StoreTickAsync(PageTestHost.Tick(profileId, 0, PageTestHost.Island(3245, 1, "Isle A", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f))), TestContext.CancellationToken);
+        var expectedVersion = ProductVersion.Read(typeof(Program).Assembly);
+
+        // Act
+        var (status, body) = await GetRootAsync(client, null, acceptLanguage);
+
+        // Assert
+        var document = ParseHtml(body);
+        var versions = body.Split('\n')
+                           .Select(line => _releaseCheckVersion.Match(line))
+                           .Where(match => match.Success)
+                           .Select(match => match.Groups[1].Value)
+                           .ToList();
+        var headings = document.QuerySelectorAll("h1")
+                               .Select(heading => heading.TextContent)
+                               .ToList();
+
+        Assert.AreEqual(ServerStoreOutcome.Stored, profile.Outcome, "The profile should be stored");
+        Assert.AreEqual(ServerStoreOutcome.Stored, tick.Outcome, "The tick should be stored");
+        Assert.AreEqual(HttpStatusCode.OK, status, "The start page should answer 200");
+        Assert.IsNotNull(document.QuerySelector(".censio-summary-figure"), "The start page should show the data");
+        Assert.AreEqual("Censio", document.Title, "The title should be Censio");
+        Assert.AreSequenceEqual(["Censio"], headings, "The page should have one h1 that reads Censio");
+        Assert.AreSequenceEqual([expectedVersion], versions, "The version should be a bare paragraph on one line, only once");
+        Assert.Contains("<!--Blazor:{\"type\":\"server\"", body, "The page should keep the interactive server render mode");
+    }
+
+    /// <summary>
     /// A language list that ranks German first shows the frame in German.
     /// </summary>
     /// <returns>A task that completes when the test is done</returns>
