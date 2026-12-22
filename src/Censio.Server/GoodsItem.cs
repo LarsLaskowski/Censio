@@ -1,7 +1,7 @@
 namespace Censio.Server;
 
 /// <summary>
-/// A good the latest tick carries.
+/// A good with its name and icon, as a page shows it.
 /// </summary>
 public sealed class GoodsItem
 {

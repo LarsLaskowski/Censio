@@ -204,9 +204,9 @@ public sealed class TradeRoutesTests
     }
 
     /// <summary>
-    /// With routes, the summary block stands directly below the as-of paragraph and the table directly below the block,
-    /// each with the 16-pixel <c>mt-4</c> class and no <c>style</c> attribute, and the block draws no paper, chip or
-    /// filled element of its own.
+    /// With routes, the summary block stands directly below the as-of paragraph, the filter row directly below the block
+    /// and the table directly below the filter row, each with the 16-pixel <c>mt-4</c> class, the block and the table
+    /// without a <c>style</c> attribute, and the block draws no paper, chip or filled element of its own.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
@@ -231,7 +231,12 @@ public sealed class TradeRoutesTests
 
         Assert.AreEqual("p", block.PreviousElementSibling?.LocalName, "The summary block should follow the as-of paragraph directly");
         Assert.IsTrue(block.ClassList.Contains("mt-4"), "The summary block should carry the 16-pixel mt-4 class");
-        Assert.IsTrue(block.NextElementSibling!.ClassList.Contains("mud-simple-table"), "The table should follow the summary block directly");
+
+        var filters = block.NextElementSibling!;
+
+        Assert.IsTrue(filters.ClassList.Contains("censio-route-filters"), "The filter row should follow the summary block directly");
+        Assert.IsTrue(filters.ClassList.Contains("mt-4"), "The filter row should carry the 16-pixel mt-4 class");
+        Assert.IsTrue(filters.NextElementSibling!.ClassList.Contains("mud-simple-table"), "The table should follow the filter row directly");
         Assert.IsTrue(table.ClassList.Contains("mt-4"), "The table should carry the 16-pixel mt-4 class");
         Assert.IsEmpty(block.QuerySelectorAll("[style]").Concat(block.HasAttribute("style") ? [block] : []).ToList(), "The summary block should have no inline style");
         Assert.IsFalse(table.HasAttribute("style"), "The table should have no inline style");

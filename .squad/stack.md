@@ -102,7 +102,7 @@ below reports their issues and hotspots and the quality gate, duplication includ
 Own browser scripts (`wwwroot/js/*.js`, no Node build) have no local analyzer: SonarQube Cloud's JavaScript
 rules report on them only in the *Sonar gate* below, so write them to those rules from the start. The one that bit
 (`javascript:S2486`): a `catch` block that ignores the exception holds exactly one whole-line comment and
-nothing else — a comment before a `return` inside the block is still flagged.
+nothing else — a comment before a `return` inside the block is still flagged. Likewise `javascript:S7721`: a nested function that captures no local, such as a listener, is flagged, so declare it in the outer scope and add and remove it by that same reference.
 
 Changed shell scripts (`*.sh`), GitHub workflows (`.github/workflows/*.yml`) and Dockerfiles are checked with
 `shellcheck`, `actionlint` and `hadolint`; the SessionStart hook installs the three as pinned, checksum-verified

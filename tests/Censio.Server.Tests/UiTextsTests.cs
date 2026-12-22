@@ -64,6 +64,7 @@ public sealed class UiTextsTests
     /// <param name="german">The German text</param>
     [TestMethod]
     [TestCategory("AC10")]
+    [TestCategory("AC15")]
     [DataRow(nameof(UiTexts.RegionsEntry), "Regions", "Regionen")]
     [DataRow(nameof(UiTexts.MoreProfilesFormat), "{0} more profiles", "{0} weitere Profile")]
     [DataRow(nameof(UiTexts.UnnamedIsland), "Unnamed island", "Unbenannte Insel")]
@@ -97,6 +98,16 @@ public sealed class UiTextsTests
     [DataRow(nameof(UiTexts.TrendFalling), "Falling", "Fallend")]
     [DataRow(nameof(UiTexts.TrendStable), "Stable", "Gleichbleibend")]
     [DataRow(nameof(UiTexts.TrendsReadFailed), "The trends cannot be read right now. Reload the page to try again.", "Die Trends können gerade nicht gelesen werden. Laden Sie die Seite neu, um es erneut zu versuchen.")]
+    [DataRow(nameof(UiTexts.ResetFilters), "Reset filters", "Filter zurücksetzen")]
+    [DataRow(nameof(UiTexts.RemoveFilterFormat), "Remove {0}", "{0} entfernen")]
+    [DataRow(nameof(UiTexts.NoRouteMatches), "No trade route matches the filters.", "Keine Handelsroute passt zu den Filtern.")]
+    [DataRow(nameof(UiTexts.ShowingOptionsFormat), "Showing {0} of {1}.", "{0} von {1} angezeigt.")]
+    [DataRow(nameof(UiTexts.NoOptionMatches), "No matches.", "Keine Treffer.")]
+    [DataRow(nameof(UiTexts.FilteredFigureFormat), "{0} of {1}", "{0} von {1}")]
+    [DataRow(nameof(UiTexts.FilteredRoutesFormat), "{0} of {1} trade routes", "{0} von {1} Handelsrouten")]
+    [DataRow(nameof(UiTexts.FilteredRoutesOneFormat), "{0} of {1} trade route", "{0} von {1} Handelsroute")]
+    [DataRow(nameof(UiTexts.FilteredSummaryFormat), "{0} of {1} trade routes, {2} with problems or lost ships.", "{0} von {1} Handelsrouten, {2} mit Problemen oder verlorenen Schiffen.")]
+    [DataRow(nameof(UiTexts.FilteredSummaryOneFormat), "{0} of {1} trade route, {2} with problems or lost ships.", "{0} von {1} Handelsroute, {2} mit Problemen oder verlorenen Schiffen.")]
     public void UiTextsEveryPageTextHasBothLanguages(string textName, string english, string german)
     {
         // Act

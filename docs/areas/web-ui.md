@@ -119,8 +119,9 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 - A control that takes the keyboard focus shows a 2 px outline with a 2 px offset in the primary colour, in the app
   bar in the app bar text colour. It replaces MudBlazor's own focus tint, which reaches only 1.05:1 on the app bar.
   It is defined in `wwwroot/css/censio.css` for everything inside the frame.
-- The search field of the goods search ([`web-goods.md`](web-goods.md), *Layout*) is the exception: MudBlazor removes the
-  outline from its input, and the field's own frame turns 2 px wide in the primary colour instead.
+- The search field of the goods search ([`web-goods.md`](web-goods.md), *Layout*) and the filter fields of the trade routes
+  page ([`web-trade-routes.md`](web-trade-routes.md), *Filters*) are the exception: MudBlazor removes the outline from their
+  inputs, and the field's own frame turns 2 px wide in the primary colour instead.
 
 ### Motion
 
@@ -177,11 +178,13 @@ those of the charts in [`web-charts.md`](web-charts.md).
 - The one link to another site is the start page's link to the user guide on GitHub ([`server.md`](server.md)). Nothing
   is requested before a click; it opens in a new tab with `rel="noopener noreferrer"`, so GitHub learns no address of
   the server and the new tab gets no handle on Censio.
-- `js/censio.js` offers three functions: `storePreference` writes a preference cookie, `setDocumentLanguage` sets the
+- `js/censio.js` offers five functions: `storePreference` writes a preference cookie, `setDocumentLanguage` sets the
   document language, and `utcOffsetMinutes(isoInstant)` gives the browser's UTC offset in minutes at that instant
   (`-new Date(isoInstant).getTimezoneOffset()`, daylight saving included), which the as-of line of the data pages and their
-  charts ask for ([`web-pages.md`](web-pages.md), [`web-charts.md`](web-charts.md)). The first two read nothing; the third reads the browser's clock settings and catches
-  nothing.
+  charts ask for ([`web-pages.md`](web-pages.md), [`web-charts.md`](web-charts.md)); `scrollToElement(id)` brings an element
+  into view, and `focusField(id)` focuses an element without scrolling and keeps the keyup of the Enter press that caused the
+  focus from reaching it ([`web-trade-routes.md`](web-trade-routes.md)). `utcOffsetMinutes` reads the browser's clock
+  settings and catches nothing.
 - The charts are MudBlazor's own and add no chart package, script or style beyond MudBlazor's; the rule of our own for them
   is the reveal in `css/censio.css` ([`web-charts.md`](web-charts.md)). A page that shows a chart loads nothing from another
   site either.

@@ -48,6 +48,23 @@ public static class GoodsViewBuilder
     }
 
     /// <summary>
+    /// Creates the item of a good.
+    /// </summary>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/></param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/></param>
+    /// <returns>The item</returns>
+    public static GoodsItem CreateItem(int productGuid, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
+    {
+        return new GoodsItem
+               {
+                   ProductGuid = productGuid,
+                   Name = PageNames.Good(productGuid, catalog),
+                   IconReference = PageNames.GoodIcon(productGuid, catalog, missingIcons)
+               };
+    }
+
+    /// <summary>
     /// Collects the goods of the islands of a region and the rows of the requested good.
     /// </summary>
     /// <param name="region">The region</param>
@@ -98,23 +115,6 @@ public static class GoodsViewBuilder
         }
 
         return rows;
-    }
-
-    /// <summary>
-    /// Creates the item of a good.
-    /// </summary>
-    /// <param name="productGuid">The product GUID</param>
-    /// <param name="catalog">The catalog lookup, or <see langword="null"/></param>
-    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/></param>
-    /// <returns>The item</returns>
-    private static GoodsItem CreateItem(int productGuid, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
-    {
-        return new GoodsItem
-               {
-                   ProductGuid = productGuid,
-                   Name = PageNames.Good(productGuid, catalog),
-                   IconReference = PageNames.GoodIcon(productGuid, catalog, missingIcons)
-               };
     }
 
     /// <summary>

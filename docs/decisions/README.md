@@ -204,4 +204,6 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0136](0136-buffered-messages-of-contract-version-3-raised-when-sent.md) | Buffered messages of contract version 3 are raised to version 4 when they are sent | Accepted | 2026-12-22 |
 | [0137](0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md) | The island list and the island page show the trade routes, a good in deficit names those that deliver it | Accepted | 2026-12-22 |
 | [0138](0138-goods-of-a-station-stored-as-two-packed-columns.md) | The goods of a trade route station are stored as two packed columns of its row | Accepted | 2026-12-22 |
+| [0139](0139-trade-routes-filtered-in-the-open-page-by-exact-folder-and-all-chosen-stations-and-goods.md) | The trade routes are filtered in the open page, by the exact folder and by all chosen stations and goods | Accepted | 2026-12-22 |
+| [0140](0140-filter-fields-on-mudblazors-autocomplete-with-100-options-and-own-chosen-values.md) | The filter fields use MudBlazor's autocomplete with at most 100 options and show the chosen values themselves | Accepted | 2026-12-22 |
 <!-- project:end index -->

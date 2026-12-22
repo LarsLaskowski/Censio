@@ -28,7 +28,12 @@ else if (routes.Routes.Count == 0)
 }
 else
 {
-    var summary = PageNames.TradeRoutesSummary(routes.Routes, Language);
+    var options = GetOptions(routes);
+    var listed = _filter.Apply(routes.Routes);
+    var summary = _filter.IsSet
+                      ? PageNames.FilteredTradeRoutesSummary(listed, routes.Routes.Count, Language)
+                      : PageNames.TradeRoutesSummary(routes.Routes, Language);
+    var isWithoutMatch = _filter.IsSet && listed.Count == 0;
     <div class="censio-route-summary mt-4">
         <p class="censio-visually-hidden">@summary.Sentence</p>
         <div class="censio-summary-figure" aria-hidden="true">
@@ -41,8 +46,28 @@ else
         </div>
     </div>
     var highlighted = PageAddress.TryParseTradeRoute(Navigation.Uri, out var routeId) ? routeId : (int?)null;
-    var target = routes.Routes.Any(route => route.Id == highlighted) ? PageAddress.TradeRouteTarget(routeId) : null;
+    var target = _scrolledAddress != Navigation.Uri && routes.Routes.Any(route => route.Id == highlighted) ? PageAddress.TradeRouteTarget(routeId) : null;
 
-    <TradeRoutesTable Routes="routes.Routes" HighlightedRoute="highlighted" Language="Language" Texts="Texts" />
+    <div class="censio-route-filters mt-4" @key="View!.ProfileId">
+        <RouteFilterField TKey="string" @ref="_folderField" InputId="folder-filter" Label="@Texts.ColumnFolder" Options="options.Folders" Chosen="_filter.Folders" ChosenChanged="chosen => _filter.Folders = chosen" IsSingle="true" />
+        <RouteFilterField TKey="IslandKey" @ref="_stationField" InputId="station-filter" Label="@Texts.ColumnStations" Options="options.Stations" Chosen="_filter.Stations" ChosenChanged="chosen => _filter.Stations = chosen" />
+        @if (options.Goods.Count > 0 || _filter.Goods.Count > 0)
+        {
+            <RouteFilterField TKey="int" @ref="_goodField" InputId="good-filter" Label="@Texts.GoodsEntry" Options="options.Goods" Chosen="_filter.Goods" ChosenChanged="chosen => _filter.Goods = chosen" MatchesBothLanguages="true" />
+        }
+        @if (_filter.IsSet)
+        {
+            <MudButton Class="censio-route-reset" OnClick="ResetAsync">@Texts.ResetFilters</MudButton>
+        }
+        <div class="censio-visually-hidden" role="status">@StatusMessage(listed.Count, routes.Routes.Count)</div>
+    </div>
+    @if (isWithoutMatch)
+    {
+        <p class="mt-4" aria-hidden="true">@Texts.NoRouteMatches</p>
+    }
+    else
+    {
+        <TradeRoutesTable Routes="listed" HighlightedRoute="highlighted" Language="Language" Texts="Texts" />
+    }
     <AddressScroll @key="Navigation.Uri" Target="@target" />
 }
