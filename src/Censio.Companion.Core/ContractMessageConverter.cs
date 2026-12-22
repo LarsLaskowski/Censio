@@ -116,8 +116,8 @@ public static class ContractMessageConverter
                                                                                                                              SessionGuid = station.SessionGuid,
                                                                                                                              IslandId = station.IslandId,
                                                                                                                              AreaIndex = station.AreaIndex,
-                                                                                                                             Loads = [],
-                                                                                                                             Unloads = []
+                                                                                                                             Loads = [.. station.Goods.Where(good => good.Loading).Select(good => good.ProductGuid).Distinct()],
+                                                                                                                             Unloads = [.. station.Goods.Where(good => good.Loading == false).Select(good => good.ProductGuid).Distinct()]
                                                                                                                          })
                                                                                  ]
                                                                   })

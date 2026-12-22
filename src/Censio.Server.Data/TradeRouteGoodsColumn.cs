@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace Censio.Server.Data;
 
 /// <summary>
@@ -7,8 +9,6 @@ internal static class TradeRouteGoodsColumn
 {
     #region Methods
 
-    // Skeleton: removed with the implementation
-#pragma warning disable RH2003
     /// <summary>
     /// Packs product GUIDs into the bytes of a column.
     /// </summary>
@@ -16,19 +16,37 @@ internal static class TradeRouteGoodsColumn
     /// <returns>The bytes</returns>
     public static byte[] Pack(IReadOnlyList<int> goods)
     {
-        throw new NotImplementedException();
+        var column = new byte[goods.Count * sizeof(int)];
+
+        for (var index = 0; index < goods.Count; index++)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(column.AsSpan(index * sizeof(int)), goods[index]);
+        }
+
+        return column;
     }
 
     /// <summary>
     /// Unpacks the bytes of a column into product GUIDs.
     /// </summary>
     /// <param name="column">The bytes, or <c>null</c> when the column is empty</param>
-    /// <returns>The product GUIDs</returns>
+    /// <returns>The product GUIDs; bytes after the last complete number are ignored</returns>
     public static IReadOnlyList<int> Unpack(byte[]? column)
     {
-        throw new NotImplementedException();
+        if (column is null)
+        {
+            return [];
+        }
+
+        var goods = new int[column.Length / sizeof(int)];
+
+        for (var index = 0; index < goods.Length; index++)
+        {
+            goods[index] = BinaryPrimitives.ReadInt32LittleEndian(column.AsSpan(index * sizeof(int)));
+        }
+
+        return goods;
     }
-#pragma warning restore RH2003
 
     #endregion // Methods
 }

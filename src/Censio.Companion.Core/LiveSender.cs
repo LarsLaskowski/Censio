@@ -534,11 +534,11 @@ public sealed class LiveSender : IAsyncDisposable
     /// <summary>
     /// Reads the identity of the profile a message belongs to.
     /// </summary>
-    /// <param name="utf8Json">The message as the buffer holds it</param>
-    /// <returns>The identity, or <see langword="null" /> when the message cannot be read or has none</returns>
-    private static Guid? ProfileOf(ReadOnlyMemory<byte> utf8Json)
+    /// <param name="message">The message</param>
+    /// <returns>The identity, or <see langword="null" /> when the message has none</returns>
+    private static Guid? ProfileOf(ContractMessage message)
     {
-        return ContractReader.Read(utf8Json.Span).Message switch
+        return message switch
                {
                    ContractTick tick => tick.ProfileId,
                    ContractTradeRoutes routes => routes.ProfileId,
@@ -1305,18 +1305,25 @@ public sealed class LiveSender : IAsyncDisposable
     }
 
     /// <summary>
-    /// Follows the merges of the profile of a buffered message: drops the message when the profile was deleted or the merges do not end,
-    /// writes it again under the profile that holds the history now when that is another one.
+    /// Reads a buffered message and follows the merges of its profile: drops the message when it cannot be sent, when the profile was deleted
+    /// or the merges do not end, writes it again under the profile that holds the history now when that is another one.
     /// </summary>
     /// <param name="entry">The message</param>
     /// <returns>Whether the message was dropped, the profile it belongs to now, and the message to send</returns>
     private (bool IsDropped, Guid? Profile, ReadOnlyMemory<byte> Utf8Json) ResolveBuffered(LiveBufferEntry entry)
     {
-        var profile = ProfileOf(entry.Utf8Json);
+        var (message, utf8Json) = LiveBufferUpgrade.Read(entry.Utf8Json);
+
+        if (message is null)
+        {
+            return (DropInFlight(entry), null, default);
+        }
+
+        var profile = ProfileOf(message);
 
         if (_profiles is not { } profiles || profile is not { } id)
         {
-            return (false, profile, entry.Utf8Json);
+            return (false, profile, utf8Json);
         }
 
         var resolved = profiles.ResolveProfile(id);
@@ -1328,11 +1335,10 @@ public sealed class LiveSender : IAsyncDisposable
 
         if (target == id)
         {
-            return (false, profile, entry.Utf8Json);
+            return (false, profile, utf8Json);
         }
 
-        var message = ContractReader.Read(entry.Utf8Json.Span).Message;
-        var moved = message is null ? null : ContractMessageConverter.WithProfile(message, target);
+        var moved = ContractMessageConverter.WithProfile(message, target);
         var written = moved is null ? null : ContractWriter.Write(moved);
 
         if (written is null || written.Error is not null)

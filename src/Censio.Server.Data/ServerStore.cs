@@ -553,12 +553,14 @@ public sealed class ServerStore
                                                    ("$ships", SqliteType.Integer),
                                                    ("$lost", SqliteType.Integer));
         using var stationCommand = TickWriter.Create(connection,
-                                                     "INSERT INTO \"TradeRouteStations\" (\"TradeRouteId\", \"Position\", \"SessionGuid\", \"IslandId\", \"AreaIndex\") VALUES ($route, $position, $guid, $island, $area);",
+                                                     "INSERT INTO \"TradeRouteStations\" (\"TradeRouteId\", \"Position\", \"SessionGuid\", \"IslandId\", \"AreaIndex\", \"Loads\", \"Unloads\") VALUES ($route, $position, $guid, $island, $area, $loads, $unloads);",
                                                      ("$route", SqliteType.Integer),
                                                      ("$position", SqliteType.Integer),
                                                      ("$guid", SqliteType.Integer),
                                                      ("$island", SqliteType.Integer),
-                                                     ("$area", SqliteType.Integer));
+                                                     ("$area", SqliteType.Integer),
+                                                     ("$loads", SqliteType.Blob),
+                                                     ("$unloads", SqliteType.Blob));
 
         await routeCommand.PrepareAsync(cancellationToken).ConfigureAwait(false);
         await stationCommand.PrepareAsync(cancellationToken).ConfigureAwait(false);
@@ -588,6 +590,8 @@ public sealed class ServerStore
                 stationCommand.Parameters[2].Value = station.SessionGuid;
                 stationCommand.Parameters[3].Value = station.IslandId;
                 stationCommand.Parameters[4].Value = station.AreaIndex;
+                stationCommand.Parameters[5].Value = TradeRouteGoodsColumn.Pack(station.Loads);
+                stationCommand.Parameters[6].Value = TradeRouteGoodsColumn.Pack(station.Unloads);
 
                 await stationCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -666,7 +670,7 @@ public sealed class ServerStore
         var stations = new Dictionary<long, List<ContractTradeRouteStation>>();
 
         using (var command = StoreAccess.CreateCommand(connection,
-                                                       "SELECT s.\"TradeRouteId\", s.\"SessionGuid\", s.\"IslandId\", s.\"AreaIndex\" FROM \"TradeRouteStations\" s JOIN \"TradeRoutes\" r ON r.\"Id\" = s.\"TradeRouteId\" WHERE r.\"ProfileId\" = $profile ORDER BY r.\"Position\", s.\"Position\";",
+                                                       "SELECT s.\"TradeRouteId\", s.\"SessionGuid\", s.\"IslandId\", s.\"AreaIndex\", s.\"Loads\", s.\"Unloads\" FROM \"TradeRouteStations\" s JOIN \"TradeRoutes\" r ON r.\"Id\" = s.\"TradeRouteId\" WHERE r.\"ProfileId\" = $profile ORDER BY r.\"Position\", s.\"Position\";",
                                                        (ProfileParameter, profileId)))
         {
             using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -686,8 +690,8 @@ public sealed class ServerStore
                              SessionGuid = reader.GetInt32(1),
                              IslandId = reader.GetByte(2),
                              AreaIndex = reader.GetByte(3),
-                             Loads = [],
-                             Unloads = []
+                             Loads = TradeRouteGoodsColumn.Unpack(reader.IsDBNull(4) ? null : reader.GetFieldValue<byte[]>(4)),
+                             Unloads = TradeRouteGoodsColumn.Unpack(reader.IsDBNull(5) ? null : reader.GetFieldValue<byte[]>(5))
                          });
             }
         }

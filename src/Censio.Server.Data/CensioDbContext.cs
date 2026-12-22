@@ -208,10 +208,6 @@ internal sealed class CensioDbContext : DbContext
                                                                                  row.TradeRouteId,
                                                                                  row.Position
                                                                              }).IsUnique();
-
-                                                      // Skeleton: removed with the implementation
-                                                      entity.Ignore(row => row.Loads);
-                                                      entity.Ignore(row => row.Unloads);
                                                   });
 
         modelBuilder.Entity<CatalogRow>(entity =>
