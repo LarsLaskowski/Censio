@@ -37,7 +37,9 @@ The list is hard to scan, the page does not say how many goods there are or matc
   good is addressed. The clear button is offered in both cases.
 - E5: The user clears the field, selects a tile or otherwise changes the good in the address within the 300 ms before a
   typed text takes effect, also when no text took effect before: the field is empty, the list or the result of that
-  action stays, and the typed text never takes effect afterwards.
+  action stays, and the typed text never takes effect afterwards. A mouse press on a tile already drops the typed text, so
+  the list does not change under the pointer. Leaving the field with Tab makes a typed text take effect at once, as
+  today: the tiles reached that way are the matching ones.
 - E6: A good without an icon keeps the icon's place empty, so its name lines up with the others.
 - E7: A long name, also one without spaces, wraps inside its tile; it neither widens the tile nor overlaps another.
 - E8: A narrow window: the grid has fewer columns, down to one, and the count moves below the field when it no longer
@@ -66,8 +68,8 @@ The list is hard to scan, the page does not say how many goods there are or matc
   with only white space shows what an empty one shows, with and without a good addressed (S3, E4, E5).
 - AC3: The list shows one tile per listed good with its icon, or the empty icon place, and its shown name. The whole tile
   is a single link to the good's result address of the shown profile. Selecting it empties the field and shows the
-  result, which stays when a typed text was still pending, whether or not a text took effect before. The tiles are the
-  items of one list for assistive technology and show no markers (S1, S4, E5, E6).
+  result of the good the user pressed, which stays when a typed text was still pending, whether or not a text took
+  effect before. The tiles are the items of one list for assistive technology and show no markers (S1, S4, E5, E6).
 - AC4: The count next to the field is right for the full list, a search and more than 500 matches, in both languages,
   singular and plural, with grouped thousands (`1,204 goods` / `1.204 Waren`). It is absent without a tile and over a
   result (S2, E1, E2, E3, E9).
@@ -135,3 +137,9 @@ The list is hard to scan, the page does not say how many goods there are or matc
 - m4, user guide missing: accepted, named under *Area documents*.
 - m5, the changing count and assistive technology: accepted, decided as a polite status message (N5, AC12). The result of
   typing appears away from the focus, so without a message a screen reader user would not learn that the list changed.
+
+## Amendments
+
+| Criterion | Change | Reason | Step | Decided by |
+| --------- | ------ | ------ | ---- | ---------- |
+| AC3 (with E5) | The result is that of the pressed good; a press on a tile drops a typed text; Tab applies it at once | MudBlazor applies a waiting text when the field loses the focus, so a press changed the list before the click | 2b | Lead |

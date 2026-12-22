@@ -18,7 +18,8 @@ in a scratch worktree, with a controlled clock.
 | # | Claim | Evidence | Status |
 | - | ----- | -------- | ------ |
 | 1 | MB's own clear button has `tabindex="-1"`, the name `Localizer["MudInput_Clear"]`, and is hidden for white space | MB `MudInput.BuildRenderTree`, `ShowClearButton` | confirmed |
-| 2 | MB reads the field's text when the delay ends, so a field emptied through `Text` applies an empty text | MB `MudDebouncedInput.OnDebouncedUpdateAsync`, `MudBaseInput.UpdateValuePropertyAsync`; probe: clear, select (with and without an applied text), address change | confirmed |
+| 2 | MB applies the field's text when the delay ends **or the field loses the focus**, and reads it only then: a field set through `Text` to empty or to the applied text applies that text, so nothing typed | MB `MudDebouncedInput.OnDebouncedUpdateAsync`, `MudBaseInput.OnBlurredAsync`, `MudDebouncedInput.SynchronizePendingValueForValidationAsync`; probe: clear, select, address change; Devil's Advocate's bUnit run: typing and blur filter the list without the clock | confirmed |
+| 11 | A mouse press blurs the field before the click arrives, so the list changes under the pointer; the field set back to the applied text on `mousedown`, which comes before the blur, prevents it | Devil's Advocate's Chromium run: without it the wrong good or none opened; with it the pressed good in all six cases, held 100 and 400 ms | confirmed |
 | 3 | `TextChanged` fires at each input, before the delay; without `Text` passed back, a render at that moment can reset an unfocused field to its old value | MB `MudBaseInput.SetTextAndUpdateValueAsync`, `SetParametersAsync` | confirmed |
 | 4 | When `/goods` switches the profile, the field is created anew and has to start with the applied text | probe: `GoodsSearchWithoutProfileFollowsNewestProfile` failed until the component took its text from `Value` in `OnInitialized` | confirmed |
 | 5 | With the design, the only other existing test of `GoodsSearchTests` that fails is `GoodsSearchTypingFiltersList` ("The search should need no button") | probe; `GoodsSearchResultElementsCarrySpacingClass` failed only because the probe left out `mt-4` | confirmed |
@@ -35,8 +36,9 @@ in a scratch worktree, with a controlled clock.
 | AC1 | `GoodsSearchFieldRenderShowsIconLabelAndLimit` (both languages) | `tests/Censio.Server.Tests/GoodsSearchFieldTests.cs` |
 | AC1 | manual: the Reviewer measures the field in a browser (below) | — |
 | AC2 | `GoodsSearchFieldClearButtonFollowsText` (none, text, white space, before the delay ends; both languages; no `tabindex` of -1), `GoodsSearchFieldClearEmptiesAndFocusesField`, `GoodsSearchFieldStartsWithAppliedText` | `tests/Censio.Server.Tests/GoodsSearchFieldTests.cs` |
-| AC2 | `GoodsSearchClearShowsListOrResult` (list, result), `GoodsSearchClearDropsPendingText`, `GoodsSearchBlankTextShowsListOrResult` (list, result) | `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
-| AC3 | `GoodsSearchTileIsSingleLinkWithIconAndName` (with and without icon), `GoodsSearchSelectingTileDropsPendingText` (with and without an applied text), `GoodsSearchAddressChangeDropsPendingText`, existing `GoodsSearchSelectingGoodClearsField` | `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
+| AC2 | `GoodsSearchClearShowsListOrResult` (list, result), `GoodsSearchClearDropsPendingText` (with and without a blur of the input before the click), `GoodsSearchBlankTextShowsListOrResult` (list, result) | `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
+| AC3 | `GoodsSearchTileIsSingleLinkWithIconAndName` (with and without icon), `GoodsSearchPressingTileDropsPendingText` (with and without an applied text; steps below), `GoodsSearchSelectingTileDropsPendingText` (a click without a press, as assistive technology sends it), `GoodsSearchLeavingFieldAppliesText`, `GoodsSearchAddressChangeDropsPendingText`, existing `GoodsSearchSelectingGoodClearsField` | `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
+| AC3 | manual: the Reviewer presses tiles in a browser (below) | — |
 | AC4 | `PageNamesGoodsCountGivesSingularPluralAndGrouping` (0, 1, 2, 1204; both languages) | `tests/Censio.Server.Tests/PageNamesTests.cs` |
 | AC4 | `GoodsSearchCountShowsMatches` (all, search, 501 goods), `GoodsSearchCountAbsentWithoutTiles` (no match, no goods, result) | `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
 | AC5 | existing tests of the list, the cap, the texts and the live updates, `GoodsSearchTypingFiltersList` adapted | `tests/Censio.Server.Tests/GoodsSearchTests.cs`, `tests/Censio.Server.Tests/GoodsMatcherTests.cs` |
@@ -53,7 +55,13 @@ in a scratch worktree, with a controlled clock.
 
 The existing tests named for AC3, AC5, AC7, AC8, AC9 and AC11 get this spec's criterion id as a further category.
 
-**Browser check** (AC1, AC6, AC7, AC8): headless Chromium (`/opt/pw-browsers`, Playwright under
+`GoodsSearchPressingTileDropsPendingText`: input, mouse down on a tile that does not match the typed text, blur of the
+input, click, all without advancing the clock. After the blur the list and the count are unchanged and the field holds the
+applied text; after the click and the good's address the result shows and the field is empty, and both stay once the clock
+passes the delay. `GoodsSearchLeavingFieldAppliesText`: input and blur alone filter the list without advancing the clock;
+it passes from the start.
+
+**Browser check** (AC1, AC3, AC6, AC7, AC8): headless Chromium (`/opt/pw-browsers`, Playwright under
 `/opt/node22/lib/node_modules`) against the Release server with `Censio:Ingest:RequireToken=false` and a scratch data
 directory, filled over `/ingest` with a catalog and ticks as `docs/areas/contract.md` states; script and data stay in the
 scratch directory. One long name without spaces is among the goods. Tolerance 1 px, in the light theme, hover and focus in both:
@@ -62,6 +70,9 @@ scratch directory. One long name without spaces is among the goods. Tolerance 1 
 - Content width 320 px: one column, count below the field, `scrollWidth` of the content not above its `clientWidth`.
 - 16 px from the as-of line to the field's frame, and from the frame to the grid, the no-match text, the no-goods text
   and the result's heading; 16 px from the grid to the line of the cap.
+- At least seven goods; within 300 ms of typing, a real mouse down on a tile, held 100 and 400 ms, then mouse up: on a tile
+  that does not match the text and on one that matches at another position, each with and without an applied text. The
+  pressed good opens every time.
 - Tab reaches the field, the clear button and each tile once, each with a visible indicator no neighbour covers.
 
 ## Approach
@@ -76,7 +87,14 @@ It holds the text in the field as `string? _text`, taken from `Value` in `OnInit
   `Texts.ClearSearch`, class `censio-clear-button`). Its handler empties `_text`, hands `string.Empty` to `ValueChanged`
   and focuses the text field.
 
-`Empty()` empties `_text` and requests a render. No timer code of our own: fact 2.
+`Empty()` empties `_text`; `DropPendingText()` sets it back to `Value`, the applied text. Both request a render. No timer code
+of our own: fact 2.
+
+**Pressing a tile** (fact 11). The tile list has one `mousedown` handler, on the `<ul>`, that calls `DropPendingText()`; the
+tile's click handler then empties the field. Why not empty on the press, and what a press without a click does: record 0134.
+
+The clear button gets no such handler: going back to an empty applied text would remove it before its click. A press on it
+applies the typed text until the click empties the field; the button stays in place.
 
 **Page.** `GoodsSearch` keeps `_searchText` as the applied text and a reference to the component. One private method
 empties both; the tile's click handler and `OnParametersSet` call it, the latter as today only when `Good` changed, before
@@ -96,7 +114,7 @@ no-match `<p>` gets `aria-hidden="true"`, so the text is read once. The match is
 `GetMatch` call the list uses.
 
 **Tiles** ([record 0133](../../docs/decisions/0133-goods-list-as-plain-tiles-without-virtualization.md)).
-`<ul class="censio-tiles mt-4">`, per good `<li><a class="censio-tile mud-paper" href onclick>`, in it the `<img>` of today
+`<ul class="censio-tiles mt-4" onmousedown>`, per good `<li><a class="censio-tile mud-paper" href onclick>`, in it the `<img>` of today
 when there is an icon, and `<span class="censio-tile-name">`. The cap line, the no-match and the no-goods `<p>` get `mt-4`.
 
 **`censio.css`**, all under `.censio-frame`:
@@ -143,6 +161,7 @@ starts empty, ValueChanged a parameter, Texts a cascading parameter that starts 
 - `public EventCallback<string> ValueChanged { get; set; }`
 - `public UiTexts Texts { get; set; }`
 - `public void Empty()`
+- `public void DropPendingText()`
 
 GoodsSearch:
 
@@ -174,9 +193,9 @@ Files of the change no unit test can cover: `censio.css`, which no coverage meas
 
 ## Areas
 
-- docs/areas/web-goods.md (+330 words): *Layout* (search block, field width, icon, clear button, count, grid, tile, hover, spacing
+- docs/areas/web-goods.md (+370 words): *Layout* (search block, field width, icon, clear button, count, grid, tile, hover, spacing
   of the list's elements), *List and matching* (tiles for the list with icon and link; count, its grouping and when it shows;
-  status message; pending text dropped), *Limits and errors* (all tiles rendered, record 0133), *Related decisions*.
+  status message; when a typed text takes effect, the end of the delay or leaving the field, and when it is dropped), *Limits and errors* (all tiles rendered, record 0133), *Related decisions*.
 - docs/areas/web-ui.md (+45 words): *Focus ring*.
 
 ## Documentation updates
@@ -217,6 +236,18 @@ rendered as text.
 - `docs/decisions/0133-goods-list-as-plain-tiles-without-virtualization.md` (Proposed)
 - `docs/decisions/0134-goods-search-field-as-an-own-component-with-its-own-clear-button.md` (Proposed)
 
+## Challenge
+
+- M1 (major), MudBlazor applies the pending text on blur, so a mouse press on a tile filters the list before the click:
+  accepted, confirmed in the decompiled source. Fact 2 is corrected and fact 11 added; *Approach* sets the field back to the
+  applied text on `mousedown` (`DropPendingText`, *Signatures*); the AC3 test raises the press and the blur, and the browser
+  check presses tiles with a real mouse. Record 0134 and, as amendments, E5 and AC3 of the spec say the same.
+  - Clear button: the same blur happens, but the button stays and the outcome is right (*Approach*); no handler.
+  - Tab, then Enter on a tile: Tab applies the typed text at once, so nothing is pending any more, and focus reaches the clear
+    button before any tile. The user picks from the filtered list, which is what the text was typed for. Accepted, in E5.
+
 ## Out of scope / follow-ups
 
+- A link in a shown result, pressed within 300 ms of typing over it, is replaced by the list the text asks for, as today;
+  the result view is out of the spec's scope.
 - #325 keeps the icon in the result's heading and on the other pages; the tiles settle its part about the goods list.

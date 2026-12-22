@@ -10,7 +10,9 @@
 
 The search field applies a typed text after 300 ms. Issue #317 asks for a clear button named in the page's language. The
 page also has to drop a text that is still waiting when the user clears the field, selects a good or changes the
-address: before, that text replaced the opened result with the list. MudBlazor 9.16.0's own clear button is out of
+address: before, that text replaced the opened result with the list. MudBlazor applies a waiting text at the end of the
+delay or as soon as the field loses the focus, so a mouse press on a good filters the list before the click arrives, and
+the click hits another good or none. MudBlazor 9.16.0's own clear button is out of
 the tab order, takes its name from MudBlazor's culture-based texts, which the web UI does not use
 ([record 0072](0072-web-ui-texts-from-an-own-table-without-culture-data.md)), and is missing for a text of white space.
 
@@ -18,7 +20,8 @@ the tab order, takes its name from MudBlazor's culture-based texts, which the we
 
 1. **A component that keeps the text in the field, with an own clear button, and hands the page only the applied text**
    (chosen) — the button follows every keystroke while the page with its up to 500 tiles is not rendered for it. An
-   emptied field also disarms a waiting text, because MudBlazor reads the field's text when its delay ends.
+   emptied field also disarms a waiting text, because MudBlazor reads the field's text only when it applies it. For a
+   mouse press the page sets the field back to the applied text on `mousedown`, before the focus leaves the field.
 2. **MudBlazor's `Clearable`** — no code; but it fails the keyboard, the language and the white-space case above.
 3. **The same markup inside the page** — no new type; but every keystroke renders the whole list again, before the delay.
 4. **A new field through a changed `@key` whenever it is emptied** — ends the delay with the old field; but the
@@ -26,15 +29,24 @@ the tab order, takes its name from MudBlazor's culture-based texts, which the we
 5. **The field's end adornment as the button** — named and reachable; but a field has one adornment, and the search icon
    takes it.
 
+For the mouse press on a good, three alternatives to going back to the applied text on `mousedown`:
+
+- **Emptying the field only in the click handler** — less code; but too late, in a browser the wrong good or none opened.
+- **Emptying the field on `mousedown`** — one method less; but with an applied text the full list appears under the pointer.
+- **Preventing the default of `mousedown`, so the field keeps the focus** — no blur; but the delay can still end during the
+  press.
+
 ## Decision
 
 Option 1: `GoodsSearchField` owns the text in the field, the delay and the clear button; the page owns the applied text and
-tells the component to empty itself when a good is selected or the good of the address changes. The behavior is stated in
-[`web-goods.md`](../areas/web-goods.md), *Layout* and *List and matching*.
+tells the component to drop a waiting text when a good is pressed and to empty itself when a good is selected or the good
+of the address changes. The behavior is stated in [`web-goods.md`](../areas/web-goods.md), *Layout* and *List and matching*.
 
 ## Consequences
 
-- Dropping a waiting text rests on MudBlazor reading the text at the end of the delay; tests with a controlled clock hold
-  it, so an update that changes this fails them.
+- Dropping a waiting text rests on MudBlazor reading the text when it applies it, and on `mousedown` arriving before the
+  blur; tests with a controlled clock that raise press, blur and click hold the first, only a browser shows the second.
+- Leaving the field with Tab applies the typed text at once, so the keyboard reaches the filtered list.
+- A press on the list that does not end in a click drops a waiting text; the field then shows the applied one.
 - The button lies over the field by rules in `censio.css`, which a MudBlazor update can shift.
 - Another page that needs a search field can take the component once its label becomes a parameter.
