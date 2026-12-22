@@ -1,1 +1,39 @@
 @typeparam TKey where TKey : notnull
+@using System.Globalization
+@using Censio.Server.Components.Pages
+
+<div class="censio-route-filter">
+    <MudAutocomplete @ref="_autocomplete" T="RouteFilterOption<TKey>" Value="null" ValueChanged="ChooseAsync" SearchFunc="SearchAsync" ToStringFunc="NameOf" Label="@Label" InputId="@InputId" Variant="Variant.Outlined" Strict="false" CoerceText="false" MaxItems="null" DebounceInterval="300" MaxLength="@GoodsMatcher.MaxTextLength" AdornmentAriaLabel="@Label">
+        <ItemTemplate Context="option">
+            <div class="censio-route-option">
+                @if (option.IconReference is { } icon)
+                {
+                    <img src="@IslandDetail.IconAddress(icon)" alt="" width="24" height="24" />
+                }
+                <span class="censio-route-option-name">@NameOf(option)</span>
+                <span>@PageFormat.Number(option.RouteCount, Language)</span>
+            </div>
+        </ItemTemplate>
+        <AfterItemsTemplate>
+            @if (_matchCount > RouteFilterMatcher.MaxShown)
+            {
+                <p class="censio-route-more">@string.Format(CultureInfo.InvariantCulture, Texts.ShowingOptionsFormat, PageFormat.Number(RouteFilterMatcher.MaxShown, Language), PageFormat.Number(_matchCount, Language))</p>
+            }
+        </AfterItemsTemplate>
+        <NoItemsTemplate>
+            <p class="censio-route-more">@Texts.NoOptionMatches</p>
+        </NoItemsTemplate>
+    </MudAutocomplete>
+    @if (Chosen.Count > 0)
+    {
+        <ul class="censio-route-chosen">
+            @foreach (var option in Chosen)
+            {
+                <li @key="option.Key">
+                    <span class="censio-route-option-name">@NameOf(option)</span>
+                    <MudIconButton Icon="@Icons.Material.Filled.Clear" Size="Size.Small" OnClick="() => RemoveAsync(option)" aria-label="@string.Format(CultureInfo.InvariantCulture, Texts.RemoveFilterFormat, NameOf(option))" />
+                </li>
+            }
+        </ul>
+    }
+</div>

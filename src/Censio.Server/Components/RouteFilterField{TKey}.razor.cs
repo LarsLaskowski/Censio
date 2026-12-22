@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+using MudBlazor;
 
 namespace Censio.Server.Components;
 
@@ -9,6 +12,20 @@ namespace Censio.Server.Components;
 public sealed partial class RouteFilterField<TKey>
     where TKey : notnull
 {
+    #region Fields
+
+    /// <summary>
+    /// The autocomplete field, once rendered.
+    /// </summary>
+    private MudAutocomplete<RouteFilterOption<TKey>>? _autocomplete;
+
+    /// <summary>
+    /// The number of options that matched the last search.
+    /// </summary>
+    private int _matchCount;
+
+    #endregion // Fields
+
     #region Properties
 
     /// <summary>
@@ -69,31 +86,96 @@ public sealed partial class RouteFilterField<TKey>
     [CascadingParameter]
     public UiTexts Texts { get; set; } = UiTexts.For(UiLanguage.English);
 
+    /// <summary>
+    /// Gets or sets the JavaScript runtime.
+    /// </summary>
+    [Inject]
+    private IJSRuntime JsRuntime { get; set; } = null!;
+
     #endregion // Properties
 
     #region Methods
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Puts the focus into the field without scrolling.
     /// </summary>
     /// <returns>A task that completes when the field has been asked to take the focus</returns>
-    public Task FocusAsync()
+    public async Task FocusAsync()
     {
-        throw new NotImplementedException();
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("censio.focusField", InputId).ConfigureAwait(true);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // The focus stays where it is: moving it is a convenience
+        }
     }
-#pragma warning restore RH2003
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Empties the typed text of the field.
     /// </summary>
     /// <returns>A task that completes when the field is empty</returns>
     public Task EmptyAsync()
     {
-        throw new NotImplementedException();
+        return _autocomplete?.ClearAsync() ?? Task.CompletedTask;
     }
-#pragma warning restore RH2003
+
+    /// <summary>
+    /// Gets the shown name of an option.
+    /// </summary>
+    /// <param name="option">The option, or <see langword="null"/></param>
+    /// <returns>The name, empty without an option</returns>
+    private string NameOf(RouteFilterOption<TKey>? option)
+    {
+        return option?.Name.For(Language) ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Finds the options that match the typed text.
+    /// </summary>
+    /// <param name="text">The typed text</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>The options shown</returns>
+    private Task<IEnumerable<RouteFilterOption<TKey>>?> SearchAsync(string? text, CancellationToken cancellationToken)
+    {
+        var match = RouteFilterMatcher.Find(Options, text, Language, MatchesBothLanguages);
+
+        _matchCount = match.Count;
+
+        return Task.FromResult<IEnumerable<RouteFilterOption<TKey>>?>(match.Shown);
+    }
+
+    /// <summary>
+    /// Adds a chosen option, or replaces the chosen one in a single field, and empties the field.
+    /// </summary>
+    /// <param name="option">The option, or <see langword="null"/> when the field is emptied</param>
+    /// <returns>A task that completes when the choice is handed on</returns>
+    private async Task ChooseAsync(RouteFilterOption<TKey>? option)
+    {
+        if (option is null)
+        {
+            return;
+        }
+
+        if (Chosen.All(chosen => EqualityComparer<TKey>.Default.Equals(chosen.Key, option.Key) == false))
+        {
+            await ChosenChanged.InvokeAsync(IsSingle ? [option] : [.. Chosen, option]).ConfigureAwait(true);
+        }
+
+        await EmptyAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Removes a chosen option and puts the focus into the field.
+    /// </summary>
+    /// <param name="option">The option</param>
+    /// <returns>A task that completes when the field has been asked to take the focus</returns>
+    private async Task RemoveAsync(RouteFilterOption<TKey> option)
+    {
+        await ChosenChanged.InvokeAsync([.. Chosen.Where(chosen => ReferenceEquals(chosen, option) == false)]).ConfigureAwait(true);
+        await FocusAsync().ConfigureAwait(true);
+    }
 
     #endregion // Methods
 }

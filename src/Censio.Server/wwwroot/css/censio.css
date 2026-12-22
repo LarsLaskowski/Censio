@@ -228,3 +228,53 @@
 .censio-frame .censio-route-highlight > td:first-child {
     box-shadow: inset 4px 0 0 var(--mud-palette-primary);
 }
+
+.censio-frame .censio-route-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 16px;
+}
+
+.censio-frame .censio-route-filter {
+    flex: 1 1 240px;
+    max-width: 360px;
+    min-width: 0;
+}
+
+.censio-frame .censio-route-filter .mud-input-control {
+    margin: 0;
+}
+
+.censio-frame .censio-route-reset {
+    margin-top: 8px;
+}
+
+.censio-frame .censio-route-chosen {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style-type: "";
+}
+
+.censio-frame .censio-route-chosen li,
+.censio-frame .censio-route-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.censio-frame .censio-route-option {
+    width: 100%;
+}
+
+.censio-frame .censio-route-option-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.censio-frame .censio-route-more {
+    margin: 0;
+    padding: 4px 16px;
+}
+
