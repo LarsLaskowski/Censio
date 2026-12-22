@@ -40,6 +40,9 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
   icon's place empty; a long name, also one without spaces, wraps inside its tile. A hovered tile takes a border in the
   primary colour and its name is underlined; its fill does not change. Keyboard focus is shown as
   [`web-ui.md`](web-ui.md), *Focus ring*, states.
+- The result heading (`h2`) is the good's icon (24 pixels), when it has one, and its shown name, vertically centered with
+  each other and 8 pixels apart: the shared style `.censio-icon-label` of `wwwroot/css/censio.css` for an icon in front of
+  text outside a table and a tile.
 - Only the field shows the typed text: the text is never put into an address or a link. Selecting a good, and any
   other change of the good in the address, empties the field; a reload or a copied address of a result shows the same
   profile and good with an empty field.
