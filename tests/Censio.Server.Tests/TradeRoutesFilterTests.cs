@@ -5,6 +5,7 @@ using Bunit.TestDoubles;
 
 using Censio.Contracts;
 using Censio.Pipe.Tests;
+using Censio.Server.Components;
 using Censio.Server.Components.Layout;
 using Censio.Server.Components.Pages;
 using Censio.Server.Data;
@@ -246,6 +247,41 @@ public sealed class TradeRoutesFilterTests
 
         Assert.AreEqual(figures, Figures(page), "The figures should count the listed routes against all");
         Assert.AreEqual(sentence, page.Find(".censio-route-summary .censio-visually-hidden").TextContent.Trim(), "The hidden sentence should name both numbers");
+    }
+
+    /// <summary>
+    /// Without a filter the summary is the one of all routes and the table is the one of all routes rendered alone.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow(UiLanguage.English)]
+    [DataRow(UiLanguage.German)]
+    public async Task TradeRoutesWithoutFilterRendersSummaryAndTableUnchanged(UiLanguage language)
+    {
+        // Arrange
+        await using var host = await CreateHostAsync();
+
+        await StoreSetAsync(host, _firstProfile, 0, SampleRoutes());
+
+        var read = await host.Context.Services.GetRequiredService<PageReader>().ReadAsync(_firstProfile, null, true, TestContext.CancellationToken);
+        var routes = read.View!.TradeRoutes!.Routes;
+        var summary = PageNames.TradeRoutesSummary(routes, language);
+        var table = host.Context.Render<TradeRoutesTable>(parameters => parameters.Add(alone => alone.Routes, routes)
+                                                                                  .Add(alone => alone.Language, language)
+                                                                                  .Add(alone => alone.Texts, UiTexts.For(language)));
+
+        // Act
+        var page = Render(host, _firstProfile, language);
+
+        // Assert
+        await WaitForRowsAsync(page, "R2", "R3", "R1", "R4", "R5");
+
+        Assert.AreEqual(summary.Sentence, page.Find(".censio-route-summary .censio-visually-hidden").TextContent.Trim(), "The hidden sentence should be the one of all routes");
+        Assert.AreEqual($"{summary.RouteCount}|{summary.RouteLabel}|{summary.ProblemCount}|{summary.ProblemLabel}", Figures(page), "The figures should be those of all routes");
+        Assert.HasCount(2, page.FindAll(".censio-route-summary .mud-error-text"), "The problem figure should keep its error colour");
+        Assert.AreEqual(table.Find(".mud-simple-table").OuterHtml, page.Find(".mud-simple-table").OuterHtml, "The table should be the one of all routes rendered alone");
     }
 
     /// <summary>
