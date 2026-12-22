@@ -33,9 +33,11 @@ The list is hard to scan, the page does not say how many goods there are or matc
   no count.
 - E3: More than 500 goods match: 500 tiles, then `Showing 500 of <n> goods.` / `500 von <n> Waren angezeigt.` as today.
   The count next to the field gives all matches, not 500.
-- E4: The field holds only white space: all goods and their count are shown, and the clear button is offered.
-- E5: The user clears the field within the 300 ms before a typed text takes effect: the field stays empty and the typed
-  text never filters the list afterwards.
+- E4: The field holds only white space: it counts as empty, so all goods and their count are shown, or the result when a
+  good is addressed. The clear button is offered in both cases.
+- E5: The user clears the field, selects a tile or otherwise changes the good in the address within the 300 ms before a
+  typed text takes effect, also when no text took effect before: the field is empty, the list or the result of that
+  action stays, and the typed text never takes effect afterwards.
 - E6: A good without an icon keeps the icon's place empty, so its name lines up with the others.
 - E7: A long name, also one without spaces, wraps inside its tile; it neither widens the tile nor overlaps another.
 - E8: A narrow window: the grid has fewer columns, down to one, and the count moves below the field when it no longer
@@ -52,15 +54,20 @@ The list is hard to scan, the page does not say how many goods there are or matc
   and every focus indicator reach 3:1 (*Contrast* in `docs/areas/web-ui.md`).
 - N4: No new package, endpoint, setting, log line or external request. The typed text stays out of addresses, links and
   logs, and names are shown as text, never as markup.
+- N5: While the user searches, a screen reader hears the new count, or the no-match text, as a polite status message:
+  it interrupts nothing, moves no focus and is spoken once per change of that text. The goods themselves are not read out.
 
 ## Acceptance criteria
 
 - AC1: The search field is at most 480 px wide, narrower where the content is, and shows a search icon; its label, the
   300 ms delay and the limit of 100 characters are unchanged (S1).
 - AC2: The clear button is present exactly while the field holds a text, has its accessible name in the shown language,
-  is reachable with Tab, and empties the field with the outcome, focus and pending-text behavior of S3 and E5 (S3, E4, E5).
+  is reachable with Tab, and empties the field with the outcome, focus and pending-text behavior of S3 and E5. A field
+  with only white space shows what an empty one shows, with and without a good addressed (S3, E4, E5).
 - AC3: The list shows one tile per listed good with its icon, or the empty icon place, and its shown name. The whole tile
-  is a single link to the good's result address of the shown profile, and selecting it empties the field (S1, S4, E6).
+  is a single link to the good's result address of the shown profile. Selecting it empties the field and shows the
+  result, which stays when a typed text was still pending, whether or not a text took effect before. The tiles are the
+  items of one list for assistive technology and show no markers (S1, S4, E5, E6).
 - AC4: The count next to the field is right for the full list, a search and more than 500 matches, in both languages,
   singular and plural, with grouped thousands (`1,204 goods` / `1.204 Waren`). It is absent without a tile and over a
   result (S2, E1, E2, E3, E9).
@@ -70,13 +77,15 @@ The list is hard to scan, the page does not say how many goods there are or matc
   wrap, and at 320 px of content width nothing on the list view scrolls sideways (S1, E7, E8).
 - AC7: A hovered tile is marked; a focused tile, field and clear button show a visible focus indicator; the contrast of
   N3 holds in both themes (S5, N3).
-- AC8: The search block, the list, the line of the cap and the no-match and no-goods texts each stand 16 px below the
-  element before them, with the spacing class of the other data pages (S1).
+- AC8: The search block, the list, the line of the cap, the no-match and no-goods texts and the result's heading each
+  stand 16 px below the element before them, with the spacing class of the other data pages. The distance is the one
+  rendered in a browser, for the search block from and to the field's frame while the count is beside it (S1).
 - AC9: One change of the text or of the language causes one match, a theme switch or a further render none, and none of
   them a read (N2).
 - AC10: A list of 500 goods is rendered completely, within the markup bound of N1 (N1).
 - AC11: With a search text holding markup and pattern characters, no address, link or log line carries the text, and a
   name holding markup shows as text; the page loads nothing from another site (N4).
+- AC12: The changed count and the no-match text reach assistive technology as N5 says, in the shown language (N5).
 
 ## Out of scope
 
@@ -107,7 +116,22 @@ The list is hard to scan, the page does not say how many goods there are or matc
 ## Area documents
 
 - `docs/areas/web-goods.md`: *Layout* (field width, search icon, clear button, count, tile grid, spacing), *List and
-  matching* (tiles instead of the list, when the count shows and its format), *Limits and errors* (500 tiles without
-  virtualization).
+  matching* (tiles instead of the list, when the count shows, its format and its status message, a pending text dropped),
+  *Limits and errors* (500 tiles without virtualization).
 - `docs/areas/web-ui.md`: *Texts* (count and clear button, or the pointer to `web-goods.md`), *Focus ring* (the field's
   frame).
+- Beside the area documents: the *Goods search* entry of `docs/USER_GUIDE.md`, in English and German, gets the count and
+  the clear button. `README.md` mentions the search only in general terms and stays.
+
+## Challenge
+
+- M1 (major), a tile selected while a typed text is pending: accepted. E5 covers clearing, selecting a tile and any other
+  change of the good in the address; AC3 names the tile, also when no text took effect before. This corrects a defect of
+  today's page, where the pending text replaces the result with the list.
+- m1, white space on a result's address: accepted. E4 states both cases, and AC2 covers the clear button in both.
+- m2, list semantics and markers in no criterion: accepted, in AC3.
+- m3, 16 px wrong through MudBlazor's own margins: accepted. AC8 is about the rendered distance, not only the class, and
+  includes the result's heading, which follows the same search block.
+- m4, user guide missing: accepted, named under *Area documents*.
+- m5, the changing count and assistive technology: accepted, decided as a polite status message (N5, AC12). The result of
+  typing appears away from the focus, so without a message a screen reader user would not learn that the list changed.
