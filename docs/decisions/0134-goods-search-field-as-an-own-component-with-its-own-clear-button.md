@@ -1,6 +1,6 @@
 # 0134: The goods search field is a component of its own with its own clear button
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Area:** web-goods
 - **Source:** Issue #317

@@ -1,6 +1,6 @@
 # 0133: The goods list is a grid of plain tiles without virtualization
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Area:** web-goods
 - **Source:** Issue #317
