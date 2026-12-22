@@ -44,12 +44,12 @@ of the address changes. The behavior is stated in [`web-goods.md`](../areas/web-
 
 ## Consequences
 
-- MudBlazor can apply a text that was dropped meanwhile: when the field loses the focus it reads the text first and then
-  waits for its delay to be cancelled, and a clear or a drop can run during that wait. The component therefore compares
-  every text MudBlazor applies with the one in the field and does not hand on another. MudBlazor has by then taken the
-  rejected text as its value, and takes a parameter only when it differs from the one before; so the component renders the
-  field once with the rejected text and once with its state from before. Without that, the same text typed again would
-  have no effect.
+- MudBlazor can apply a text that was already dropped: it learns of a drop only with the next render, which can come
+  after the field lost the focus, and on losing the focus it reads the text first and then waits for its delay to be
+  cancelled, so a clear or a drop can also run during that wait. The component therefore compares every text MudBlazor
+  applies with the one in the field and does not hand on another. MudBlazor has by then taken the rejected text as its
+  value, and takes a parameter only when it differs from the one before; so the component renders the field once with
+  the rejected text and once with its state from before. Without that, the same text typed again would have no effect.
 - One test calls MudBlazor's non-public `SetValueCoreAsync` by reflection, because only the field's own value change shows
   whether its state is restored; a MudBlazor update that renames the method fails the test with a message.
 - That the list stays under the pointer rests on `mousedown` arriving before the blur, which only a browser shows.
