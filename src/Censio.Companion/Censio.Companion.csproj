@@ -16,6 +16,13 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
   </ItemGroup>
+  <!-- A publish must build every referenced project once: two property sets wrote the same output files in parallel (MSB4018).
+       An item definition, because the transitive references the SDK adds take no metadata from the direct one -->
+  <ItemDefinitionGroup>
+    <ProjectReference>
+      <UndefineProperties>%(UndefineProperties);SelfContained;PublishSingleFile</UndefineProperties>
+    </ProjectReference>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ProjectReference Include="..\Censio.Companion.Core\Censio.Companion.Core.csproj" />
   </ItemGroup>
@@ -29,7 +36,7 @@
     <MSBuild Projects="$(ServerProject)" Targets="Publish" Properties="RuntimeIdentifier=win-x64;SelfContained=false;PublishSingleFile=false;PublishDir=$(ServerPublishDir);Configuration=$(Configuration);Version=$(Version)" RemoveProperties="TargetFramework;OutDir;OutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;DebugType;IncludeNativeLibrariesForSelfExtract;IncludeAllContentForSelfExtract;PublishReadyToRun;PublishDocumentationFile;PublishReferencesDocumentationFiles" />
     <ItemGroup>
       <ServerWebAsset Include="$(ServerPublishDir)wwwroot\**" />
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(RelativePath)' == 'appsettings.json' or '%(RelativePath)' == 'Censio.Server.runtimeconfig.json' or '%(RelativePath)' == 'Censio.Server.deps.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(RelativePath)' == 'appsettings.json' or '%(RelativePath)' == 'Censio.Server.runtimeconfig.json' or '%(RelativePath)' == 'Censio.Server.deps.json' or '%(RelativePath)' == 'Censio.Server.exe'" />
       <ResolvedFileToPublish Include="@(ServerWebAsset)" RelativePath="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(ServerPublishDir)Censio.Server.staticwebassets.endpoints.json" RelativePath="Censio.Server.staticwebassets.endpoints.json" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
