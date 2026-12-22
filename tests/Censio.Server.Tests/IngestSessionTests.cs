@@ -419,7 +419,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         Assert.HasCount(1, messages, "Exactly one reply should be sent");
-        AssertHelloRefused(messages[0], ContractHelloRefusal.TokenRefused, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.TokenRefused, 4);
         Assert.AreEqual(WebSocketCloseStatus.NormalClosure, closeStatus, "The connection should be closed with 1000");
         Assert.AreEqual(string.Empty, closeDescription, "The close should carry an empty reason");
         Assert.Contains((LogLevel.Warning, "Companion refused: token refused."), LogEntries(), "The refusal should be warned about");
@@ -451,7 +451,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         Assert.HasCount(1, messages, "Only the refusal should be sent");
-        AssertHelloRefused(messages[0], ContractHelloRefusal.TokenRefused, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.TokenRefused, 4);
         Assert.AreEqual(WebSocketCloseStatus.NormalClosure, closeStatus, "The connection should be closed with 1000");
         Assert.DoesNotContain("Companion connected.", LogMessages(), "The second hello should not be read");
         Assert.IsTrue(_connections.TryTakeCompanion(), "The Companion's place should stay free");
@@ -565,7 +565,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         Assert.HasCount(1, messages, "Exactly one reply should be sent to the second Companion");
-        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 4);
         Assert.AreEqual(WebSocketCloseStatus.NormalClosure, closeStatus, "The second connection should be closed with 1000");
         Assert.Contains((LogLevel.Warning, "Companion refused: another Companion is connected."), LogEntries(), "The refusal should be warned about");
         AssertAcknowledgement(firstReply, Id1, null, null, []);
@@ -1538,7 +1538,7 @@ public sealed class IngestSessionTests : IDisposable
         await FinishAsync(secondClient, secondRun);
 
         // Assert
-        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 4);
         Assert.AreSequenceEqual([$"{IngestClient.Profile} {HelloProfileName}"], DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The refused hello should not rename the connected profile");
     }
 
@@ -1568,7 +1568,7 @@ public sealed class IngestSessionTests : IDisposable
         await FinishAsync(versionClient, versionRun);
 
         // Assert
-        AssertHelloRefused(tokenMessages[0], ContractHelloRefusal.TokenRefused, 3);
+        AssertHelloRefused(tokenMessages[0], ContractHelloRefusal.TokenRefused, 4);
         AssertHelloRefused(versionMessages[0], ContractHelloRefusal.UnsupportedVersion, 1);
         Assert.IsEmpty(await _store.ListProfilesAsync(TestContext.CancellationToken), "No refused hello should store a profile");
         Assert.IsEmpty(_state.Profiles, "No refused hello should add a profile to the state");
@@ -1896,7 +1896,7 @@ public sealed class IngestSessionTests : IDisposable
         Assert.AreEqual(WebSocketCloseStatus.InternalServerError, closeStatus, "The connection should be closed with 1011");
         Assert.AreEqual(string.Empty, closeDescription, "The close should carry an empty reason");
         Assert.IsInstanceOfType<ContractHelloAccepted>(secondReply, "A second Companion should be accepted while the failed connection waits for its close");
-        AssertHelloRefused(thirdMessages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(thirdMessages[0], ContractHelloRefusal.CompanionConnected, 4);
         AssertOneStoreFailureLogged();
         Assert.ContainsSingle(message => message == "Companion connected.", LogMessages(), "Only the second Companion should be logged as connected");
         Assert.DoesNotContain(message => message.StartsWith("Companion disconnected", StringComparison.Ordinal), LogMessages(), "The failed hello should log no disconnect line");
@@ -2053,7 +2053,7 @@ public sealed class IngestSessionTests : IDisposable
         await FinishAsync(secondClient, secondRun);
 
         // Assert
-        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 4);
         Assert.AreEqual(DescribeCompanion(true, ContractPipeState.WaitingForGame), DescribeCompanion(_state.CompanionState), "The refused session should leave the connected Companion's state");
     }
 
@@ -2211,7 +2211,7 @@ public sealed class IngestSessionTests : IDisposable
         await FinishAsync(client, run);
 
         // Assert
-        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 4);
         AssertHostNotCounted("a companionConnected refusal");
     }
 

@@ -682,6 +682,133 @@ public sealed class PipeMessageReaderTests
     }
 
     /// <summary>
+    /// The last trade-routes frame of the trade-routes fixture, compared with each island's latest entries, confirms the
+    /// direction of the loading flag: an island a route unloads a good at is mostly in deficit of it, one it loads it at
+    /// mostly not, and every unloaded good is taken aboard at another station of its route.
+    /// </summary>
+    /// <returns>The task</returns>
+    [TestMethod]
+    [TestCategory("AC13")]
+    public async Task PipeMessageReaderFixtureConfirmsLoadingDirection()
+    {
+        // Arrange
+        using var replay = new PipeReplayStream(File.OpenRead(Path.Combine(FixtureDenyList.FixturesFolder, "protocol-3-trade-routes.jsonl")), PipeReplaySpeed.Maximum, new PipeReplayClock(DateTimeOffset.UnixEpoch), TimeProvider.System);
+        var reader = new PipeMessageReader(replay);
+
+        // Act
+        var results = await ReadFixtureToEndAsync(reader);
+
+        // Assert
+        var messages = results.Select(result => result.Message).ToList();
+        var routes = messages.OfType<TradeRoutesMessage>().Last().Routes;
+        var deltas = LatestDeltas(messages.OfType<AreaProductionStatisticsMessage>());
+
+        Assert.AreEqual("76 pairs: 70 negative, 2 positive, 2 zero, 2 without entry", SummarizeDeltas(routes, false, deltas), "The islands a route unloads a good at should mostly be in deficit of it");
+        Assert.AreEqual("69 pairs: 3 negative, 55 positive, 10 zero, 1 without entry", SummarizeDeltas(routes, true, deltas), "The islands a route loads a good at should mostly not be in deficit of it");
+        Assert.AreEqual(0, CountUnloadsWithoutLoad(routes), "Every unloaded good should be loaded at another station of the same route");
+    }
+
+    /// <summary>
+    /// Gives the delta, rounded to two decimals, of every good in the latest frame of each island.
+    /// </summary>
+    /// <param name="frames">The island frames in receive order</param>
+    /// <returns>The deltas by island and product</returns>
+    private static Dictionary<(PipeIslandKey Island, int Product), double> LatestDeltas(IEnumerable<AreaProductionStatisticsMessage> frames)
+    {
+        return frames.GroupBy(frame => new PipeIslandKey(frame.SessionGuid, frame.IslandId, frame.AreaIndex))
+                     .SelectMany(island => EntryDeltas(island.Key, island.Last()))
+                     .ToDictionary(item => (item.Island, item.Product), item => item.Delta);
+    }
+
+    /// <summary>
+    /// Gives the delta, rounded to two decimals, of every good of an island frame.
+    /// </summary>
+    /// <param name="island">The island</param>
+    /// <param name="frame">The frame</param>
+    /// <returns>The deltas</returns>
+    private static IEnumerable<(PipeIslandKey Island, int Product, double Delta)> EntryDeltas(PipeIslandKey island, AreaProductionStatisticsMessage frame)
+    {
+        return frame.Entries.Select(entry => (island, entry.ProductGuid, Math.Round((double)entry.Delta, 2)));
+    }
+
+    /// <summary>
+    /// Counts the distinct pairs of island and good of one direction by the sign of the island's delta of the good.
+    /// </summary>
+    /// <param name="routes">The routes</param>
+    /// <param name="loading">The direction: <c>true</c> for loading, <c>false</c> for unloading</param>
+    /// <param name="deltas">The deltas by island and product</param>
+    /// <returns>The counts as text</returns>
+    private static string SummarizeDeltas(IReadOnlyList<TradeRoute> routes, bool loading, Dictionary<(PipeIslandKey Island, int Product), double> deltas)
+    {
+        var pairs = routes.SelectMany(route => route.Stations).SelectMany(station => StationPairs(station, loading)).Distinct().ToList();
+        var found = pairs.Where(deltas.ContainsKey).Select(pair => deltas[pair]).ToList();
+        var negative = found.Count(delta => delta < 0);
+        var positive = found.Count(delta => delta > 0);
+
+        return string.Create(CultureInfo.InvariantCulture,
+                             $"{pairs.Count} pairs: {negative} negative, {positive} positive, {found.Count - negative - positive} zero, {pairs.Count - found.Count} without entry");
+    }
+
+    /// <summary>
+    /// Gives the pairs of island and good of one direction at a station.
+    /// </summary>
+    /// <param name="station">The station</param>
+    /// <param name="loading">The direction: <c>true</c> for loading, <c>false</c> for unloading</param>
+    /// <returns>The pairs</returns>
+    private static IEnumerable<(PipeIslandKey Island, int Product)> StationPairs(TradeRouteStation station, bool loading)
+    {
+        var island = new PipeIslandKey(station.SessionGuid, station.IslandId, station.AreaIndex);
+
+        return station.Goods.Where(good => good.Loading == loading).Select(good => (island, good.ProductGuid));
+    }
+
+    /// <summary>
+    /// Counts the unloaded goods that no other station of their route loads.
+    /// </summary>
+    /// <param name="routes">The routes</param>
+    /// <returns>The count</returns>
+    private static int CountUnloadsWithoutLoad(IReadOnlyList<TradeRoute> routes)
+    {
+        return routes.Sum(CountRouteUnloadsWithoutLoad);
+    }
+
+    /// <summary>
+    /// Counts the unloaded goods of a route that no other station of it loads.
+    /// </summary>
+    /// <param name="route">The route</param>
+    /// <returns>The count</returns>
+    private static int CountRouteUnloadsWithoutLoad(TradeRoute route)
+    {
+        return route.Stations.Sum(station => CountStationUnloadsWithoutLoad(route, station));
+    }
+
+    /// <summary>
+    /// Counts the goods a station unloads that no other station of the route loads.
+    /// </summary>
+    /// <param name="route">The route</param>
+    /// <param name="station">The unloading station</param>
+    /// <returns>The count</returns>
+    private static int CountStationUnloadsWithoutLoad(TradeRoute route, TradeRouteStation station)
+    {
+        var loaded = LoadedElsewhere(route, station);
+
+        return station.Goods.Count(good => good.Loading == false && loaded.Contains(good.ProductGuid) == false);
+    }
+
+    /// <summary>
+    /// Gives the goods that the other stations of a route load.
+    /// </summary>
+    /// <param name="route">The route</param>
+    /// <param name="station">The station left out</param>
+    /// <returns>The product GUIDs</returns>
+    private static HashSet<int> LoadedElsewhere(TradeRoute route, TradeRouteStation station)
+    {
+        var others = route.Stations.Where(other => ReferenceEquals(other, station) == false);
+
+        return [.. others.SelectMany(other => other.Goods).Where(good => good.Loading).Select(good => good.ProductGuid)];
+    }
+
+    /// <summary>
     /// Counts the read results by message type (trade routes and item offers included), the errors and the production
     /// entries.
     /// </summary>

@@ -859,6 +859,29 @@ public sealed class ContractReaderTests
     }
 
     /// <summary>
+    /// The refused hello reply of a server of contract version 3 to a hello of version 4 is read with both versions: 4 as
+    /// received, 3 as supported.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public void ContractReaderVersionThreeServerRefusalReadsBothVersions()
+    {
+        // Arrange
+        var json = Utf8("{'type':'helloRefused','contractVersion':3,'reason':'unsupportedVersion','receivedVersion':4,'supportedVersions':[3]}");
+
+        // Act
+        var result = ContractReader.Read(json);
+
+        // Assert
+        var refused = AssertRead<ContractHelloRefused>(result, "refusal of a version 3 server");
+
+        Assert.AreEqual(ContractHelloRefusal.UnsupportedVersion, refused.Reason, "The refusal should be for the version");
+        Assert.AreEqual(4, refused.ReceivedVersion, "The refusal should name version 4 as received");
+        Assert.HasCount(1, refused.SupportedVersions, "The refusal should name one supported version");
+        Assert.AreEqual(3, refused.SupportedVersions[0], "The refusal should name version 3 as supported");
+    }
+
+    /// <summary>
     /// The refused hello reply of a server of contract version 1 to a hello of version 2 is read with both versions: 2 as
     /// received, 1 as supported.
     /// </summary>
