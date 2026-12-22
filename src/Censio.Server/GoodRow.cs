@@ -47,5 +47,13 @@ public sealed class GoodRow
     /// </summary>
     public required int Buildings { get; init; }
 
+    // Skeleton: removed with the implementation
+#pragma warning disable S2325
+    /// <summary>
+    /// Gets a value that indicates whether the good is in deficit, by the rule of the goods-in-deficit figure.
+    /// </summary>
+    public bool IsInDeficit => false;
+#pragma warning restore S2325
+
     #endregion // Properties
 }

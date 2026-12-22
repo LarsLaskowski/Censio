@@ -256,6 +256,20 @@ public static class PageNames
                ];
     }
 
+    // Skeleton: removed with the implementation
+#pragma warning disable RH2003
+    /// <summary>
+    /// Orders the delivering routes of a good as the trade routes page orders its routes.
+    /// </summary>
+    /// <param name="deliveries">The deliveries</param>
+    /// <param name="language">The language</param>
+    /// <returns>The ordered deliveries</returns>
+    public static IReadOnlyList<RouteDelivery> OrderDeliveries(IReadOnlyList<RouteDelivery> deliveries, UiLanguage language)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
     /// <summary>
     /// Gives the summary of the trade routes: the sentence and the two figures with their labels.
     /// </summary>

@@ -22,33 +22,6 @@ public partial class TradeRoutes
 
     #endregion // Properties
 
-    #region Methods
-
-    /// <summary>
-    /// Shows a count, in the error colour when it is above 0.
-    /// </summary>
-    /// <param name="value">The count</param>
-    /// <returns>The markup of the count</returns>
-    private static RenderFragment Count(int value)
-    {
-        return builder =>
-               {
-                   if (value > 0)
-                   {
-                       builder.OpenElement(0, "span");
-                       builder.AddAttribute(1, "class", "mud-error-text");
-                       builder.AddContent(2, PageFormat.Count(value));
-                       builder.CloseElement();
-                   }
-                   else
-                   {
-                       builder.AddContent(3, PageFormat.Count(value));
-                   }
-               };
-    }
-
-    #endregion // Methods
-
     #region DataPageBase
 
     /// <inheritdoc />

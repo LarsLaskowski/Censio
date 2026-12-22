@@ -40,47 +40,5 @@ else
             <span class="mud-typography mud-typography-body1 @(summary.HasProblems ? "mud-error-text" : null)">@summary.ProblemLabel</span>
         </div>
     </div>
-    <MudSimpleTable Dense="true" Hover="true" Class="mt-4">
-        <thead>
-            <tr>
-                <th>@Texts.ColumnRoute</th>
-                <th>@Texts.ColumnFolder</th>
-                <th class="censio-number">@Texts.ColumnShips</th>
-                <th class="censio-number">@Texts.ColumnLostShips</th>
-                <th class="censio-number">@Texts.ColumnMajorProblems</th>
-                <th class="censio-number">@Texts.ColumnMinorProblems</th>
-                <th>@Texts.ColumnStations</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var route in PageNames.OrderTradeRoutes(routes.Routes, Language))
-            {
-                <tr>
-                    <td>@PageNames.TradeRoute(route.Name, Language)</td>
-                    <td>@PageNames.Folder(route.Folder)</td>
-                    <td class="censio-number">@PageFormat.Count(route.Ships)</td>
-                    <td class="censio-number">@Count(route.LostShips)</td>
-                    <td class="censio-number">@Count(route.MajorProblems)</td>
-                    <td class="censio-number">@Count(route.MinorProblems)</td>
-                    <td>
-                        @if (route.Stations.Count == 0)
-                        {
-                            @("–")
-                        }
-                        else
-                        {
-                            @for (var index = 0; index < route.Stations.Count; index++)
-                            {
-                                @if (index > 0)
-                                {
-                                    @(" → ")
-                                }
-                                @PageNames.Station(route.Stations[index], Language)
-                            }
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </MudSimpleTable>
+    <TradeRoutesTable Routes="routes.Routes" Language="Language" Texts="Texts" />
 }

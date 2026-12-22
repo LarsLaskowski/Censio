@@ -128,6 +128,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     protected virtual bool ReadsTradeRoutes => false;
 
     /// <summary>
+    /// Gets a value that indicates whether the page follows the notices of new trade routes.
+    /// </summary>
+    protected virtual bool FollowsTradeRoutes => false;
+
+    /// <summary>
     /// Gets the region page the page reads, or <see langword="null"/> when the page reads none.
     /// </summary>
     protected virtual RegionPageRequest? RegionRequest => null;
