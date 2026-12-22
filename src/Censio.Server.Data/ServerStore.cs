@@ -685,7 +685,9 @@ public sealed class ServerStore
                          {
                              SessionGuid = reader.GetInt32(1),
                              IslandId = reader.GetByte(2),
-                             AreaIndex = reader.GetByte(3)
+                             AreaIndex = reader.GetByte(3),
+                             Loads = [],
+                             Unloads = []
                          });
             }
         }

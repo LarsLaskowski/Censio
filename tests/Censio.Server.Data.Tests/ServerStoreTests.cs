@@ -1403,7 +1403,9 @@ public sealed class ServerStoreTests : IDisposable
                {
                    SessionGuid = sessionGuid,
                    IslandId = islandId,
-                   AreaIndex = areaIndex
+                   AreaIndex = areaIndex,
+                   Loads = [],
+                   Unloads = []
                };
     }
 

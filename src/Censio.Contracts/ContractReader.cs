@@ -79,6 +79,16 @@ public static class ContractReader
     /// </summary>
     public const int MaxRouteNameBytes = 765;
 
+    /// <summary>
+    /// The most goods of one station, both directions together.
+    /// </summary>
+    public const int MaxGoodsPerStation = 256;
+
+    /// <summary>
+    /// The most station goods in a trade-routes message.
+    /// </summary>
+    public const int MaxRouteGoods = 116508;
+
     #endregion // Constants
 
     #region Methods

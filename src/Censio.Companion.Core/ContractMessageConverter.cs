@@ -115,7 +115,9 @@ public static class ContractMessageConverter
                                                                                                                          {
                                                                                                                              SessionGuid = station.SessionGuid,
                                                                                                                              IslandId = station.IslandId,
-                                                                                                                             AreaIndex = station.AreaIndex
+                                                                                                                             AreaIndex = station.AreaIndex,
+                                                                                                                             Loads = [],
+                                                                                                                             Unloads = []
                                                                                                                          })
                                                                                  ]
                                                                   })

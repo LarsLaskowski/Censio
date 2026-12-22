@@ -728,7 +728,9 @@ public sealed class ServerStoreMergeTests
                                                    {
                                                        SessionGuid = 1,
                                                        IslandId = 1,
-                                                       AreaIndex = 0
+                                                       AreaIndex = 0,
+                                                       Loads = [],
+                                                       Unloads = []
                                                    }
                                                ]
                                 }

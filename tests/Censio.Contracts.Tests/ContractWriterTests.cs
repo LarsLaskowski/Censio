@@ -1570,7 +1570,9 @@ public sealed class ContractWriterTests
                {
                    SessionGuid = sessionGuid,
                    IslandId = islandId,
-                   AreaIndex = areaIndex
+                   AreaIndex = areaIndex,
+                   Loads = [],
+                   Unloads = []
                };
     }
 

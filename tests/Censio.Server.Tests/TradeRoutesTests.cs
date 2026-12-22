@@ -761,7 +761,9 @@ public sealed class TradeRoutesTests
                {
                    SessionGuid = sessionGuid,
                    IslandId = islandId,
-                   AreaIndex = 0
+                   AreaIndex = 0,
+                   Loads = [],
+                   Unloads = []
                };
     }
 

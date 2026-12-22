@@ -2560,7 +2560,9 @@ public sealed class ServerStateTests
                {
                    SessionGuid = sessionGuid,
                    IslandId = islandId,
-                   AreaIndex = areaIndex
+                   AreaIndex = areaIndex,
+                   Loads = [],
+                   Unloads = []
                };
     }
 

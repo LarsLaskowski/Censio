@@ -955,7 +955,9 @@ public sealed class ProfileViewBuilderTests
                {
                    SessionGuid = sessionGuid,
                    IslandId = islandId,
-                   AreaIndex = 0
+                   AreaIndex = 0,
+                   Loads = [],
+                   Unloads = []
                };
     }
 
