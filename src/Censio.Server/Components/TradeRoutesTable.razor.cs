@@ -66,5 +66,15 @@ public partial class TradeRoutesTable
                };
     }
 
+    /// <summary>
+    /// Tells whether a route is the highlighted one.
+    /// </summary>
+    /// <param name="route">The route</param>
+    /// <returns><see langword="true"/> when the route has the highlighted ID</returns>
+    private bool IsHighlighted(TradeRouteView route)
+    {
+        return route.Id == HighlightedRoute;
+    }
+
     #endregion // Methods
 }

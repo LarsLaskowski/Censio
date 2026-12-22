@@ -40,5 +40,9 @@ else
             <span class="mud-typography mud-typography-body1 @(summary.HasProblems ? "mud-error-text" : null)">@summary.ProblemLabel</span>
         </div>
     </div>
-    <TradeRoutesTable Routes="routes.Routes" Language="Language" Texts="Texts" />
+    var highlighted = PageAddress.TryParseTradeRoute(Navigation.Uri, out var routeId) ? routeId : (int?)null;
+    var target = routes.Routes.Any(route => route.Id == highlighted) ? PageAddress.TradeRouteTarget(routeId) : null;
+
+    <TradeRoutesTable Routes="routes.Routes" HighlightedRoute="highlighted" Language="Language" Texts="Texts" />
+    <AddressScroll @key="Navigation.Uri" Target="@target" />
 }

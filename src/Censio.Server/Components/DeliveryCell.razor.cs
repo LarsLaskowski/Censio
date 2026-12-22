@@ -7,6 +7,15 @@ namespace Censio.Server.Components;
 /// </summary>
 public partial class DeliveryCell
 {
+    #region Constants
+
+    /// <summary>
+    /// The most routes the cell names.
+    /// </summary>
+    private const int MaxRoutes = 3;
+
+    #endregion // Constants
+
     #region Properties
 
     /// <summary>

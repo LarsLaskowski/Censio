@@ -16,6 +16,12 @@ public partial class TradeRoutes
     public string? Profile { get; set; }
 
     /// <summary>
+    /// Gets or sets the navigation, which holds the address with its fragment.
+    /// </summary>
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    /// <summary>
     /// Gets the heading of the page.
     /// </summary>
     private string Heading => Texts.TradeRoutesEntry;

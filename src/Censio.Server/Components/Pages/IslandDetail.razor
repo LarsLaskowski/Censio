@@ -30,6 +30,8 @@ else if (View is { } shown && shown.RowCount == 0)
 }
 else if (View is { } detail)
 {
+    var deliveries = detail.TradeRoutes?.Deliveries;
+
     <MudSimpleTable Dense="true" Hover="true">
         <thead>
             <tr>
@@ -41,6 +43,10 @@ else if (View is { } detail)
                 <th class="censio-trend" title="@Texts.TrendColumnTooltip">@Texts.ColumnTrend</th>
                 <th class="censio-number">@Texts.ColumnBuildings</th>
                 <th class="censio-number">@Texts.ColumnProductivity</th>
+                @if (deliveries is not null)
+                {
+                    <th>@Texts.ColumnDeliveredBy</th>
+                }
             </tr>
         </thead>
         <tbody>
@@ -67,6 +73,15 @@ else if (View is { } detail)
                     <td class="censio-trend"><TrendCell IsRead="isRead" Line="line" /></td>
                     <td class="censio-number">@PageFormat.Count(row.Buildings)</td>
                     <td class="censio-number">@PageFormat.Percent(row.Productivity, Language)</td>
+                    @if (deliveries is not null)
+                    {
+                        <td>
+                            @if (row.IsInDeficit)
+                            {
+                                <DeliveryCell ProfileId="detail.ProfileId" Deliveries="deliveries.GetValueOrDefault(row.ProductGuid) ?? []" Language="Language" Texts="Texts" />
+                            }
+                        </td>
+                    }
                 </tr>
             }
         </tbody>
@@ -79,4 +94,17 @@ else if (View is { } detail)
     {
         <p>@Texts.TrendsReadFailed</p>
     }
+}
+@if (StatusText is null && View is { TradeRoutes: { } stopping } linked)
+{
+    <h2 class="mud-typography mud-typography-h6 mt-4 censio-anchor" id="@PageAddress.TradeRoutesSection">@Texts.ColumnTradeRoutes</h2>
+    @if (stopping.Routes.Count == 0)
+    {
+        <p>@Texts.NoIslandTradeRoutes</p>
+    }
+    else
+    {
+        <TradeRoutesTable Routes="stopping.Routes" LinkProfile="linked.ProfileId" Language="Language" Texts="Texts" />
+    }
+    <AddressScroll @key="Navigation.Uri" Target="@(PageAddress.IsTradeRoutesSection(Navigation.Uri) ? PageAddress.TradeRoutesSection : null)" />
 }

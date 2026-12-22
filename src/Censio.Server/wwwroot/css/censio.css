@@ -46,6 +46,10 @@
     gap: 16px;
 }
 
+.censio-frame .censio-chart-loading {
+    min-height: 300px;
+}
+
 .censio-chart path.mud-chart-line {
     animation: censio-chart-reveal 0.8s ease-out both;
 }
@@ -204,4 +208,17 @@
     grid-column: 2;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.censio-frame .censio-anchor,
+.censio-frame .censio-route-highlight {
+    scroll-margin-top: 80px;
+}
+
+.censio-frame .censio-route-highlight > td {
+    background: var(--mud-palette-drawer-background);
+}
+
+.censio-frame .censio-route-highlight > td:first-child {
+    box-shadow: inset 4px 0 0 var(--mud-palette-primary);
 }

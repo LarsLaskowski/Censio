@@ -15,6 +15,16 @@ public static class PageAddress
     public const string TradeRoutesSection = "trade-routes";
 
     /// <summary>
+    /// The start of the fragment that names a trade route.
+    /// </summary>
+    private const string TradeRoutePrefix = "route-";
+
+    /// <summary>
+    /// The most digits of a route ID in a fragment.
+    /// </summary>
+    private const int MaxRouteDigits = 10;
+
+    /// <summary>
     /// The address of the Companion section of the user guide, at its English heading.
     /// </summary>
     private const string CompanionGuide = "https://github.com/LarsLaskowski/Censio/blob/main/docs/USER_GUIDE.md#companion";
@@ -241,8 +251,6 @@ public static class PageAddress
         return string.Create(CultureInfo.InvariantCulture, $"{IslandLink(profileId, island)}/goods/{productGuid}");
     }
 
-    // Skeleton: removed with the implementation
-#pragma warning disable RH2003
     /// <summary>
     /// Gives the element ID of a trade route's row, which is also the fragment that addresses it.
     /// </summary>
@@ -250,7 +258,7 @@ public static class PageAddress
     /// <returns>The element ID</returns>
     public static string TradeRouteTarget(int routeId)
     {
-        throw new NotImplementedException();
+        return string.Create(CultureInfo.InvariantCulture, $"{TradeRoutePrefix}{routeId}");
     }
 
     /// <summary>
@@ -261,7 +269,7 @@ public static class PageAddress
     /// <returns>The address</returns>
     public static string TradeRouteLink(Guid profileId, int routeId)
     {
-        throw new NotImplementedException();
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/trade-routes#{TradeRouteTarget(routeId)}");
     }
 
     /// <summary>
@@ -272,18 +280,32 @@ public static class PageAddress
     /// <returns>The address</returns>
     public static string IslandRoutesLink(Guid profileId, IslandKey island)
     {
-        throw new NotImplementedException();
+        return $"{IslandLink(profileId, island)}#{TradeRoutesSection}";
     }
 
     /// <summary>
-    /// Tries to parse the route an address names in its fragment.
+    /// Tries to parse the route an address names in its fragment: the form of a route link and no other.
     /// </summary>
     /// <param name="address">The address</param>
     /// <param name="routeId">The route ID</param>
     /// <returns><see langword="true"/> when the fragment names a route</returns>
     public static bool TryParseTradeRoute(string? address, out int routeId)
     {
-        throw new NotImplementedException();
+        routeId = 0;
+
+        var fragment = Fragment(address);
+
+        if (fragment.StartsWith(TradeRoutePrefix, StringComparison.Ordinal) == false)
+        {
+            return false;
+        }
+
+        var number = fragment[TradeRoutePrefix.Length..];
+        var digits = number.StartsWith('-') ? number[1..] : number;
+
+        return digits.Length <= MaxRouteDigits
+               && IsDigits(digits)
+               && int.TryParse(number, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out routeId);
     }
 
     /// <summary>
@@ -293,9 +315,8 @@ public static class PageAddress
     /// <returns><see langword="true"/> when the fragment names the section</returns>
     public static bool IsTradeRoutesSection(string? address)
     {
-        throw new NotImplementedException();
+        return string.Equals(Fragment(address), TradeRoutesSection, StringComparison.Ordinal);
     }
-#pragma warning restore RH2003
 
     /// <summary>
     /// Gives the address of the Companion section of the user guide in a language.
@@ -308,6 +329,18 @@ public static class PageAddress
         return language == UiLanguage.German
                    ? CompanionGuide + "-1"
                    : CompanionGuide;
+    }
+
+    /// <summary>
+    /// Gives the fragment of an address.
+    /// </summary>
+    /// <param name="address">The address</param>
+    /// <returns>The text after the first <c>#</c>, or an empty text</returns>
+    private static string Fragment(string? address)
+    {
+        var start = address?.IndexOf('#', StringComparison.Ordinal) ?? -1;
+
+        return start < 0 ? string.Empty : address![(start + 1)..];
     }
 
     /// <summary>

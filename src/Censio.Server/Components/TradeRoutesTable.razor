@@ -11,10 +11,25 @@
         </tr>
     </thead>
     <tbody>
-        @foreach (var route in PageNames.OrderTradeRoutes(Routes, Language))
+        @{
+            var ordered = PageNames.OrderTradeRoutes(Routes, Language);
+            var first = ordered.FirstOrDefault(IsHighlighted);
+        }
+        @foreach (var route in ordered)
         {
-            <tr>
-                <td>@PageNames.TradeRoute(route.Name, Language)</td>
+            var isHighlighted = IsHighlighted(route);
+
+            <tr class="@(isHighlighted ? "censio-route-highlight" : null)" aria-current="@(isHighlighted ? "true" : null)" id="@(ReferenceEquals(route, first) ? PageAddress.TradeRouteTarget(route.Id) : null)">
+                <td>
+                    @if (LinkProfile is { } profile)
+                    {
+                        <MudLink Href="@PageAddress.TradeRouteLink(profile, route.Id)">@PageNames.TradeRoute(route.Name, Language)</MudLink>
+                    }
+                    else
+                    {
+                        @PageNames.TradeRoute(route.Name, Language)
+                    }
+                </td>
                 <td>@PageNames.Folder(route.Folder)</td>
                 <td class="censio-number">@PageFormat.Count(route.Ships)</td>
                 <td class="censio-number">@Count(route.LostShips)</td>
