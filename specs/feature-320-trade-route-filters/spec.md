@@ -1,7 +1,7 @@
 # Spec: Folder, station and goods filters on the trade routes page
 
 Source: Issue #320
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
