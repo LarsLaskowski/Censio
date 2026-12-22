@@ -153,7 +153,8 @@ tick: 256 islands, the shown island 512 entries all in deficit, the others one e
 
 The trade routes page is also measured with two further sets: *distinct* has 52,428 distinct islands, each with its own name
 of 765 ASCII characters, and 116,508 distinct goods; *equal name* is *distinct* with every island stored under one name of
-765 ASCII characters, so that each island option appends its key. The goods of the bound set are 512 distinct ones. No catalog.
+765 ASCII characters, so that each island option appends its key. The goods of the bound set are 512 distinct ones. The trade routes page is measured without a tick and
+without a catalog.
 
 | Trade routes page, retained | Bound set | Distinct | Equal name |
 | --------------------------- | --------- | -------- | ---------- |
