@@ -1053,6 +1053,7 @@ public sealed class GoodsSearchTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC1")]
     [TestCategory("AC7")]
     public async Task GoodsSearchResultAddressShowsGoodWithEmptyField()
     {
@@ -1073,6 +1074,8 @@ public sealed class GoodsSearchTests
 
         Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result heading should name the good of the address");
         Assert.AreEqual($"/icons/{IconReference(Wood)}", page.Find("h2 img").GetAttribute("src"), "The result heading should show the good's icon");
+        Assert.IsTrue(page.Find("h2").ClassList.Contains("censio-icon-label"), "The result heading should use the shared style of an icon before text");
+        Assert.MatchesRegex(@"\.censio-icon-label\s*\{\s*display:\s*flex;\s*align-items:\s*center;\s*gap:\s*8px;\s*\}", RepositoryDocument.Read("src/Censio.Server/wwwroot/css/censio.css"), "The shared style should centre the icon with the text, 8 pixels apart");
         Assert.AreEqual("Alpha|1.00|1.00|+1.00|1", Describe(page)[0], "The result should list the island carrying the good");
         Assert.AreEqual(string.Empty, FieldText(page), "The field should be empty");
         Assert.IsEmpty(page.FindAll(ListSelector), "The result should show no list");
