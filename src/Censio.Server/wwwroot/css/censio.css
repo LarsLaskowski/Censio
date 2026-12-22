@@ -36,6 +36,12 @@
     height: 24px;
 }
 
+.censio-frame .censio-icon-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .censio-frame .mud-appbar .mud-button-root:disabled .mud-button-label {
     color: var(--mud-palette-appbar-text);
 }
