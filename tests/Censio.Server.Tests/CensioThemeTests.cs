@@ -41,6 +41,7 @@ public sealed class CensioThemeTests
     /// <param name="backgroundName">The name of the background colour of the palette</param>
     /// <param name="minimum">The lowest contrast ratio allowed</param>
     [TestMethod]
+    [TestCategory("AC7")]
     [TestCategory("AC10")]
     [DataRow(UiTheme.Light, nameof(Palette.TextPrimary), nameof(Palette.Background), TextContrast)]
     [DataRow(UiTheme.Light, nameof(Palette.TextPrimary), nameof(Palette.Surface), TextContrast)]

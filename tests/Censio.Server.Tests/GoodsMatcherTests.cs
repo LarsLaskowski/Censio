@@ -213,6 +213,7 @@ public sealed class GoodsMatcherTests
     /// <param name="expectedFirst">The expected first three shown GUIDs</param>
     /// <param name="expectedLeftOut">The expected GUIDs past the cap, in ascending order</param>
     [TestMethod]
+    [TestCategory("AC5")]
     [TestCategory("AC6")]
     [DataRow(UiLanguage.English, "9000,9001,1", "96,97,98,99")]
     [DataRow(UiLanguage.German, "9000,1,10", "97,98,99,9001")]

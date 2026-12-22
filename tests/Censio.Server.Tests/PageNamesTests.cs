@@ -34,6 +34,27 @@ public sealed class PageNamesTests
     #region Methods
 
     /// <summary>
+    /// The count of goods is given in singular and plural with grouped thousands, in both languages.
+    /// </summary>
+    /// <param name="count">The number of goods</param>
+    /// <param name="english">The expected English text</param>
+    /// <param name="german">The expected German text</param>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(0, "0 goods", "0 Waren")]
+    [DataRow(1, "1 good", "1 Ware")]
+    [DataRow(2, "2 goods", "2 Waren")]
+    [DataRow(1204, "1,204 goods", "1.204 Waren")]
+    public void PageNamesGoodsCountGivesSingularPluralAndGrouping(int count, string english, string german)
+    {
+        // Act
+        var texts = $"{PageNames.GoodsCount(count, UiLanguage.English)}|{PageNames.GoodsCount(count, UiLanguage.German)}";
+
+        // Assert
+        Assert.AreEqual($"{english}|{german}", texts, $"The count {count} should read as the spec gives it in both languages");
+    }
+
+    /// <summary>
     /// A good or region takes the catalog name of the shown language, else the other language's, else the fallback of the
     /// spec: <c>Good &lt;GUID&gt;</c> / <c>Ware &lt;GUID&gt;</c> for a good, <c>Region &lt;session GUID&gt;</c> for a
     /// session without a catalog region.
