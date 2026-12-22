@@ -1566,11 +1566,11 @@ public sealed class IslandDetailTests
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
 
         await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
-        await StoreRoutesAsync(host,
-                               10,
-                               CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], []), CreateStation(OtherSession, 1, [], [])),
-                               CreateRoute(2, "Broken", 1, CreateStation(OtherSession, 1, [], []), CreateStation(Session, 1, [], [])),
-                               CreateRoute(3, "Elsewhere", 0, CreateStation(Session, 2, [], []), CreateStation(OtherSession, 1, [], [])));
+        await host.StoreRoutesAsync(_profile,
+                                    _latestTick.AddSeconds(10),
+                                    CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], []), CreateStation(OtherSession, 1, [], [])),
+                                    CreateRoute(2, "Broken", 1, CreateStation(OtherSession, 1, [], []), CreateStation(Session, 1, [], [])),
+                                    CreateRoute(3, "Elsewhere", 0, CreateStation(Session, 2, [], []), CreateStation(OtherSession, 1, [], [])));
 
         // Act
         var page = RenderIsland(host, language);
@@ -1609,7 +1609,7 @@ public sealed class IslandDetailTests
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
 
         await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
-        await StoreRoutesAsync(host, 10, hasRoutes ? [CreateRoute(3, "Elsewhere", 0, CreateStation(Session, 2, [1001], []))] : []);
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), hasRoutes ? [CreateRoute(3, "Elsewhere", 0, CreateStation(Session, 2, [1001], []))] : []);
 
         // Act
         var page = RenderIsland(host, language);
@@ -1635,7 +1635,7 @@ public sealed class IslandDetailTests
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
 
         await StoreNeighboursAsync(host);
-        await StoreRoutesAsync(host, 10, CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [])));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [])));
 
         // Act
         var page = RenderIsland(host, UiLanguage.English);
@@ -1664,7 +1664,7 @@ public sealed class IslandDetailTests
                                    PageTestHost.Entry(1002, 3f, 1f, 2f, 1, 100f),
                                    PageTestHost.Entry(1003, 1f, 1f, -0.001f, 1, 100f),
                                    PageTestHost.Entry(1004, 1f, 1f, null, 1, 100f));
-        await StoreRoutesAsync(host, 10, CreateRoute(1, "Calm", 0, CreateStation(Session, 2, [1002, 1003, 1004], []), CreateStation(Session, 1, [], [1002, 1003, 1004])));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 2, [1002, 1003, 1004], []), CreateStation(Session, 1, [], [1002, 1003, 1004])));
 
         // Act
         var page = RenderIsland(host, UiLanguage.English);
@@ -1691,7 +1691,7 @@ public sealed class IslandDetailTests
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
 
         await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
-        await StoreRoutesAsync(host, 10, CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [])));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [])));
 
         // Act
         var page = RenderIsland(host, UiLanguage.English);
@@ -1746,7 +1746,7 @@ public sealed class IslandDetailTests
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
 
         await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
-        await StoreRoutesAsync(host, 10, CreateRoute(1, "First", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "First", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
 
         var page = RenderIsland(host, UiLanguage.English);
 
@@ -1754,7 +1754,7 @@ public sealed class IslandDetailTests
         await page.WaitForAssertionAsync(() => Assert.AreEqual(2, fake.CallCount, "The chart and the trends should be read once"), PageTestHost.WaitBound);
 
         // Act
-        await StoreRoutesAsync(host, 20, CreateRoute(2, "Second", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(20), CreateRoute(2, "Second", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
 
         // Assert
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Second|F|1|0|0|0|Far north → Isle A"), DescribeTable(page.FindAll("table")[1]), "The section should show the new set"), PageTestHost.WaitBound);
@@ -1762,6 +1762,61 @@ public sealed class IslandDetailTests
 
         Assert.Contains("Second", page.FindAll("table")[0].TextContent, "The delivery should name the new route");
         Assert.AreEqual(2, fake.CallCount, "A trade-routes message should read no trends and no chart");
+    }
+
+    /// <summary>
+    /// The island list's link to the routes section scrolls to the section once; a later set of routes does not scroll
+    /// again.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task IslandDetailRoutesLinkScrollsToSectionOnce()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "First", 0, CreateStation(Session, 1, [], [])));
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo(PageAddress.IslandRoutesLink(_profile, new IslandKey(Session, 1, 0)));
+
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should scroll once"), PageTestHost.WaitBound);
+
+        // Act
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(20), CreateRoute(2, "Second", 0, CreateStation(Session, 1, [], [])));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains("Second", page.FindAll("table")[1].TextContent, "The section should show the new set"), PageTestHost.WaitBound);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "An update should not scroll");
+        Assert.AreEqual("trade-routes", host.Context.JSInterop.Invocations["censio.scrollToElement"][0].Arguments[0], "The page should scroll to the routes section");
+    }
+
+    /// <summary>
+    /// The island page opened without the section's fragment does not scroll.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task IslandDetailAddressWithoutFragmentDoesNotScroll()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "First", 0, CreateStation(Session, 1, [], [])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("h2#trade-routes").Count == 1, PageTestHost.WaitBound);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        Assert.IsEmpty(host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should not scroll");
     }
 
     /// <summary>
@@ -2130,27 +2185,6 @@ public sealed class IslandDetailTests
     private static List<string> DescribeTable(IElement table)
     {
         return [.. table.QuerySelectorAll("tbody tr").Select(row => string.Join('|', row.QuerySelectorAll("td").Select(cell => string.Join(' ', cell.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))))];
-    }
-
-    /// <summary>
-    /// Stores a set of trade routes of the profile.
-    /// </summary>
-    /// <param name="host">The host</param>
-    /// <param name="receiveSeconds">The receive time in seconds after the latest tick's</param>
-    /// <param name="routes">The routes</param>
-    /// <returns>A task that completes when the set is stored</returns>
-    private async Task StoreRoutesAsync(PageTestHost host, int receiveSeconds, params ContractTradeRoute[] routes)
-    {
-        var message = new ContractTradeRoutes
-                      {
-                          Id = Guid.NewGuid(),
-                          ProfileId = _profile,
-                          ReceiveTime = _latestTick.AddSeconds(receiveSeconds),
-                          Routes = routes
-                      };
-        var result = await host.State.StoreTradeRoutesAsync(message, TestContext.CancellationToken);
-
-        Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The test trade routes should be stored");
     }
 
     #endregion // Methods

@@ -466,6 +466,27 @@ public sealed class PageTestHost : IAsyncDisposable
     }
 
     /// <summary>
+    /// Stores a set of trade routes of a profile.
+    /// </summary>
+    /// <param name="profileId">The profile</param>
+    /// <param name="receiveTime">The receive time</param>
+    /// <param name="routes">The routes</param>
+    /// <returns>A task that completes when the set is stored</returns>
+    public async Task StoreRoutesAsync(Guid profileId, DateTimeOffset receiveTime, params ContractTradeRoute[] routes)
+    {
+        var message = new ContractTradeRoutes
+                      {
+                          Id = Guid.NewGuid(),
+                          ProfileId = profileId,
+                          ReceiveTime = receiveTime,
+                          Routes = routes
+                      };
+        var result = await State.StoreTradeRoutesAsync(message, _cancellationToken).ConfigureAwait(false);
+
+        EnsureStored(result.Outcome, "set of trade routes");
+    }
+
+    /// <summary>
     /// Stores a catalog built from entries in the JSON of the catalog document.
     /// </summary>
     /// <param name="entries">The JSON of the entries</param>

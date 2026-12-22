@@ -665,7 +665,7 @@ public sealed class RegionIslandsTests
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
 
         await StoreTwoIslandsAsync(host);
-        await StoreRoutesAsync(host, 10, CreateRoute(1, CreateStation(Session, 1), CreateStation(OtherSession, 1), CreateStation(Session, 1)), CreateRoute(2, CreateStation(Session, 1)));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, CreateStation(Session, 1), CreateStation(OtherSession, 1), CreateStation(Session, 1)), CreateRoute(2, CreateStation(Session, 1)));
 
         // Act
         var page = RenderSession(host, language);
@@ -721,7 +721,7 @@ public sealed class RegionIslandsTests
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
 
         await StoreTwoIslandsAsync(host);
-        await StoreRoutesAsync(host, 10, CreateRoute(1, CreateStation(Session, 1)));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, CreateStation(Session, 1)));
 
         var page = RenderSession(host, UiLanguage.English);
 
@@ -729,7 +729,7 @@ public sealed class RegionIslandsTests
         await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(SparklineSelector), "The sparkline should be drawn"), PageTestHost.WaitBound);
 
         // Act
-        await StoreRoutesAsync(host, 20, CreateRoute(1, CreateStation(Session, 2)), CreateRoute(2, CreateStation(Session, 2)));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(20), CreateRoute(1, CreateStation(Session, 2)), CreateRoute(2, CreateStation(Session, 2)));
 
         // Assert
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("0", "2"), LastCells(page), "The new set should be counted"), PageTestHost.WaitBound);
@@ -968,27 +968,6 @@ public sealed class RegionIslandsTests
                                                       0,
                                                       PageTestHost.Island(Session, 1, "Alpha", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f)),
                                                       PageTestHost.Island(Session, 2, "beta", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f))));
-    }
-
-    /// <summary>
-    /// Stores a set of trade routes of the profile.
-    /// </summary>
-    /// <param name="host">The host</param>
-    /// <param name="receiveSeconds">The receive time in seconds after the latest tick's</param>
-    /// <param name="routes">The routes</param>
-    /// <returns>A task that completes when the set is stored</returns>
-    private async Task StoreRoutesAsync(PageTestHost host, int receiveSeconds, params ContractTradeRoute[] routes)
-    {
-        var message = new ContractTradeRoutes
-                      {
-                          Id = Guid.NewGuid(),
-                          ProfileId = _profile,
-                          ReceiveTime = _latestTick.AddSeconds(receiveSeconds),
-                          Routes = routes
-                      };
-        var result = await host.State.StoreTradeRoutesAsync(message, TestContext.CancellationToken);
-
-        Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The test trade routes should be stored");
     }
 
     #endregion // Methods
