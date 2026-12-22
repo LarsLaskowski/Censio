@@ -1,3 +1,17 @@
+// The Enter press that asked for the focus still ends on the field, where its keyup would open the list
+const swallowEnterKeyup = function (event) {
+    if (event.key === "Enter") {
+        event.stopPropagation();
+    }
+};
+
+const releaseEnterKeyup = function (event) {
+    if (!event.repeat) {
+        window.removeEventListener("keyup", swallowEnterKeyup, true);
+        window.removeEventListener("keydown", releaseEnterKeyup, true);
+    }
+};
+
 window.censio = {
     storePreference: function (name, value) {
         document.cookie = name + "=" + value + "; Max-Age=31536000; Path=/; SameSite=Lax";
@@ -18,21 +32,8 @@ window.censio = {
             return;
         }
 
-        // The Enter press that asked for the focus still ends on the field, where its keyup would open the list
-        const swallow = function (event) {
-            if (event.key === "Enter") {
-                event.stopPropagation();
-            }
-        };
-        const release = function (event) {
-            if (!event.repeat) {
-                window.removeEventListener("keyup", swallow, true);
-                window.removeEventListener("keydown", release, true);
-            }
-        };
-
-        window.addEventListener("keyup", swallow, true);
-        window.addEventListener("keydown", release, true);
+        window.addEventListener("keyup", swallowEnterKeyup, true);
+        window.addEventListener("keydown", releaseEnterKeyup, true);
         field.focus({ preventScroll: true });
     }
 };
