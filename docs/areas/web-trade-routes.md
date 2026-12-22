@@ -2,7 +2,7 @@
 
 ## Scope
 
-The page of a profile's trade routes: its routes, heading, summary figures, table, ordering, texts, the as-of exception and the
+The page of a profile's trade routes: its routes, heading, summary figures, filters, table, ordering, texts, the as-of exception and the
 memory its view and tab need; and what the island list and the island page show of the routes: when a route stops at an
 island and delivers a good, their columns and section, the links with their highlight, texts and memory. It is part of the data pages; their frame, addresses, number formats, the as-of line and
 banner, live updates and the texts of a page that shows no figures are in [`web-pages.md`](web-pages.md). Users of the web
@@ -18,7 +18,7 @@ application rely on it.
   received trade routes (an empty set included), the as-of line; then the status text of the page (*Texts of a page that shows no figures* of [`web-pages.md`](web-pages.md#texts-of-a-page-that-shows-no-figures)),
   or `No trade routes received yet.` / `Noch keine Handelsrouten empfangen.` for a profile that never received trade
   routes (a protocol 2 game, or a profile of a release before trade routes), or `No trade routes in the latest data.` /
-  `Keine Handelsrouten in den letzten Daten.` when the latest message holds no route, or the summary figures, 16 pixels (`mt-4`) below the as-of line, and the table, 16 pixels below them.
+  `Keine Handelsrouten in den letzten Daten.` when the latest message holds no route, or the summary figures, 16 pixels (`mt-4`) below the as-of line, the filter row (*Filters*), 16 pixels below them, and the table, 16 pixels below the filter row.
 - The summary figures are two figures side by side that wrap onto the next line when the window is too narrow: the number
   of routes, then the number of routes with problems, each a number larger than the body text followed by its label,
   `Trade routes` / `Handelsrouten` (`Trade route` / `Handelsroute` for one route) and `with problems or lost ships` /
@@ -28,9 +28,13 @@ application rely on it.
   They are hidden from assistive technology; a visually hidden sentence reads instead `<n> trade routes, <p> with problems or
   lost ships.` / `<n> Handelsrouten, <p> mit Problemen oder verlorenen Schiffen.` (`1 trade route, …` / `1 Handelsroute, …`
   for one route), built with the figures from the one set of routes.
+  While a filter is set, the first figure reads `<listed> of <total>` / `<listed> von <total>`, the problem figure counts the
+  listed routes only, and the sentence reads `<listed> of <total> trade routes, <p> with problems or lost ships.` /
+  `<listed> von <total> Handelsrouten, <p> mit Problemen oder verlorenen Schiffen.`; label and sentence take the singular
+  when the total is 1.
 - The table has the columns `Route`, `Folder`, `Ships`, `Lost ships`, `Major problems`, `Minor problems`, `Stations` (German
   `Route`, `Ordner`, `Schiffe`, `Verlorene Schiffe`, `Große Probleme`, `Kleine Probleme`, `Stationen`), a dense table with a hover
-  row. The four counts are right-aligned whole numbers, shown as received (also lost ships above ships and a negative
+  row. It lists every route of the set, or, while a filter is set, the routes that meet it (*Filters*). The four counts are right-aligned whole numbers, shown as received (also lost ships above ships and a negative
   count); lost ships, major problems and minor problems above 0 take the palette's `Error` colour, the number itself
   carrying the meaning without the colour (ships take none). The routes are ordered by major problems, minor problems and
   lost ships, each descending, then by shown name (ordinal, letter case ignored), folder (ordinal) and ID, so the routes with
@@ -47,7 +51,42 @@ application rely on it.
   digits, within int32); any other fragment is ignored and never shown, logged or handed to the browser. All rows of that
   ID are highlighted (drawer background, a 4 pixel bar in the primary colour before the first cell, `aria-current`), and the
   first is brought into view ([`decisions/0137`](../decisions/0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md)). An ID the set does not hold shows the page as usual, without a highlight or an error.
+  A highlighted route that a filter hides is not listed, and is highlighted again when it is listed again, without scrolling.
 - `/trade-routes` while no profile has a tick shows the `No data yet.` text; the page of a named profile that exists needs no tick.
+
+### Filters
+
+- The filter row holds the fields `Folder` / `Ordner`, `Stations` / `Stationen` and `Goods` / `Waren`, each at most 360 pixels
+  wide and wrapping in a narrow window, then, while a filter is set, the button `Reset filters` / `Filter zurücksetzen`. The
+  `Goods` field is absent when the set carries no good and none is chosen.
+- A route is listed when its folder is exactly the chosen folder (ordinal, letter case included, so `Albion` does not list
+  `Albion > Latium`), it stops at every chosen station, and it loads or unloads every chosen good at some station (the
+  direction does not matter). The order of the routes is that of the table. One folder can be chosen, and a new choice
+  replaces it; several stations and goods can be chosen, and a value chosen again stays once.
+- The values of a field are those of the routes of the set, each with the number of routes it occurs in (a route counted
+  once). Folders are ordered ordinally, the empty folder (`–`) first. Stations (islands) and goods are ordered by shown name
+  (letter case ignored), then by island key or product GUID. Names that are equal in one language, letter case ignored, get
+  their island key `(<session GUID>/<island ID>/<area index>)` or their product GUID appended in that language. A good has
+  its icon when the catalog names one that the server has not listed as missing.
+- A field is a list box of MudBlazor's autocomplete: it shows at most 100 options, with `Showing 100 of <n>.` / `100 von <n>
+  angezeigt.` below them when more match, and `No matches.` / `Keine Treffer.` when none does. Further options are reached by
+  typing. The typed text is trimmed and cut to 100 UTF-16 code units on the server (never through a surrogate pair), and
+  matches when the name contains it, letter case ignored (ordinal); options equal to the text come first. Goods match their
+  English and their German name, folders and stations the shown one. Typing is answered 300 milliseconds after the last key.
+  An open list keeps the options it shows until the user types or opens it again.
+- Below its field, each chosen value is an item with its name and a button named `Remove <name>` / `<name> entfernen`; a choice
+  empties the field. Removing a value moves the focus to its field, and `Reset filters` empties every filter and typed text and
+  moves the focus to the `Folder` field, each without scrolling and without opening the list, also when the Enter key that
+  pressed the button is still down (`focusField` of `wwwroot/js/censio.js`).
+- While a filter is set, a status message that only assistive technology reads gives `<listed> of <total> trade routes` /
+  `<listed> von <total> Handelsrouten` (`trade route` / `Handelsroute` when the total is 1). When no route meets the filters, it gives, and a
+  paragraph in place of the table shows, `No trade route matches the filters.` / `Keine Handelsroute passt zu den Filtern.`
+- The filters belong to the open page. A new trade-routes message keeps them: a chosen value takes the names of the new set,
+  and one the set lacks stays chosen with its last name, lists no route, and applies again when a later set holds it. A
+  language switch keeps them and renames the chosen values. Showing another profile clears every filter and typed text, and
+  reloading the page shows all routes. A change of a filter reads nothing and leaves the address unchanged; filters and typed
+  texts are not written to the address, a cookie, a log or the database. A tab derives the
+  options again only when it has read the profile again or the language changed.
 
 ### Stops and deliveries
 
@@ -86,7 +125,8 @@ application rely on it.
   of the island list brings the section into view.
 - The page moves to its target once for an opened address, when the table or section first shows after the page became
   interactive, never on a later update; a failed scroll call is ignored. A target stays 80 pixels below the top of the window.
-  A route the set does not hold at that time is not scrolled to later.
+  A route the set does not hold at that time is not scrolled to later, and the trade routes page does not scroll again under
+  the same address, also when routes show again after a set without any.
 
 ### Live updates
 
@@ -96,7 +136,8 @@ application rely on it.
 ## Limits and errors
 
 - The view of the trade routes page holds one stop per station of the set (at most 52,428, [`contract.md`](contract.md),
-  *Bounds*) with the island name of the name map as that map holds it, not a copy. The island page's view holds the routes
+  *Bounds*) with the island name of the name map as that map holds it, not a copy, the distinct goods of each route, and one
+  item per distinct good of the set; the page also keeps the options of its filter fields. The island page's view holds the routes
   that stop at its island only, and for each good in deficit references to stops of those routes, so their number is at most
   the goods the set loads (116,508, reached with two routes) and no name is copied. Every other page's view holds no route;
   every view holds one number per island. The page renders each name and separator as a text of its own, so its render
@@ -110,13 +151,28 @@ services, one tab per process, three runs that agreed within 0.4 MiB unless stat
 stations over 256 islands, 2 or 3 goods a station (116,508), route, folder and island names of 765 ASCII characters. The
 tick: 256 islands, the shown island 512 entries all in deficit, the others one each, no catalog.
 
-| Trade routes page, the bound set | Retained |
-| -------------------------------- | -------- |
-| The derived view (the same view without routes: 0.02 MiB, the names shared with the state) | 2.25 MiB |
-| One open tab after its first render (view and render tree) | 32.5 MiB |
-| The same tab after a live update, and after a second (the previous tree stays until the next render) | 47.8 and 57.8 MiB |
-| Six open tabs after live updates (one run read 210.6 after the second) | 200.6 MiB, 33.4 MiB a tab |
-| The same six tabs closed | 170 MiB over the heap before they opened |
+The trade routes page is also measured with two further sets: *distinct* has 52,428 distinct islands, each with its own name
+of 765 ASCII characters, and 116,508 distinct goods; *equal name* is *distinct* with every island stored under one name of
+765 ASCII characters, so that each island option appends its key. The goods of the bound set are 512 distinct ones. No catalog.
+
+| Trade routes page, retained | Bound set | Distinct | Equal name |
+| --------------------------- | --------- | -------- | ---------- |
+| The derived view | 2.9 MiB | 25.2 MiB | 25.2 MiB |
+| One open tab after its first render (view, options and render tree) | 34.0 MiB | 66.4 MiB | 145.3 MiB |
+| The same tab with a station and a good chosen | 37.0 MiB | 47.1 MiB | 125.9 MiB |
+| Then after two live updates, the filter kept | 52.4 MiB | 251.1 MiB | 408.8 MiB |
+| One open tab without a filter after one live update | 48.4 MiB | 183.8 MiB | 341.4 MiB |
+| The same after a second (one bound run read 52.0, two 47.5) | 47.5 to 52.0 MiB | 296.6 MiB | 533.0 MiB |
+
+The retained size of the *distinct* and *equal name* tabs without a filter stayed at that value from the second to the sixth
+update. Six open tabs on the bound set without a filter retained 179.8 MiB after two live updates, 30 MiB a tab, and the same
+six tabs closed 158 MiB over the heap before they opened.
+
+| Trade routes page, time (median of 10 calls, three runs) | Bound set | Distinct | Equal name |
+| -------------------------------------------------------- | --------- | -------- | ---------- |
+| Deriving the options of the three fields | 21 to 24 ms | 220 to 225 ms | 793 to 929 ms |
+| Matching one typed text against the goods (matching all, about half or none) | under 1 ms | 6 to 28 ms | 6 to 31 ms |
+| One filter change, rendering included (the choice, or back to all routes) | 3 to 15 ms | 3 to 20 ms | 2 to 24 ms |
 
 | Island list, the bound set | Retained |
 | -------------------------- | -------- |
@@ -134,7 +190,12 @@ that each unload 256 distinct goods at the island and 455 other stations load th
 | The same tab after a live update, and after a second | 105.1 and 115.6 MiB | 52.6 and 54.0 MiB |
 
 Closed tabs give their memory back slowly: the runtime's array pool keeps the arrays of the render trees. Not measured:
-the batches a circuit keeps until the browser acknowledges them. Like a page's island list (record 0074,
+the batches a circuit keeps until the browser acknowledges them, and the transport of the filtered page.
+
+Accepted risk of the filters, as for the goods search: anyone who reaches the port can make the server search the options of
+a set at the contract's bounds with each typed text, filter and render the routes again with each filter change, and derive
+the options again in each tab after each read of the profile and each language switch. The number of chosen values and of open tabs is not limited;
+restricting who reaches the port is the remedy ([`SECURITY.md`](../../SECURITY.md)). Like a page's island list (record 0074,
 [`web-pages.md`](web-pages.md), *Reads and memory*), the number of open tabs is not bounded by the server; the risk is
 accepted in [record 0097](../decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md).
 
@@ -144,6 +205,8 @@ accepted in [record 0097](../decisions/0097-latest-trade-routes-per-profile-stor
 - [`decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md`](../decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md) — the latest trade routes of a profile on a page of their own.
 - [`decisions/0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md`](../decisions/0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md) — the island list and page show the routes.
 - [`decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md`](../decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md) — a station's goods as two packed columns.
+- [`decisions/0139-trade-routes-filtered-in-the-open-page-by-exact-folder-and-all-chosen-stations-and-goods.md`](../decisions/0139-trade-routes-filtered-in-the-open-page-by-exact-folder-and-all-chosen-stations-and-goods.md) — the filters in the open page, the exact folder and all chosen stations and goods.
+- [`decisions/0140-filter-fields-on-mudblazors-autocomplete-with-100-options-and-own-chosen-values.md`](../decisions/0140-filter-fields-on-mudblazors-autocomplete-with-100-options-and-own-chosen-values.md) — the filter fields on MudBlazor's autocomplete.
 
 ## Not here
 
