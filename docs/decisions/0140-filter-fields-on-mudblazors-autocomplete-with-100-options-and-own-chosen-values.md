@@ -1,6 +1,6 @@
 # 0140: The filter fields use MudBlazor's autocomplete with at most 100 options and show the chosen values themselves
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Area:** web-trade-routes
 - **Source:** Issue #320

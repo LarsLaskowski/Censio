@@ -1,6 +1,6 @@
 # 0139: The trade routes are filtered in the open page, by the exact folder and by all chosen stations and goods
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Area:** web-trade-routes
 - **Source:** Issue #320

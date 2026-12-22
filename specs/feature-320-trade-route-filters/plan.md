@@ -130,7 +130,7 @@ focus call among them. Beyond them:
 | `Censio.Server` | `GoodsItem` | its summary only: "A good with its name and icon, as a page shows it." |
 | `Censio.Server` | `RouteFilterOption`, `RouteFilterMatch`, `RouteFilterMatcher`, `TradeRouteFilterOptions`, `TradeRouteOptionsBuilder`, `TradeRouteFilter` | new, one file each |
 | `Censio.Server` | `PageNames`, `UiTexts` | filtered summary, count text, new texts |
-| `Censio.Server` | `Components/RouteFilterField.razor`, `.razor.cs` | new |
+| `Censio.Server` | `Components/RouteFilterField.razor`, `RouteFilterField{TKey}.razor.cs` (RH4001) | new |
 | `Censio.Server` | `Components/Pages/TradeRoutes.razor`, `.razor.cs`, `wwwroot/css/censio.css` | filter row, caches, styles |
 | `Censio.Server` | `wwwroot/js/censio.js` | `focusField` |
 
