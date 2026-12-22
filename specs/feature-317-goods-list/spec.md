@@ -1,7 +1,7 @@
 # Spec: Goods list as tiles with a right-sized search field
 
 Source: Issue #317
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
