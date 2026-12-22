@@ -1,3 +1,5 @@
+using System.Reflection;
+
 using Bunit;
 
 using Censio.Server.Components;
@@ -8,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 using MudBlazor;
+using MudBlazor.Extensions;
 
 using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
 
@@ -155,6 +158,66 @@ public sealed class GoodsSearchFieldTests
     }
 
     /// <summary>
+    /// A typed text that the text field applies only after the clear button emptied the field does not take effect, and the
+    /// same text typed again does.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [TestCategory("AC3")]
+    public async Task GoodsSearchFieldClearIgnoresLateText()
+    {
+        // Arrange
+        var applied = new List<string>();
+
+        await using var host = await CreateHostAsync();
+
+        var field = Render(host, UiLanguage.English, "wo", applied);
+
+        await TypeAsync(field, "Ho");
+        await field.Find(ClearSelector).ClickAsync(new MouseEventArgs());
+        field.Render(parameters => parameters.Add(search => search.Value, string.Empty));
+        applied.Clear();
+
+        // Act
+        await ApplyLateAsync(field, "Ho");
+
+        // Assert
+        await AssertLateTextIgnoredAsync(field, applied, string.Empty);
+    }
+
+    /// <summary>
+    /// A typed text that the text field applies only after it was dropped or the field was emptied with its applied text does
+    /// not take effect, and the same text typed again does.
+    /// </summary>
+    /// <param name="empty">Whether the page empties the search instead of dropping the typed text</param>
+    /// <param name="shown">The applied text afterwards, also shown in the field</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(false, "wo")]
+    [DataRow(true, "")]
+    public async Task GoodsSearchFieldDroppedTextIsNotApplied(bool empty, string shown)
+    {
+        // Arrange
+        var applied = new List<string>();
+
+        await using var host = await CreateHostAsync();
+
+        var field = Render(host, UiLanguage.English, "wo", applied);
+
+        await TypeAsync(field, "Ho");
+        await field.InvokeAsync(empty ? field.Instance.Empty : field.Instance.DropPendingText);
+        field.Render(parameters => parameters.Add(search => search.Value, shown));
+
+        // Act
+        await ApplyLateAsync(field, "Ho");
+
+        // Assert
+        await AssertLateTextIgnoredAsync(field, applied, shown);
+    }
+
+    /// <summary>
     /// The field starts with the applied text, with its clear button.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
@@ -171,6 +234,61 @@ public sealed class GoodsSearchFieldTests
         // Assert
         Assert.AreEqual("wo", field.Find(FieldSelector).GetAttribute("value"), "The field should start with the applied text");
         Assert.HasCount(1, field.FindAll(ClearSelector), "A field with a text should offer the clear button");
+    }
+
+    /// <summary>
+    /// Types a text into the field, without letting the delay end.
+    /// </summary>
+    /// <param name="field">The rendered field</param>
+    /// <param name="text">The text</param>
+    /// <returns>A task that completes when the text is in the field</returns>
+    private static Task TypeAsync(IRenderedComponent<GoodsSearchField> field, string text)
+    {
+        return field.Find(FieldSelector).InputAsync(new ChangeEventArgs
+                                                    {
+                                                        Value = text
+                                                    });
+    }
+
+    /// <summary>
+    /// Lets the text field apply a text it read before, the way it does itself: it takes the text as its value and hands it
+    /// on, while its text stays. No public member does only that.
+    /// </summary>
+    /// <param name="field">The rendered field</param>
+    /// <param name="text">The text</param>
+    /// <returns>A task that completes when the text has been handled</returns>
+    private static Task ApplyLateAsync(IRenderedComponent<GoodsSearchField> field, string text)
+    {
+        var input = field.FindComponent<MudTextField<string>>();
+
+        var apply = typeof(MudBaseInput<string>).GetMethod("SetValueCoreAsync", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        Assert.IsNotNull(apply, "The text field should have the method that applies a value");
+
+        return input.InvokeAsync(() => (Task)apply.Invoke(input.Instance, [text])!);
+    }
+
+    /// <summary>
+    /// Asserts that the late text <c>Ho</c> reached nobody and left the field as before, and that typing it again takes
+    /// effect.
+    /// </summary>
+    /// <param name="field">The rendered field</param>
+    /// <param name="applied">The list that receives the applied texts</param>
+    /// <param name="shown">The applied text the field should hold and show</param>
+    /// <returns>A task that completes when the text has been typed again</returns>
+    private static async Task AssertLateTextIgnoredAsync(IRenderedComponent<GoodsSearchField> field, List<string> applied, string shown)
+    {
+        var input = field.FindComponent<MudTextField<string>>().Instance;
+
+        Assert.IsEmpty(applied, "The late text should not take effect");
+        Assert.AreEqual(shown, input.GetState(text => text.Value), "The text field should hold the applied text again");
+        Assert.AreEqual(shown, input.GetState(text => text.Text) ?? string.Empty, "The text field should keep the text it had");
+        Assert.AreEqual(shown, field.Find(FieldSelector).GetAttribute("value") ?? string.Empty, "The input should show the text it had");
+
+        await TypeAsync(field, "Ho");
+        await field.Find(FieldSelector).BlurAsync(new FocusEventArgs());
+
+        Assert.AreSequenceEqual(["Ho"], applied, "The same text typed again should take effect");
     }
 
     /// <summary>

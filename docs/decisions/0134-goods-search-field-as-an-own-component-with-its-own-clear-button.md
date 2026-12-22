@@ -19,8 +19,8 @@ the tab order, takes its name from MudBlazor's culture-based texts, which the we
 ## Options considered
 
 1. **A component that keeps the text in the field, with an own clear button, and hands the page only the applied text**
-   (chosen) — the button follows every keystroke while the page with its up to 500 tiles is not rendered for it. An
-   emptied field also disarms a waiting text, because MudBlazor reads the field's text only when it applies it. For a
+   (chosen) — the button follows every keystroke while the page with its up to 500 tiles is not rendered for it. The
+   component hands a text on only while the field still holds it, so an emptied or reset field drops a waiting text. For a
    mouse press the page sets the field back to the applied text on `mousedown`, before the focus leaves the field.
 2. **MudBlazor's `Clearable`** — no code; but it fails the keyboard, the language and the white-space case above.
 3. **The same markup inside the page** — no new type; but every keystroke renders the whole list again, before the delay.
@@ -44,8 +44,15 @@ of the address changes. The behavior is stated in [`web-goods.md`](../areas/web-
 
 ## Consequences
 
-- Dropping a waiting text rests on MudBlazor reading the text when it applies it, and on `mousedown` arriving before the
-  blur; tests with a controlled clock that raise press, blur and click hold the first, only a browser shows the second.
+- MudBlazor can apply a text that was dropped meanwhile: when the field loses the focus it reads the text first and then
+  waits for its delay to be cancelled, and a clear or a drop can run during that wait. The component therefore compares
+  every text MudBlazor applies with the one in the field and does not hand on another. MudBlazor has by then taken the
+  rejected text as its value, and takes a parameter only when it differs from the one before; so the component renders the
+  field once with the rejected text and once with its state from before. Without that, the same text typed again would
+  have no effect.
+- One test calls MudBlazor's non-public `SetValueCoreAsync` by reflection, because only the field's own value change shows
+  whether its state is restored; a MudBlazor update that renames the method fails the test with a message.
+- That the list stays under the pointer rests on `mousedown` arriving before the blur, which only a browser shows.
 - Leaving the field with Tab applies the typed text at once, so the keyboard reaches the filtered list.
 - A press on the list that does not end in a click drops a waiting text; the field then shows the applied one.
 - The button lies over the field by rules in `censio.css`, which a MudBlazor update can shift.

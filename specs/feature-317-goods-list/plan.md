@@ -18,11 +18,11 @@ in a scratch worktree, with a controlled clock.
 | # | Claim | Evidence | Status |
 | - | ----- | -------- | ------ |
 | 1 | MB's own clear button has `tabindex="-1"`, the name `Localizer["MudInput_Clear"]`, and is hidden for white space | MB `MudInput.BuildRenderTree`, `ShowClearButton` | confirmed |
-| 2 | MB applies the field's text when the delay ends **or the field loses the focus**, and reads it only then: a field set through `Text` to empty or to the applied text applies that text, so nothing typed | MB `MudDebouncedInput.OnDebouncedUpdateAsync`, `MudBaseInput.OnBlurredAsync`, `MudDebouncedInput.SynchronizePendingValueForValidationAsync`; probe: clear, select, address change; Devil's Advocate's bUnit run: typing and blur filter the list without the clock | confirmed |
+| 2 | MB applies the field's text when the delay ends **or the field loses the focus**. At the end of the delay it reads the text when it applies it; on blur it reads the text, then awaits the cancelling of the delay, then applies what it read, so a text cleared or dropped during that wait is still applied unless the component rejects it | MB `MudDebouncedInput.OnDebouncedUpdateAsync`, `MudBaseInput.OnBlurredAsync`, `MudDebouncedInput.SynchronizePendingValueForValidationAsync`; Reviewer's browser run on a cold server; Devil's Advocate's bUnit run: typing and blur filter the list without the clock | confirmed |
 | 11 | A mouse press blurs the field before the click arrives, so the list changes under the pointer; the field set back to the applied text on `mousedown`, which comes before the blur, prevents it | Devil's Advocate's Chromium run: without it the wrong good or none opened; with it the pressed good in all six cases, held 100 and 400 ms | confirmed |
 | 3 | `TextChanged` fires at each input, before the delay; without `Text` passed back, a render at that moment can reset an unfocused field to its old value | MB `MudBaseInput.SetTextAndUpdateValueAsync`, `SetParametersAsync` | confirmed |
 | 4 | When `/goods` switches the profile, the field is created anew and has to start with the applied text | probe: `GoodsSearchWithoutProfileFollowsNewestProfile` failed until the component took its text from `Value` in `OnInitialized` | confirmed |
-| 5 | With the design, the only other existing test of `GoodsSearchTests` that fails is `GoodsSearchTypingFiltersList` ("The search should need no button") | probe; `GoodsSearchResultElementsCarrySpacingClass` failed only because the probe left out `mt-4` | confirmed |
+| 5 | With the design, the only other existing test of `GoodsSearchTests` that fails is `GoodsSearchTypingFiltersList` ("The search should need no button") | probe | confirmed |
 | 6 | `.mud-input-control.mud-input-outlined-with-label` has the margins 8 px and 4 px; the field's frame (`.mud-input-outlined-border`) fills `.mud-input` | MB `MudBlazor.min.css` | confirmed |
 | 7 | The outline of `censio.css` does not reach the input; the focused field's frame is 2 px in the primary colour | MB `MudBlazor.min.css` (`.mud-input>input.mud-input-root:focus`, `.mud-input-outlined:focus-within`) | confirmed |
 | 8 | No existing test counts how often the goods are matched; `GoodsSearchProbe` gives only the shown goods | `GoodsSearchProbe.cs`, `GoodsSearchTests.cs` | confirmed |
@@ -35,9 +35,10 @@ in a scratch worktree, with a controlled clock.
 | -- | ------- | --------- |
 | AC1 | `GoodsSearchFieldRenderShowsIconLabelAndLimit` (both languages) | `tests/Censio.Server.Tests/GoodsSearchFieldTests.cs` |
 | AC1 | manual: the Reviewer measures the field in a browser (below) | — |
-| AC2 | `GoodsSearchFieldClearButtonFollowsText` (none, text, white space, before the delay ends; both languages; no `tabindex` of -1), `GoodsSearchFieldClearEmptiesAndFocusesField`, `GoodsSearchFieldStartsWithAppliedText` | `tests/Censio.Server.Tests/GoodsSearchFieldTests.cs` |
+| AC2 | `GoodsSearchFieldClearButtonFollowsText` (none, text, white space, before the delay ends; both languages; no `tabindex` of -1), `GoodsSearchFieldClearEmptiesAndFocusesField`, `GoodsSearchFieldStartsWithAppliedText`, `GoodsSearchFieldClearIgnoresLateText` | `tests/Censio.Server.Tests/GoodsSearchFieldTests.cs` |
 | AC2 | `GoodsSearchClearShowsListOrResult` (list, result), `GoodsSearchClearDropsPendingText` (with and without a blur of the input before the click), `GoodsSearchBlankTextShowsListOrResult` (list, result) | `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
 | AC3 | `GoodsSearchTileIsSingleLinkWithIconAndName` (with and without icon), `GoodsSearchPressingTileDropsPendingText` (with and without an applied text; steps below), `GoodsSearchSelectingTileDropsPendingText` (a click without a press, as assistive technology sends it), `GoodsSearchLeavingFieldAppliesText`, `GoodsSearchAddressChangeDropsPendingText`, existing `GoodsSearchSelectingGoodClearsField` | `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
+| AC3 | `GoodsSearchFieldClearIgnoresLateText`, `GoodsSearchFieldDroppedTextIsNotApplied` (dropped, emptied) | `tests/Censio.Server.Tests/GoodsSearchFieldTests.cs` |
 | AC3 | manual: the Reviewer presses tiles in a browser (below) | — |
 | AC4 | `PageNamesGoodsCountGivesSingularPluralAndGrouping` (0, 1, 2, 1204; both languages) | `tests/Censio.Server.Tests/PageNamesTests.cs` |
 | AC4 | `GoodsSearchCountShowsMatches` (all, search, 501 goods), `GoodsSearchCountAbsentWithoutTiles` (no match, no goods, result) | `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
@@ -78,7 +79,7 @@ scratch directory. One long name without spaces is among the goods. Tolerance 1 
 ## Approach
 
 **Search field.** New component `GoodsSearchField` ([record 0134](../../docs/decisions/0134-goods-search-field-as-an-own-component-with-its-own-clear-button.md)).
-It holds the text in the field as `string? _text`, taken from `Value` in `OnInitialized` (fact 4), and renders
+It holds the field's text as `string? _text`, taken from `Value` in `OnInitialized` (fact 4), and renders
 
 - `<div class="censio-search-field">` with the `MudTextField` (`T="string"`, `@bind-Text="_text"`, `Value`,
   `ValueChanged`, and label, `Immediate`, 300 ms, `MaxLength` and `Variant` of today; `Adornment.Start` with
@@ -88,7 +89,8 @@ It holds the text in the field as `string? _text`, taken from `Value` in `OnInit
   and focuses the text field.
 
 `Empty()` empties `_text`; `DropPendingText()` sets it back to `Value`, the applied text. Both request a render. No timer code
-of our own: fact 2.
+of our own; instead `ApplyAsync`, the text field's `ValueChanged`, hands a text on only while `_text` still holds it (fact 2).
+How the text field gets its state back (`_rejected`): record 0134.
 
 **Pressing a tile** (fact 11). The tile list has one `mousedown` handler, on the `<ul>`, that calls `DropPendingText()`; the
 tile's click handler then empties the field. Why not empty on the press, and what a press without a click does: record 0134.
@@ -108,10 +110,8 @@ a first render without a component. The search block replaces the text field for
 </div>
 ```
 
-The count `span` is rendered only with tiles. The status element is always there, so a change of its text is announced:
-it holds the count with tiles, the no-match text without a match, and nothing over a result or without goods. The visible
-no-match `<p>` gets `aria-hidden="true"`, so the text is read once. The match is taken before the block, by the same
-`GetMatch` call the list uses.
+The status element is always there, so a change of its text is announced; what it and the visible count hold when is stated
+in `docs/areas/web-goods.md`, *List and matching*. The match is taken before the block, by the list's `GetMatch` call.
 
 **Tiles** ([record 0133](../../docs/decisions/0133-goods-list-as-plain-tiles-without-virtualization.md)).
 `<ul class="censio-tiles mt-4" onmousedown>`, per good `<li><a class="censio-tile mud-paper" href onclick>`, in it the `<img>` of today
@@ -178,7 +178,7 @@ UiTexts, required and init-only like its other texts:
 - `public string ClearSearch { get; init; }` — "Clear search" / "Suche leeren"
 
 The skeleton holds the three texts and FindMatch for real: the texts are required members, and FindMatch is only the moved
-call, which existing tests need. The markup of GoodsSearchField is an empty element there, and the page does not use it yet.
+call, which existing tests need.
 Existing files the skeleton changes: GoodsSearch.razor.cs, PageNames.cs, UiTexts.cs.
 
 ## Test files
@@ -186,8 +186,8 @@ Existing files the skeleton changes: GoodsSearch.razor.cs, PageNames.cs, UiTexts
 `tests/Censio.Server.Tests/`: `GoodsSearchFieldTests.cs` (new), `GoodsSearchTests.cs`, `GoodsSearchProbe.cs` (counts the calls of
 `FindMatch`), `PageNamesTests.cs`, `UiTextsTests.cs` (the three texts in `UiTextsGoodsTextsMatchSpec`).
 
-Existing tests the Tester adapts: `GoodsSearchTypingFiltersList` expects no button; it expects the clear button as the only
-one instead. No signature with existing callers changes. The selectors `ul li` and `input` keep working.
+Adapted by the Tester: `GoodsSearchTypingFiltersList` expects the clear button as the only one instead of none. No signature
+with existing callers changes.
 
 Files of the change no unit test can cover: `censio.css`, which no coverage measure counts; the browser check covers it.
 
