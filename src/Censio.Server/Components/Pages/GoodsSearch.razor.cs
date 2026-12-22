@@ -65,6 +65,17 @@ public partial class GoodsSearch
     #region Methods
 
     /// <summary>
+    /// Finds the goods that match a normalized search text.
+    /// </summary>
+    /// <param name="goods">The goods search of the shown view</param>
+    /// <param name="text">The normalized search text</param>
+    /// <returns>The match</returns>
+    protected virtual GoodsMatch FindMatch(GoodsView goods, string text)
+    {
+        return GoodsMatcher.Find(goods.Goods, text, Language);
+    }
+
+    /// <summary>
     /// Determines whether the list of goods is shown in place of the result.
     /// </summary>
     /// <param name="goods">The goods search of the shown view</param>
@@ -85,7 +96,7 @@ public partial class GoodsSearch
 
         if (_match is null || ReferenceEquals(_matchedGoods, goods) == false || _matchedText != text || _matchedLanguage != Language)
         {
-            _match = GoodsMatcher.Find(goods.Goods, text, Language);
+            _match = FindMatch(goods, text);
             _matchedGoods = goods;
             _matchedText = text;
             _matchedLanguage = Language;

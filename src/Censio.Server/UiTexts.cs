@@ -87,6 +87,9 @@ public sealed class UiTexts
                                                    NoGoodMatches = "No good matches the search.",
                                                    NoIslandCarriesGood = "No island carries this good in the latest tick.",
                                                    NoGoodsInTick = "No goods in the latest tick.",
+                                                   GoodsCountFormat = "{0} goods",
+                                                   GoodsCountOneFormat = "{0} good",
+                                                   ClearSearch = "Clear search",
                                                    RowSum = "Sum",
                                                    RowTotal = "Total",
                                                    ChartsLink = "Charts",
@@ -216,6 +219,9 @@ public sealed class UiTexts
                                                   NoGoodMatches = "Keine Ware passt zur Suche.",
                                                   NoIslandCarriesGood = "Keine Insel führt diese Ware im letzten Tick.",
                                                   NoGoodsInTick = "Keine Waren im letzten Tick.",
+                                                  GoodsCountFormat = "{0} Waren",
+                                                  GoodsCountOneFormat = "{0} Ware",
+                                                  ClearSearch = "Suche leeren",
                                                   RowSum = "Summe",
                                                   RowTotal = "Gesamt",
                                                   ChartsLink = "Diagramme",
@@ -643,6 +649,21 @@ public sealed class UiTexts
     /// Gets the text shown when the latest tick carries no goods.
     /// </summary>
     public required string NoGoodsInTick { get; init; }
+
+    /// <summary>
+    /// Gets the format of the count of the listed goods when there is not exactly one; the count is argument 0.
+    /// </summary>
+    public required string GoodsCountFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the count of the listed goods when there is exactly one; the count is argument 0.
+    /// </summary>
+    public required string GoodsCountOneFormat { get; init; }
+
+    /// <summary>
+    /// Gets the name of the button that empties the goods search field.
+    /// </summary>
+    public required string ClearSearch { get; init; }
 
     /// <summary>
     /// Gets the label of the sum row of a region in the goods search result.
