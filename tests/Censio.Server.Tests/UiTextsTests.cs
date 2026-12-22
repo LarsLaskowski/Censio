@@ -107,6 +107,33 @@ public sealed class UiTextsTests
     }
 
     /// <summary>
+    /// Every text of the island pages' trade routes column, deliveries and section exists in English and German, each
+    /// exactly the one of the spec.
+    /// </summary>
+    /// <param name="textName">The name of the text property</param>
+    /// <param name="english">The English text</param>
+    /// <param name="german">The German text</param>
+    [TestMethod]
+    [TestCategory("AC14")]
+    [DataRow(nameof(UiTexts.ColumnTradeRoutes), "Trade routes", "Handelsrouten")]
+    [DataRow(nameof(UiTexts.ColumnDeliveredBy), "Delivered by", "Geliefert von")]
+    [DataRow(nameof(UiTexts.NoDeliveringRoute), "No route", "Keine Route")]
+    [DataRow(nameof(UiTexts.DeliverySourcesPrefix), "from", "von")]
+    [DataRow(nameof(UiTexts.MoreRoutesFormat), "and {0} more", "und {0} weitere")]
+    [DataRow(nameof(UiTexts.NoIslandTradeRoutes), "No trade route stops at this island.", "Keine Handelsroute hält auf dieser Insel.")]
+    public void UiTextsTradeRouteLinksInBothLanguages(string textName, string english, string german)
+    {
+        // Arrange
+        UiLanguage[] languages = [UiLanguage.English, UiLanguage.German];
+
+        // Act
+        string[] shown = [.. languages.Select(language => $"{ReadText(UiTexts.For(language), textName)}")];
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect(english, german), shown, $"The text {textName} should exist in both languages as the spec gives it");
+    }
+
+    /// <summary>
     /// Every text of the deletion exists in English and German, each exactly the one of spec AC9 and E9.
     /// </summary>
     /// <param name="textName">The name of the text property</param>

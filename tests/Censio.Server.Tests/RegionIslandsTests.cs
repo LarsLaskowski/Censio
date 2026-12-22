@@ -679,6 +679,29 @@ public sealed class RegionIslandsTests
     }
 
     /// <summary>
+    /// Without trade routes the island list has no column of routes.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task RegionIslandsWithoutTradeRoutesShowsNoColumn()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreTwoIslandsAsync(host);
+
+        // Act
+        var page = RenderSession(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 2, PageTestHost.WaitBound);
+
+        Assert.DoesNotContain("Trade routes", PageTestHost.Headers(page), "There should be no column of routes");
+        Assert.AreEqual("Goods in deficit", PageTestHost.Headers(page)[^1], "The goods in deficit should be the last column");
+    }
+
+    /// <summary>
     /// A new set of trade routes updates the number without a reload and without reading trends.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>

@@ -1706,6 +1706,32 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// Without trade routes the page has neither the column of deliveries nor the section.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task IslandDetailWithoutTradeRoutesShowsNoColumnOrSection()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+
+        var goods = page.Find("table");
+
+        Assert.AreEqual("|Good|Production|Consumption|Delta|Trend|Buildings|Productivity", string.Join('|', goods.QuerySelectorAll("th").Select(cell => cell.TextContent.Trim())), "There should be no column of deliveries");
+        Assert.IsEmpty(page.FindAll("h2#trade-routes"), "There should be no section of routes");
+        Assert.HasCount(1, page.FindAll("table"), "Only the goods table should be shown");
+    }
+
+    /// <summary>
     /// A new set of trade routes updates the deliveries and the section without a reload and without reading trends or the
     /// chart.
     /// </summary>

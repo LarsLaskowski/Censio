@@ -661,6 +661,32 @@ public sealed class TradeRoutesTests
     }
 
     /// <summary>
+    /// An address of a route that the latest set does not hold shows the page as usual, without highlight or scroll.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task TradeRoutesUnknownRouteShowsNoHighlight()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, Route(7, "Alpha", "F", (0, 0, 1, 0))));
+        NavigateToRoute(host, 99);
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|||"), DescribeHighlight(page.FindAll("tbody tr")), "No row should be highlighted");
+        Assert.IsEmpty(host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should not scroll");
+    }
+
+    /// <summary>
     /// A later set keeps the highlight and does not scroll again.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
