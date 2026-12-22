@@ -25,34 +25,35 @@ public sealed class TradeRouteFilter
     /// <summary>
     /// Gets a value indicating whether anything is chosen.
     /// </summary>
-    public bool IsSet => IsAnyChosen();
+    public bool IsSet => Folders.Count > 0 || Stations.Count > 0 || Goods.Count > 0;
 
     #endregion // Properties
 
     #region Methods
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Removes every chosen option.
     /// </summary>
     public void Clear()
     {
-        throw new NotImplementedException();
+        Folders = [];
+        Stations = [];
+        Goods = [];
     }
-#pragma warning restore S2325, RH2003
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Replaces each chosen option by the one of the same key in new options and keeps it when there is none.
     /// </summary>
     /// <param name="options">The new options</param>
     public void Refresh(TradeRouteFilterOptions options)
     {
-        throw new NotImplementedException();
-    }
-#pragma warning restore S2325, RH2003
+        ArgumentNullException.ThrowIfNull(options);
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
+        Folders = Replace(Folders, options.Folders);
+        Stations = Replace(Stations, options.Stations);
+        Goods = Replace(Goods, options.Goods);
+    }
+
     /// <summary>
     /// Gets the routes that meet the filters, in the given order.
     /// </summary>
@@ -60,20 +61,42 @@ public sealed class TradeRouteFilter
     /// <returns>The routes listed</returns>
     public IReadOnlyList<TradeRouteView> Apply(IReadOnlyList<TradeRouteView> routes)
     {
-        throw new NotImplementedException();
+        return IsSet
+                   ? [.. routes.Where(Meets)]
+                   : routes;
     }
-#pragma warning restore S2325, RH2003
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
-    /// Tells whether anything is chosen.
+    /// Replaces each chosen option by the new one of the same key.
     /// </summary>
-    /// <returns>Whether anything is chosen</returns>
-    private bool IsAnyChosen()
+    /// <typeparam name="TKey">The type of the key</typeparam>
+    /// <param name="chosen">The chosen options</param>
+    /// <param name="options">The new options</param>
+    /// <returns>The chosen options</returns>
+    private static IReadOnlyList<RouteFilterOption<TKey>> Replace<TKey>(IReadOnlyList<RouteFilterOption<TKey>> chosen, IReadOnlyList<RouteFilterOption<TKey>> options)
+        where TKey : notnull
     {
-        throw new NotImplementedException();
+        if (chosen.Count == 0)
+        {
+            return chosen;
+        }
+
+        var byKey = options.ToDictionary(option => option.Key);
+
+        return [.. chosen.Select(option => byKey.GetValueOrDefault(option.Key, option))];
     }
-#pragma warning restore S2325, RH2003
+
+    /// <summary>
+    /// Tells whether a route meets every chosen option.
+    /// </summary>
+    /// <param name="route">The route</param>
+    /// <returns>Whether the route is listed</returns>
+    private bool Meets(TradeRouteView route)
+    {
+        return Folders.All(folder => string.Equals(route.Folder, folder.Key, StringComparison.Ordinal))
+               && Stations.All(station => route.Stations.Any(stop => stop.Island == station.Key))
+               && Goods.All(good => route.Goods.Contains(good.Key));
+    }
 
     #endregion // Methods
 }

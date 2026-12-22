@@ -270,24 +270,17 @@ public static class PageNames
     {
         var texts = UiTexts.For(language);
         var routeCount = PageFormat.Number(routes.Count, language);
-        var problemTotal = routes.Count(route => route.HasProblem);
-        var problemCount = PageFormat.Number(problemTotal, language);
 
-        return new TradeRoutesSummaryView
-               {
-                   Sentence = string.Format(CultureInfo.InvariantCulture,
-                                            routes.Count == 1 ? texts.TradeRoutesSummaryOneFormat : texts.TradeRoutesSummaryFormat,
-                                            routeCount,
-                                            problemCount),
-                   RouteCount = routeCount,
-                   RouteLabel = routes.Count == 1 ? texts.TradeRoutesFigureOneLabel : texts.TradeRoutesFigureLabel,
-                   ProblemCount = problemCount,
-                   ProblemLabel = texts.TradeRoutesProblemsFigureLabel,
-                   HasProblems = problemTotal > 0
-               };
+        return CreateSummary(routes,
+                             routeCount,
+                             routes.Count,
+                             problemCount => string.Format(CultureInfo.InvariantCulture,
+                                                           routes.Count == 1 ? texts.TradeRoutesSummaryOneFormat : texts.TradeRoutesSummaryFormat,
+                                                           routeCount,
+                                                           problemCount),
+                             language);
     }
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gives the summary of the trade routes while a filter is set.
     /// </summary>
@@ -297,11 +290,23 @@ public static class PageNames
     /// <returns>The summary</returns>
     public static TradeRoutesSummaryView FilteredTradeRoutesSummary(IReadOnlyList<TradeRouteView> listed, int total, UiLanguage language)
     {
-        throw new NotImplementedException();
-    }
-#pragma warning restore RH2003
+        ArgumentNullException.ThrowIfNull(listed);
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
+        var texts = UiTexts.For(language);
+        var listedCount = PageFormat.Number(listed.Count, language);
+        var totalCount = PageFormat.Number(total, language);
+
+        return CreateSummary(listed,
+                             string.Format(CultureInfo.InvariantCulture, texts.FilteredFigureFormat, listedCount, totalCount),
+                             total,
+                             problemCount => string.Format(CultureInfo.InvariantCulture,
+                                                           total == 1 ? texts.FilteredSummaryOneFormat : texts.FilteredSummaryFormat,
+                                                           listedCount,
+                                                           totalCount,
+                                                           problemCount),
+                             language);
+    }
+
     /// <summary>
     /// Gets the text of the number of listed routes while a filter is set.
     /// </summary>
@@ -311,9 +316,43 @@ public static class PageNames
     /// <returns>The text</returns>
     public static string FilteredTradeRoutesCount(int listed, int total, UiLanguage language)
     {
-        throw new NotImplementedException();
+        var texts = UiTexts.For(language);
+
+        return string.Format(CultureInfo.InvariantCulture,
+                             total == 1 ? texts.FilteredRoutesOneFormat : texts.FilteredRoutesFormat,
+                             PageFormat.Number(listed, language),
+                             PageFormat.Number(total, language));
     }
-#pragma warning restore RH2003
+
+    /// <summary>
+    /// Creates a summary of trade routes.
+    /// </summary>
+    /// <param name="routes">The routes whose problems are counted</param>
+    /// <param name="routeCount">The text of the route figure</param>
+    /// <param name="labelledCount">The number that decides the number of the route label</param>
+    /// <param name="sentence">Gives the sentence for the text of the problem figure</param>
+    /// <param name="language">The language</param>
+    /// <returns>The summary</returns>
+    private static TradeRoutesSummaryView CreateSummary(IReadOnlyList<TradeRouteView> routes,
+                                                        string routeCount,
+                                                        int labelledCount,
+                                                        Func<string, string> sentence,
+                                                        UiLanguage language)
+    {
+        var texts = UiTexts.For(language);
+        var problemTotal = routes.Count(route => route.HasProblem);
+        var problemCount = PageFormat.Number(problemTotal, language);
+
+        return new TradeRoutesSummaryView
+               {
+                   Sentence = sentence(problemCount),
+                   RouteCount = routeCount,
+                   RouteLabel = labelledCount == 1 ? texts.TradeRoutesFigureOneLabel : texts.TradeRoutesFigureLabel,
+                   ProblemCount = problemCount,
+                   ProblemLabel = texts.TradeRoutesProblemsFigureLabel,
+                   HasProblems = problemTotal > 0
+               };
+    }
 
     /// <summary>
     /// Takes the names of a catalog entry, the other language's for a language the entry lacks, or the fallbacks.
