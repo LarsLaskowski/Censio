@@ -28,6 +28,22 @@ public partial class TradeRoutes
 
     #endregion // Properties
 
+    #region Methods
+
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Builds the options of the filter fields for the shown language.
+    /// </summary>
+    /// <param name="routes">The trade routes of the shown view</param>
+    /// <returns>The options</returns>
+    protected virtual TradeRouteFilterOptions BuildOptions(TradeRoutesView routes)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
+    #endregion // Methods
+
     #region DataPageBase
 
     /// <inheritdoc />
