@@ -200,4 +200,8 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0132](0132-start-page-shows-the-newest-profile-and-keeps-the-bare-version-line.md) | The start page shows the newest profile's state and keeps the bare version line | Accepted | 2026-12-21 |
 | [0133](0133-goods-list-as-plain-tiles-without-virtualization.md) | The goods list is a grid of plain tiles without virtualization | Accepted | 2026-12-22 |
 | [0134](0134-goods-search-field-as-an-own-component-with-its-own-clear-button.md) | The goods search field is a component of its own with its own clear button | Accepted | 2026-12-22 |
+| [0135](0135-contract-version-4-adds-the-goods-of-a-trade-route-station.md) | Contract version 4 adds the goods a trade route loads and unloads at a station | Proposed | 2026-12-22 |
+| [0136](0136-buffered-messages-of-contract-version-3-raised-when-sent.md) | Buffered messages of contract version 3 are raised to version 4 when they are sent | Proposed | 2026-12-22 |
+| [0137](0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md) | The island list and the island page show the trade routes, a good in deficit names those that deliver it | Proposed | 2026-12-22 |
+| [0138](0138-goods-of-a-station-stored-as-two-packed-columns.md) | The goods of a trade route station are stored as two packed columns of its row | Proposed | 2026-12-22 |
 <!-- project:end index -->

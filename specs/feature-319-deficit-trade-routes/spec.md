@@ -1,7 +1,7 @@
 # Spec: Link goods in deficit with the trade routes on the region and island views
 
 Source: Issue #319
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
@@ -43,7 +43,7 @@ good at a station on that island. "In deficit" is the existing rule: the delta, 
   and no text or error replaces them.
 - E2: The latest message holds no route, or none stops at the island: the island list shows `0`; the section shows
   `No trade route stops at this island.` / `Keine Handelsroute hält auf dieser Insel.`; every good in deficit shows `No route`.
-- E3: The stored routes come from the release before and carry no goods: S1 and S3 work, the column `Delivered by` is absent
+- E3: No stored route carries a good, as in a set of the release before: S1 and S3 work, the column `Delivered by` is absent
   (never `No route`, which would be a false claim) until the next trade-routes message, about two minutes with a running game.
 - E4: A station's island is unknown to the profile: it is named by the fallback of the trade routes page
   (`Island <GUID>/<id>/<area>` / `Insel …`). A route without a name is `Unnamed route` / `Unbenannte Route`.
@@ -103,7 +103,7 @@ good at a station on that island. "In deficit" is the existing rule: the delta, 
 - AC10: A Companion of version 3 and a server of version 4, and the other way round, refuse each other at the hello with
   both versions named (N1).
 - AC11: The goods survive a server restart, are replaced with their set, and are deleted and merged with the profile; a
-  database of the release before opens with its routes kept and marked as carrying no goods (N2, N5).
+  database of the release before opens with its routes kept, read as carrying no goods (N2, N5).
 - AC12: Ticks and session events that a Companion of contract version 3 left in its buffer are delivered in order by the
   updated Companion and stored once each, under the same profile rules as messages of version 4: one of a deleted profile is
   dropped and counted, one of a merged profile is sent under the identity the merge gives, one of another profile is sent
@@ -163,8 +163,8 @@ good at a station on that island. "In deficit" is the existing rule: the delta, 
 - `docs/areas/server-data.md`, `docs/areas/server-state.md`: the stored goods, a set without goods, the measured memory.
 - `docs/areas/live-buffer.md` (new): the *Buffer* section of `docs/areas/live-sending.md`, which has no room left, with the
   rule for messages of an earlier contract version (AC12); `live-sending.md` points to it.
-- `docs/areas/ingest.md`, `docs/areas/replay-sending.md`, `docs/areas/live-sending.md`: the version numbers they name.
-- `docs/areas/web-ui.md`: the new texts.
+- `docs/areas/ingest.md`, `docs/areas/replay-sending.md`, `docs/areas/live-sending.md`: their version.
+- `docs/areas/web-ui.md`: the highlight's contrast.
 - `docs/USER_GUIDE.md` and `README.md` (AC16).
 
 ## Challenge
