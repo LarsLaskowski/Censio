@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Censio.Pipe.Tests\Fixtures\protocol-3-trade-routes.jsonl" Link="Fixtures\Pipe\protocol-3-trade-routes.jsonl" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Censio.GameData.Tests\Fixtures\GameCatalog\*.xml" Link="Fixtures\GameCatalog\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

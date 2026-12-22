@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.WebSockets;
+using System.Text;
 
 using Censio.Contracts;
 using Censio.Pipe;
@@ -46,7 +47,7 @@ public sealed class LiveSenderTests : IDisposable
     /// <summary>
     /// The number of routes of a large trade-routes message.
     /// </summary>
-    private const int LargeRoutes = 150;
+    private const int LargeRoutes = 105;
 
     /// <summary>
     /// The number of large trade-routes messages queued: one more than fit the byte bound, about 2 MB each.
@@ -110,7 +111,7 @@ public sealed class LiveSenderTests : IDisposable
     /// <summary>
     /// The log line of an unsupported contract version.
     /// </summary>
-    private static readonly string[] _versionRefusedLines = ["Live sending refused by the server: server does not support contract version 3; not retried"];
+    private static readonly string[] _versionRefusedLines = ["Live sending refused by the server: server does not support contract version 4; not retried"];
 
     /// <summary>
     /// The log lines of a lost connection followed by a connection.
@@ -199,6 +200,11 @@ public sealed class LiveSenderTests : IDisposable
     /// </summary>
     public TestContext TestContext { get; }
 
+    /// <summary>
+    /// Gets the contract version the reader and the writer work with.
+    /// </summary>
+    private static int ReadContractVersion => ContractReader.CurrentVersion;
+
     #endregion // Properties
 
     #region Methods
@@ -264,7 +270,7 @@ public sealed class LiveSenderTests : IDisposable
         Assert.AreEqual(LiveSender.ProfileId, hello.ProfileId, "The hello should carry the fixed profile identity");
         Assert.AreEqual("Live", hello.ProfileName, "The hello should carry the profile name Live");
         Assert.AreEqual(CompanionVersion, hello.CompanionVersion, "The hello should carry the Companion's version");
-        Assert.AreEqual(3, ContractReader.CurrentVersion, "The server double reads only contract version 3, so the hello it read was written in version 3");
+        Assert.AreEqual(4, ReadContractVersion, "The server double reads only contract version 4, so the hello it read was written in version 3");
         Assert.AreSequenceEqual([_address], connector.Addresses, "The connector should be asked once for the address of the setting");
     }
 
@@ -1000,6 +1006,82 @@ public sealed class LiveSenderTests : IDisposable
     }
 
     /// <summary>
+    /// The tick and session events a Companion of contract version 3 left in the buffer are sent in order, each once, and
+    /// the connection goes on with the next message.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task LiveSenderVersionThreeMessagesSentInOrder()
+    {
+        // Arrange
+        const string startId = "22222222-3333-4444-8555-666666666666";
+        var connector = new QueuedIngestConnector();
+        var server = AddServer(connector);
+        var timeProvider = CreateTimeProvider();
+        var buffer = CreateRunningBuffer(timeProvider);
+        string[] expected = [startId, Version3Examples.Id, Version3Examples.SessionEndId];
+
+        buffer.Add(Guid.Parse(startId), Encoding.UTF8.GetBytes(Version3Examples.SessionStart.Replace(Version3Examples.Id, startId, StringComparison.Ordinal)));
+        buffer.Add(Guid.Parse(Version3Examples.Id), Encoding.UTF8.GetBytes(Version3Examples.Tick));
+        buffer.Add(Guid.Parse(Version3Examples.SessionEndId), Encoding.UTF8.GetBytes(Version3Examples.SessionEnd));
+
+        var sender = CreateSender(connector, timeProvider, Token, buffer);
+
+        // Act
+        StartRun(sender);
+        await AcceptAsync(server);
+
+        var messages = await ReceiveAndAcknowledgeAsync(server, null, 3);
+
+        sender.Enqueue(TickItem(900, 1, 9));
+
+        var next = await ReceiveContentAsync(server);
+
+        // Assert
+        Assert.AreEqual(4, ReadContractVersion, "The buffered messages should be of an earlier version than the current one");
+        Assert.AreSequenceEqual(expected, [.. messages.Select(message => ScriptedIngestServer.IdOf(message).ToString("D"))], "The buffered messages should be sent in order under their identities");
+        Assert.AreEqual(900L, Assert.IsInstanceOfType<ContractTick>(next, "The new tick should follow, no buffered message sent twice").GameTime, "The new tick should be sent next");
+        Assert.AreEqual(0, buffer.Status.Dropped, "No message should be dropped");
+    }
+
+    /// <summary>
+    /// A trade-routes message of version 3 in the buffer is not sent: it is dropped and counted, also without a profile list,
+    /// and does not block the next message.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task LiveSenderVersionThreeTradeRoutesDroppedAndCounted()
+    {
+        // Arrange
+        var connector = new QueuedIngestConnector();
+        var server = AddServer(connector);
+        var timeProvider = CreateTimeProvider();
+        var buffer = CreateRunningBuffer(timeProvider);
+        var tickId = Guid.Parse("22222222-3333-4444-8555-666666666666");
+
+        buffer.Add(Guid.Parse(Version3Examples.Id), Encoding.UTF8.GetBytes(Version3Examples.TradeRoutes));
+        buffer.Add(tickId, Encoding.UTF8.GetBytes(Version3Examples.Tick.Replace(Version3Examples.Id, tickId.ToString("D"), StringComparison.Ordinal)));
+
+        var sender = CreateSender(connector, timeProvider, Token, buffer);
+
+        // Act
+        StartRun(sender);
+        await AcceptAsync(server);
+
+        var first = await ReceiveContentAsync(server);
+
+        await server.AcknowledgeAsync(first, null, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreEqual(tickId, Assert.IsInstanceOfType<ContractTick>(first, "The tick after the trade routes should be the first message sent").Id, "The tick should keep its identity");
+        Assert.AreEqual(1, buffer.Status.Dropped, "The trade routes should be counted as dropped");
+        Assert.Contains("Live messages dropped: 1", DroppedLines(), "The dropped message should be logged");
+        Assert.AreEqual(1, connector.AttemptCount, "The dropped message should not reconnect");
+    }
+
+    /// <summary>
     /// The number of dropped messages is logged once, at the acknowledgement after the reconnect (E5, N6).
     /// </summary>
     /// <returns>A task that completes when the test is done</returns>
@@ -1078,7 +1160,7 @@ public sealed class LiveSenderTests : IDisposable
     }
 
     /// <summary>
-    /// A server that does not support contract version 3 stops live sending: the status reads stopped with the problem,
+    /// A server that does not support contract version 4 stops live sending: the status reads stopped with the problem,
     /// the refusal is logged and no attempt follows, also after 60 seconds (E7).
     /// </summary>
     /// <returns>A task that completes when the test is done</returns>

@@ -1332,6 +1332,58 @@ public sealed class ServerStoreTests : IDisposable
     }
 
     /// <summary>
+    /// The goods of the stations are read back after the store is reopened, and a newer set replaces them with its own,
+    /// repeated, negative and extreme GUIDs and an empty direction included.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC11")]
+    public async Task ServerStoreTradeRoutesKeepGoods()
+    {
+        // Arrange
+        var databaseFile = CreateDatabaseFile();
+        var profileId = Guid.NewGuid();
+        var writer = await OpenStoreAsync(databaseFile);
+        var replaced = CreateTradeRoutes(profileId, 1, CreateRoute(4, "Replaced", "Folder", [1, 1, 1, 1], CreateStation(1, 1, 0, [99], [98])));
+        var newer = CreateTradeRoutes(profileId, 5, CreateRoute(7, RouteName, FolderName, [0, 0, 1, 0], CreateStation(180023, 2, 0, [1010017, -5, int.MaxValue], [int.MinValue, 1010017]), CreateStation(180023, 3, 0, [], [7, 7]), CreateStation(180023, 4, 0)));
+
+        await writer.StoreTradeRoutesAsync(replaced, TestContext.CancellationToken);
+
+        // Act
+        await writer.StoreTradeRoutesAsync(newer, TestContext.CancellationToken);
+
+        // Assert
+        CloseDatabases();
+
+        var reader = await OpenStoreAsync(databaseFile);
+
+        Assert.AreSequenceEqual(DescribeTradeRoutes(newer), DescribeTradeRoutes(await reader.ReadTradeRoutesAsync(profileId, TestContext.CancellationToken)), "The newer set should read back with its goods after a restart");
+    }
+
+    /// <summary>
+    /// A set at every bound of the contract, 52,428 stations and 116,508 goods, is stored and read back whole.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task ServerStoreTradeRoutesAtBoundsReadBack()
+    {
+        // Arrange
+        var profileId = Guid.NewGuid();
+        var store = await OpenInMemoryStoreAsync();
+        var message = CreateTradeRoutes(profileId, 5, CreateRoutesAtBounds());
+
+        // Act
+        var result = await store.StoreTradeRoutesAsync(message, TestContext.CancellationToken);
+
+        // Assert
+        var stored = await store.ReadTradeRoutesAsync(profileId, TestContext.CancellationToken);
+
+        Assert.AreEqual(ServerStoreOutcome.Stored, result.Outcome, "The set should be stored");
+        Assert.AreSequenceEqual(DescribeTradeRoutes(message), DescribeTradeRoutes(stored), "Every station and good should read back");
+    }
+
+    /// <summary>
     /// Creates a set of trade routes of a new identity.
     /// </summary>
     /// <param name="profileId">The profile identity</param>
@@ -1410,6 +1462,47 @@ public sealed class ServerStoreTests : IDisposable
     }
 
     /// <summary>
+    /// Creates a station of a trade route with goods.
+    /// </summary>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <param name="islandId">The island ID</param>
+    /// <param name="areaIndex">The area index</param>
+    /// <param name="loads">The goods loaded at the station</param>
+    /// <param name="unloads">The goods unloaded at the station</param>
+    /// <returns>The station</returns>
+    private static ContractTradeRouteStation CreateStation(int sessionGuid, byte islandId, byte areaIndex, IReadOnlyList<int> loads, IReadOnlyList<int> unloads)
+    {
+        return new ContractTradeRouteStation
+               {
+                   SessionGuid = sessionGuid,
+                   IslandId = islandId,
+                   AreaIndex = areaIndex,
+                   Loads = loads,
+                   Unloads = unloads
+               };
+    }
+
+    /// <summary>
+    /// Creates routes at the station and goods bounds: 52,428 stations in routes of 256, of which the first ones carry 256
+    /// goods, half in each direction, until 116,508 goods are reached.
+    /// </summary>
+    /// <returns>The routes</returns>
+    private static ContractTradeRoute[] CreateRoutesAtBounds()
+    {
+        const int stationCount = 52428;
+        const int goodsCount = 116508;
+
+        var stations = Enumerable.Range(0, stationCount).Select(index =>
+                                                                {
+                                                                    var goods = Math.Clamp(goodsCount - (index * 256), 0, 256);
+
+                                                                    return CreateStation(180023, (byte)(index % 256), 0, [.. Enumerable.Range(1, goods - (goods / 2))], [.. Enumerable.Range(1001, goods / 2)]);
+                                                                });
+
+        return [.. stations.Chunk(256).Select((chunk, index) => CreateRoute(index, "Route", "Folder", [0, 0, 1, 0], chunk))];
+    }
+
+    /// <summary>
     /// Creates a set of one route that differs from every route of <see cref="CreateEveryValueTradeRoutes" />.
     /// </summary>
     /// <param name="profileId">The profile identity</param>
@@ -1442,7 +1535,7 @@ public sealed class ServerStoreTests : IDisposable
 
         return [
                    $"{routes.Id} {routes.ProfileId} {routes.ReceiveTime.UtcTicks} {routes.ReceiveTime.Offset}",
-                   .. routes.Routes.Select(route => $"{route.Id} {route.Name.Length}:{route.Name} {route.Folder.Length}:{route.Folder} {route.MajorProblems} {route.MinorProblems} {route.Ships} {route.LostShips} [{string.Join(" ", route.Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}"))}]")
+                   .. routes.Routes.Select(route => $"{route.Id} {route.Name.Length}:{route.Name} {route.Folder.Length}:{route.Folder} {route.MajorProblems} {route.MinorProblems} {route.Ships} {route.LostShips} [{string.Join(" ", route.Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}/L{string.Join(",", station.Loads)}/U{string.Join(",", station.Unloads)}"))}]")
                ];
     }
 

@@ -15,7 +15,7 @@ public sealed class ContractWriterTests
     /// <summary>
     /// The fixed text of a message that breaks a value rule.
     /// </summary>
-    private const string InvalidText = "Contract message breaks a rule of contract version 3";
+    private const string InvalidText = "Contract message breaks a rule of contract version 4";
 
     /// <summary>
     /// The fixed text of a message above a size bound.
@@ -214,6 +214,10 @@ public sealed class ContractWriterTests
                                                                                                                        ["route name null"] = (ContractErrorKind.Invalid, () => TradeRoutes(Route(7, null!, "North", [1, 2, 3, 4], Station(1, 1, 0)))),
                                                                                                                        ["folder null"] = (ContractErrorKind.Invalid, () => TradeRoutes(Route(7, "Via", null!, [1, 2, 3, 4], Station(1, 1, 0)))),
                                                                                                                        ["route name with a lone surrogate"] = (ContractErrorKind.Invalid, () => TradeRoutes(Route(7, "Vi" + (char)0xD800, "North", [1, 2, 3, 4], Station(1, 1, 0)))),
+                                                                                                                       ["station loads null"] = (ContractErrorKind.Invalid, () => TradeRoutes(Route(7, "Via", "North", [1, 2, 3, 4], Station(1, 1, 0, null!, [])))),
+                                                                                                                       ["station unloads null"] = (ContractErrorKind.Invalid, () => TradeRoutes(Route(7, "Via", "North", [1, 2, 3, 4], Station(1, 1, 0, [], null!)))),
+                                                                                                                       ["257 goods in one station"] = (ContractErrorKind.TooLarge, () => TradeRoutes(Route(7, "Via", "North", [1, 2, 3, 4], Station(1, 1, 0, [.. Enumerable.Range(1, 129)], [.. Enumerable.Range(1, 128)])))),
+                                                                                                                       ["116,509 station goods in a message"] = (ContractErrorKind.TooLarge, () => TradeRoutes(Route(7, "Via", "North", [1, 2, 3, 4], StationsOfGoods(ContractReader.MaxRouteGoods + 1)[..256]), Route(7, "Via", "North", [1, 2, 3, 4], StationsOfGoods(ContractReader.MaxRouteGoods + 1)[256..]))),
                                                                                                                        ["folder with a lone surrogate"] = (ContractErrorKind.Invalid, () => TradeRoutes(Route(7, "Via", string.Concat((char)0xDC00, "North"), [1, 2, 3, 4], Station(1, 1, 0)))),
                                                                                                                        ["token of 1,025 bytes"] = (ContractErrorKind.TooLarge, () => Hello(new string('a', 1025), "0.3.0", _profileA, "Alice")),
                                                                                                                        ["profile name of 1,026 bytes"] = (ContractErrorKind.TooLarge, () => Hello("t", "0.3.0", _profileA, new string('ä', 513))),
@@ -404,8 +408,8 @@ public sealed class ContractWriterTests
             yield return new object?[] { Acknowledgement(_id, null, null, Icon, IconTwo), null };
             yield return new object?[] { Acknowledgement(_id, null, null, MissingIcons(ContractReader.MaxMissingIcons)), null };
             yield return new object?[] { Acknowledgement(_id, ContractAcknowledgementRefusal.Malformed, null), "Contract message is malformed" };
-            yield return new object?[] { Acknowledgement(_id, ContractAcknowledgementRefusal.UnsupportedVersion, 1), "Contract version 1 is not supported; supported: 3" };
-            yield return new object?[] { Acknowledgement(_id, ContractAcknowledgementRefusal.UnsupportedVersion, -7), "Contract version -7 is not supported; supported: 3" };
+            yield return new object?[] { Acknowledgement(_id, ContractAcknowledgementRefusal.UnsupportedVersion, 1), "Contract version 1 is not supported; supported: 4" };
+            yield return new object?[] { Acknowledgement(_id, ContractAcknowledgementRefusal.UnsupportedVersion, -7), "Contract version -7 is not supported; supported: 4" };
             yield return new object?[] { Acknowledgement(_id, ContractAcknowledgementRefusal.Invalid, null), InvalidText };
             yield return new object?[] { Acknowledgement(_id, ContractAcknowledgementRefusal.TooLarge, null), TooLargeText };
             yield return new object?[] { Acknowledgement(_id, ContractAcknowledgementRefusal.CatalogMalformed, null), "Catalog document is malformed" };
@@ -422,11 +426,11 @@ public sealed class ContractWriterTests
     {
         get
         {
-            yield return new object[] { Refused(ContractHelloRefusal.UnsupportedVersion, 1, 3), "{\"type\":\"helloRefused\",\"contractVersion\":3,\"reason\":\"unsupportedVersion\",\"receivedVersion\":1,\"supportedVersions\":[3]}" };
-            yield return new object[] { Refused(ContractHelloRefusal.TokenRefused, 3, 3), "{\"type\":\"helloRefused\",\"contractVersion\":3,\"reason\":\"tokenRefused\",\"receivedVersion\":3,\"supportedVersions\":[3]}" };
-            yield return new object[] { Refused(ContractHelloRefusal.CompanionConnected, 3, 3), "{\"type\":\"helloRefused\",\"contractVersion\":3,\"reason\":\"companionConnected\",\"receivedVersion\":3,\"supportedVersions\":[3]}" };
-            yield return new object[] { Hello(null, "0.3.0", _profileA, "Alice"), $"{{\"type\":\"hello\",\"contractVersion\":3,\"token\":null,\"companionVersion\":\"0.3.0\",\"profileId\":\"{ProfileAText}\",\"profileName\":\"Alice\"}}" };
-            yield return new object[] { Hello("secret", "0.3.0", _profileA, "Alice"), $"{{\"type\":\"hello\",\"contractVersion\":3,\"token\":\"secret\",\"companionVersion\":\"0.3.0\",\"profileId\":\"{ProfileAText}\",\"profileName\":\"Alice\"}}" };
+            yield return new object[] { Refused(ContractHelloRefusal.UnsupportedVersion, 1, 3), "{\"type\":\"helloRefused\",\"contractVersion\":4,\"reason\":\"unsupportedVersion\",\"receivedVersion\":1,\"supportedVersions\":[3]}" };
+            yield return new object[] { Refused(ContractHelloRefusal.TokenRefused, 3, 3), "{\"type\":\"helloRefused\",\"contractVersion\":4,\"reason\":\"tokenRefused\",\"receivedVersion\":3,\"supportedVersions\":[3]}" };
+            yield return new object[] { Refused(ContractHelloRefusal.CompanionConnected, 3, 3), "{\"type\":\"helloRefused\",\"contractVersion\":4,\"reason\":\"companionConnected\",\"receivedVersion\":3,\"supportedVersions\":[3]}" };
+            yield return new object[] { Hello(null, "0.3.0", _profileA, "Alice"), $"{{\"type\":\"hello\",\"contractVersion\":4,\"token\":null,\"companionVersion\":\"0.3.0\",\"profileId\":\"{ProfileAText}\",\"profileName\":\"Alice\"}}" };
+            yield return new object[] { Hello("secret", "0.3.0", _profileA, "Alice"), $"{{\"type\":\"hello\",\"contractVersion\":4,\"token\":\"secret\",\"companionVersion\":\"0.3.0\",\"profileId\":\"{ProfileAText}\",\"profileName\":\"Alice\"}}" };
         }
     }
 
@@ -544,7 +548,7 @@ public sealed class ContractWriterTests
 
         // Assert
         Assert.IsNull(written.Error, "The profile merge should be written");
-        Assert.AreEqual("{\"type\":\"profileMerge\",\"contractVersion\":3,\"id\":\"11111111-2222-4333-8444-555555555555\",\"profileId\":\"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\",\"targetProfileId\":\"bbbbbbbb-cccc-4ddd-8eee-ffffffffffff\"}", Encoding.UTF8.GetString(written.Utf8Json.Span), "The profile merge should be written with its identity, source and target only");
+        Assert.AreEqual("{\"type\":\"profileMerge\",\"contractVersion\":4,\"id\":\"11111111-2222-4333-8444-555555555555\",\"profileId\":\"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee\",\"targetProfileId\":\"bbbbbbbb-cccc-4ddd-8eee-ffffffffffff\"}", Encoding.UTF8.GetString(written.Utf8Json.Span), "The profile merge should be written with its identity, source and target only");
     }
 
     /// <summary>
@@ -563,7 +567,7 @@ public sealed class ContractWriterTests
 
         // Assert
         Assert.IsNull(written.Error, "The profile deletion should be written");
-        Assert.AreEqual($"{{\"type\":\"profileDeletion\",\"contractVersion\":3,\"id\":\"11111111-2222-4333-8444-555555555555\",\"profileId\":\"{ProfileAText}\"}}", Encoding.UTF8.GetString(written.Utf8Json.Span), "The profile deletion should be written with its identity and its profile only");
+        Assert.AreEqual($"{{\"type\":\"profileDeletion\",\"contractVersion\":4,\"id\":\"11111111-2222-4333-8444-555555555555\",\"profileId\":\"{ProfileAText}\"}}", Encoding.UTF8.GetString(written.Utf8Json.Span), "The profile deletion should be written with its identity and its profile only");
     }
 
     /// <summary>
@@ -1054,6 +1058,26 @@ public sealed class ContractWriterTests
         Assert.AreEqual(ContractErrorKind.TooLarge, written.Error.Kind, $"The message should be refused as too large: {label}");
         Assert.AreEqual(TooLargeText, written.Error.Text, $"The refusal should have the fixed text: {label}");
         Assert.IsTrue(written.Utf8Json.IsEmpty, $"A refused message should write nothing: {label}");
+    }
+
+    /// <summary>
+    /// A station is written with the goods it loads and unloads after its island key, in their order and with repeats.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public void ContractWriterWritesStationGoods()
+    {
+        // Arrange
+        var message = TradeRoutes(Route(7, "Via", "North", [1, 2, 3, 4], Station(180023, 1, 0, [1010017, -5, 1010017], [int.MinValue]), Station(180023, 2, 0, [], [])));
+        var receiveTime = _time.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture);
+        var expected = $"{{\"type\":\"tradeRoutes\",\"contractVersion\":4,\"id\":\"{_id}\",\"profileId\":\"{ProfileAText}\",\"receiveTime\":\"{receiveTime}\",\"routes\":[{{\"id\":7,\"name\":\"Via\",\"folder\":\"North\",\"majorProblems\":1,\"minorProblems\":2,\"ships\":3,\"lostShips\":4,\"stations\":[{{\"sessionGuid\":180023,\"islandId\":1,\"areaIndex\":0,\"loads\":[1010017,-5,1010017],\"unloads\":[-2147483648]}},{{\"sessionGuid\":180023,\"islandId\":2,\"areaIndex\":0,\"loads\":[],\"unloads\":[]}}]}}]}}";
+
+        // Act
+        var written = ContractWriter.Write(message);
+
+        // Assert
+        Assert.IsNull(written.Error, "The message should be written");
+        Assert.AreEqual(expected, Encoding.UTF8.GetString(written.Utf8Json.Span), "Each station should be written with its goods by direction");
     }
 
     /// <summary>
@@ -1577,6 +1601,37 @@ public sealed class ContractWriterTests
     }
 
     /// <summary>
+    /// Builds a station of a trade route with goods.
+    /// </summary>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <param name="islandId">The island ID</param>
+    /// <param name="areaIndex">The area index</param>
+    /// <param name="loads">The goods loaded at the station</param>
+    /// <param name="unloads">The goods unloaded at the station</param>
+    /// <returns>The station</returns>
+    private static ContractTradeRouteStation Station(int sessionGuid, byte islandId, byte areaIndex, IReadOnlyList<int> loads, IReadOnlyList<int> unloads)
+    {
+        return new ContractTradeRouteStation
+               {
+                   SessionGuid = sessionGuid,
+                   IslandId = islandId,
+                   AreaIndex = areaIndex,
+                   Loads = loads,
+                   Unloads = unloads
+               };
+    }
+
+    /// <summary>
+    /// Builds stations of 256 loaded goods and a last one for the rest of a total.
+    /// </summary>
+    /// <param name="total">The number of goods</param>
+    /// <returns>The stations</returns>
+    private static ContractTradeRouteStation[] StationsOfGoods(int total)
+    {
+        return [.. Enumerable.Range(0, (total + 255) / 256).Select(index => Station(1, 1, 0, [.. Enumerable.Range(1, Math.Min(256, total - (index * 256)))], []))];
+    }
+
+    /// <summary>
     /// Splits a number of stations into routes of 256 stations and one last route for the rest.
     /// </summary>
     /// <param name="total">The number of stations</param>
@@ -1664,7 +1719,7 @@ public sealed class ContractWriterTests
     /// <returns>The description</returns>
     private static string DescribeRoute(ContractTradeRoute route)
     {
-        return $"{route.Id}/{Text(route.Name)}/{Text(route.Folder)}/{route.MajorProblems}/{route.MinorProblems}/{route.Ships}/{route.LostShips}[{string.Join(" ", route.Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}"))}]";
+        return $"{route.Id}/{Text(route.Name)}/{Text(route.Folder)}/{route.MajorProblems}/{route.MinorProblems}/{route.Ships}/{route.LostShips}[{string.Join(" ", route.Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}/L{string.Join(",", station.Loads)}/U{string.Join(",", station.Unloads)}"))}]";
     }
 
     /// <summary>
