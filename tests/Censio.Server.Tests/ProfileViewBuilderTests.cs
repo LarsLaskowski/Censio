@@ -783,6 +783,49 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// On the trade routes page's view, each route holds the distinct product GUIDs its stations load or unload in station
+    /// order without GUID 0, and the set holds one good per distinct GUID with its name, fallback and stored icon.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public void ProfileViewBuilderTradeRoutesHoldDistinctGoods()
+    {
+        // Arrange
+        var catalog = CreateCatalog(GoodEntry(1001, "Bread", "Brot", StoredIcon), GoodEntry(1002, "Fish", "Fisch", MissingIcon));
+        var state = CreateState(CreateTick(TickIsland(10, 1, "A", Entry(1, 1, 1f)), TickIsland(10, 2, "B", Entry(1, 1, 1f))));
+        var withRoutes = WithRoutes(state,
+                                    TradeRoute(1, "Carries", 0, 0, GoodsStation(10, 1, [1002, 0, 1001], [1003]), GoodsStation(10, 2, [1001], [1004, 1002])),
+                                    TradeRoute(2, "Empty", 0, 0, GoodsStation(10, 1, [0], [])),
+                                    TradeRoute(3, "Unloads", 0, 0, GoodsStation(10, 2, [], [1005, 1003, 1005])));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes,
+                                            catalog,
+                                            new HashSet<string>(StringComparer.Ordinal)
+                                            {
+                                                MissingIcon
+                                            },
+                                            null,
+                                            true);
+
+        // Assert
+        var shown = view.TradeRoutes;
+
+        Assert.IsNotNull(shown, "The view should carry the trade routes, or the test would prove less");
+        Assert.AreSequenceEqual(PageTestHost.Expect("1002,1001,1003,1004", string.Empty, "1005,1003"), [.. shown.Routes.Select(route => string.Join(',', route.Goods))], "Each route should hold its distinct goods in station order without GUID 0");
+
+        string[] expected = [
+                                $"1001 Bread|Brot {StoredIcon}",
+                                "1002 Fish|Fisch <none>",
+                                "1003 Good 1003|Ware 1003 <none>",
+                                "1004 Good 1004|Ware 1004 <none>",
+                                "1005 Good 1005|Ware 1005 <none>"
+                            ];
+
+        Assert.AreSequenceEqual(expected, [.. shown.Goods.OrderBy(good => good.ProductGuid).Select(good => $"{good.ProductGuid} {good.Name.English}|{good.Name.German} {good.IconReference ?? "<none>"}")], "The set should hold one good per distinct GUID with its name and stored icon");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>

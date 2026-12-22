@@ -422,6 +422,38 @@ public sealed class PageNamesTests
     }
 
     /// <summary>
+    /// While a filter is set, the first figure gives the listed and the total number of routes with the label of the total,
+    /// the problem figure counts the listed routes only and the sentence names both numbers.
+    /// </summary>
+    /// <param name="language">The language</param>
+    /// <param name="counts">The major problems, minor problems and lost ships of each listed route, separated by commas</param>
+    /// <param name="repeat">The number of times the listed routes are repeated</param>
+    /// <param name="total">The number of all routes</param>
+    /// <param name="expected">The sentence, route count, route label, problem count, problem label and problem flag, joined by <c>|</c></param>
+    [TestMethod]
+    [TestCategory("AC8")]
+    [DataRow(UiLanguage.English, "0/0/0,1/0/0", 1, 62, "2 of 62 trade routes, 1 with problems or lost ships.|2 of 62|Trade routes|1|with problems or lost ships|True")]
+    [DataRow(UiLanguage.German, "0/0/0,1/0/0", 1, 62, "2 von 62 Handelsrouten, 1 mit Problemen oder verlorenen Schiffen.|2 von 62|Handelsrouten|1|mit Problemen oder verlorenen Schiffen|True")]
+    [DataRow(UiLanguage.English, "0/0/0", 1, 62, "1 of 62 trade routes, 0 with problems or lost ships.|1 of 62|Trade routes|0|with problems or lost ships|False")]
+    [DataRow(UiLanguage.English, "0/0/0", 1, 1, "1 of 1 trade route, 0 with problems or lost ships.|1 of 1|Trade route|0|with problems or lost ships|False")]
+    [DataRow(UiLanguage.German, "0/0/0", 1, 1, "1 von 1 Handelsroute, 0 mit Problemen oder verlorenen Schiffen.|1 von 1|Handelsroute|0|mit Problemen oder verlorenen Schiffen|False")]
+    [DataRow(UiLanguage.English, "0/0/0", 0, 1000, "0 of 1,000 trade routes, 0 with problems or lost ships.|0 of 1,000|Trade routes|0|with problems or lost ships|False")]
+    [DataRow(UiLanguage.German, "0/0/0", 0, 1000, "0 von 1.000 Handelsrouten, 0 mit Problemen oder verlorenen Schiffen.|0 von 1.000|Handelsrouten|0|mit Problemen oder verlorenen Schiffen|False")]
+    public void PageNamesFilteredTradeRoutesSummaryGivesBothCounts(UiLanguage language, string counts, int repeat, int total, string expected)
+    {
+        // Arrange
+        var listed = CreateTradeRoutes(counts, repeat);
+
+        // Act
+        var summary = PageNames.FilteredTradeRoutesSummary(listed, total, language);
+
+        // Assert
+        var shown = string.Join('|', summary.Sentence, summary.RouteCount, summary.RouteLabel, summary.ProblemCount, summary.ProblemLabel, summary.HasProblems);
+
+        Assert.AreEqual(expected, shown, "The summary should give the listed and the total number of routes and count the listed problems");
+    }
+
+    /// <summary>
     /// An empty route name shows the unnamed-route text, an empty folder a dash, a station no island list names
     /// <c>Island &lt;session GUID&gt;/&lt;island ID&gt;/&lt;area index&gt;</c> and an island with an empty name the
     /// unnamed-island text, in the shown language; other names stay as they are.
