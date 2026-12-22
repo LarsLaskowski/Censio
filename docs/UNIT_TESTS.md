@@ -45,6 +45,7 @@ each: the double, where it lives and what it stands in for; how it behaves is re
 - `FrameRenderer` (`tests/Censio.Server.Tests/FrameRenderer.cs`) — a `Renderer` that gives the strings of a component's render tree frames.
 - `CascadedLanguageProbe` (`tests/Censio.Server.Tests/CascadedLanguageProbe.cs`) — a page, for what `MainLayout` cascades.
 - `GoodsSearchProbe` (`tests/Censio.Server.Tests/GoodsSearchProbe.cs`) — the real `GoodsSearch` page that also gives the goods search of its shown view, for what the page keeps, and counts the matches.
+- `TradeRoutesProbe` (`tests/Censio.Server.Tests/TradeRoutesProbe.cs`) — the real `TradeRoutes` page that counts the builds of its filter options.
 - `InMemoryDuplexStream` (`tests/Censio.Server.Tests/InMemoryDuplexStream.cs`, linked into the Companion tests) — a connection end, for real `WebSocket` pairs.
 - `FailingWebSocketFeature` (`tests/Censio.Server.Tests/FailingWebSocketFeature.cs`) — an `IHttpWebSocketFeature` failing every accept.
 - `FakeStartupEntryStore` (`tests/Censio.Companion.Core.Tests/FakeStartupEntryStore.cs`) — models `RegistryStartupEntryStore` (checked against the .NET 11 `RegistryKey` source).
