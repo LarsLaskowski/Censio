@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Censio.Server.Tests;
 
 /// <summary>
@@ -458,6 +460,70 @@ public sealed class PageAddressTests
 
         // Assert
         Assert.AreEqual(expected, link, $"The goods entry on '{relativePath}' should lead to {expected}");
+    }
+
+    /// <summary>
+    /// The link to a route names it by its ID alone, in the fragment the page reads back, and the link to an island's
+    /// section names the section.
+    /// </summary>
+    /// <param name="routeId">The route ID</param>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(0)]
+    [DataRow(7)]
+    [DataRow(-5)]
+    [DataRow(int.MaxValue)]
+    [DataRow(int.MinValue)]
+    public void PageAddressTradeRouteFragmentReadsBack(int routeId)
+    {
+        // Arrange
+        var profile = new Guid("11111111-1111-4111-8111-111111111111");
+        var island = new IslandKey(3245, 1, 0);
+
+        // Act
+        var link = PageAddress.TradeRouteLink(profile, routeId);
+        var isRead = PageAddress.TryParseTradeRoute("http://localhost" + link, out var read);
+        var sectionLink = PageAddress.IslandRoutesLink(profile, island);
+
+        // Assert
+        var number = routeId.ToString(CultureInfo.InvariantCulture);
+
+        Assert.AreEqual($"/profiles/{profile}/trade-routes#route-{number}", link, "The link should carry the route's ID alone");
+        Assert.AreEqual($"route-{number}", PageAddress.TradeRouteTarget(routeId), "The target should be the fragment of the link");
+        Assert.IsTrue(isRead, "The fragment of the link should be read");
+        Assert.AreEqual(routeId, read, "The ID should read back");
+        Assert.AreEqual($"/profiles/{profile}/islands/3245/1/0#trade-routes", sectionLink, "The section link should be the island's address with the section's fragment");
+        Assert.AreEqual("trade-routes", PageAddress.TradeRoutesSection, "The section's ID should be the fragment");
+        Assert.IsTrue(PageAddress.IsTradeRoutesSection("http://localhost" + sectionLink), "The section link should name the section");
+        Assert.IsFalse(PageAddress.IsTradeRoutesSection("http://localhost" + link), "A route link should not name the section");
+    }
+
+    /// <summary>
+    /// Only a fragment of exactly the form of a route link names a route.
+    /// </summary>
+    /// <param name="address">The address</param>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("http://localhost/trade-routes")]
+    [DataRow("http://localhost/trade-routes#route-")]
+    [DataRow("http://localhost/trade-routes#route-abc")]
+    [DataRow("http://localhost/trade-routes#route-5x")]
+    [DataRow("http://localhost/trade-routes#route-+5")]
+    [DataRow("http://localhost/trade-routes#route- 5")]
+    [DataRow("http://localhost/trade-routes#route-2147483648")]
+    [DataRow("http://localhost/trade-routes#route-00000000005")]
+    [DataRow("http://localhost/trade-routes#Route-5")]
+    [DataRow("http://localhost/trade-routes#trade-routes")]
+    [DataRow("http://localhost/trade-routes?route-5")]
+    public void PageAddressTryParseTradeRouteRefusesOtherFragments(string? address)
+    {
+        // Act
+        var isRead = PageAddress.TryParseTradeRoute(address, out _);
+
+        // Assert
+        Assert.IsFalse(isRead, "Only the form of a route link should name a route");
     }
 
     #endregion // Methods

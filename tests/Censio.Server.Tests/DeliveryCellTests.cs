@@ -1,0 +1,280 @@
+using AngleSharp.Dom;
+
+using Bunit;
+
+using Censio.Server.Components;
+
+using Microsoft.AspNetCore.Components;
+
+using MudBlazor.Services;
+
+using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
+
+namespace Censio.Server.Tests;
+
+/// <summary>
+/// Tests for <see cref="DeliveryCell" />.
+/// </summary>
+[TestClass]
+public sealed class DeliveryCellTests
+{
+    #region Fields
+
+    /// <summary>
+    /// The profile of the tests.
+    /// </summary>
+    private static readonly Guid _profile = new("11111111-1111-4111-8111-111111111111");
+
+    #endregion // Fields
+
+    #region Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DeliveryCellTests" /> class.
+    /// </summary>
+    /// <param name="testContext">The test context</param>
+    public DeliveryCellTests(TestContext testContext)
+    {
+        TestContext = testContext;
+    }
+
+    #endregion // Constructors
+
+    #region Properties
+
+    /// <summary>
+    /// Gets the test context.
+    /// </summary>
+    public TestContext TestContext { get; }
+
+    #endregion // Properties
+
+    #region Methods
+
+    /// <summary>
+    /// Of more than three routes the first three of the trade routes page's order are named, each linked with the islands it
+    /// loads at, then the number of the others; an island without a name is named by the page's fallback.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="zulu">The first block</param>
+    /// <param name="echo">The second block</param>
+    /// <param name="beta">The third block</param>
+    /// <param name="more">The text of the others</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(UiLanguage.English, "Zulu from Sepat", "Echo from Island 20/3/0, Sepat", "Beta from Sepat", "and 2 more")]
+    [DataRow(UiLanguage.German, "Zulu von Sepat", "Echo von Insel 20/3/0, Sepat", "Beta von Sepat", "und 2 weitere")]
+    public async Task DeliveryCellShowsThreeRoutesThenCount(UiLanguage language, string zulu, string echo, string beta, string more)
+    {
+        // Arrange
+        await using var context = CreateContext();
+        var sepat = Stop(1, "Sepat");
+        RouteDelivery[] deliveries = [
+                                         Delivery(1, "Calm", 0, 0, sepat),
+                                         Delivery(2, "Zulu", 1, 0, sepat),
+                                         Delivery(3, "Beta", 0, 0, sepat),
+                                         Delivery(4, "Delta", 0, 0, sepat),
+                                         Delivery(5, "Echo", 0, 1, Stop(3, null), sepat)
+                                     ];
+
+        // Act
+        var cell = Render(context, language, deliveries);
+
+        // Assert
+        var text = Normalize(string.Concat(cell.Nodes.Select(node => node.TextContent)));
+
+        Assert.AreSequenceEqual(PageTestHost.Expect(zulu, echo, beta), Blocks(cell), "The first three routes in page order should be named with their sources");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"/profiles/{_profile}/trade-routes#route-2", $"/profiles/{_profile}/trade-routes#route-5", $"/profiles/{_profile}/trade-routes#route-3"), [.. cell.FindAll("a").Select(link => link.GetAttribute("href") ?? string.Empty)], "Each route name should link to the trade routes page");
+        Assert.EndsWith(more, text, "The other routes should be counted");
+        Assert.DoesNotContain("Calm", text, "A fourth route should not be named");
+    }
+
+    /// <summary>
+    /// A route that no other island loads the good for stands alone, without the word before the islands.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(UiLanguage.English)]
+    [DataRow(UiLanguage.German)]
+    public async Task DeliveryCellWithoutSourceShowsNameAlone(UiLanguage language)
+    {
+        // Arrange
+        await using var context = CreateContext();
+
+        // Act
+        var cell = Render(context, language, Delivery(1, "Barley - Copper", 0, 0));
+
+        // Assert
+        Assert.AreEqual("Barley - Copper", Normalize(string.Concat(cell.Nodes.Select(node => node.TextContent))), "The route should stand alone");
+    }
+
+    /// <summary>
+    /// A good in deficit that no route delivers shows the plain text, without a link or a problem colour.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="expected">The text</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(UiLanguage.English, "No route")]
+    [DataRow(UiLanguage.German, "Keine Route")]
+    public async Task DeliveryCellWithoutRouteShowsPlainText(UiLanguage language, string expected)
+    {
+        // Arrange
+        await using var context = CreateContext();
+
+        // Act
+        var cell = Render(context, language);
+
+        // Assert
+        Assert.AreEqual(expected, Normalize(string.Concat(cell.Nodes.Select(node => node.TextContent))), "The cell should say that no route delivers");
+        Assert.IsEmpty(cell.FindAll("a, .mud-error-text, .mud-warning-text"), "The text should have no link and no problem colour");
+    }
+
+    /// <summary>
+    /// Route and island names that look like markup appear as text.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC14")]
+    public async Task DeliveryCellMarkupNamesShownAsText()
+    {
+        // Arrange
+        await using var context = CreateContext();
+
+        // Act
+        var cell = Render(context, UiLanguage.English, Delivery(1, "<b>R</b>", 0, 0, Stop(1, "<img src=x>")));
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("<b>R</b> from <img src=x>"), Blocks(cell), "The names should appear as text");
+        Assert.IsEmpty(cell.FindAll("b, img"), "No name should become markup");
+    }
+
+    /// <summary>
+    /// Each name is a text of its own in the render tree, the string of the view itself, and no frame holds it joined with
+    /// other text.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task DeliveryCellRendersEachSourceNameAsOwnText()
+    {
+        // Arrange
+        await using var context = CreateContext();
+        await using var renderer = new FrameRenderer(context.Services);
+        var sepat = string.Concat("Sep", "at");
+        var latium = string.Concat("Lat", "ium");
+        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+                                                      {
+                                                          [nameof(DeliveryCell.ProfileId)] = _profile,
+                                                          [nameof(DeliveryCell.Deliveries)] = new[] { Delivery(1, "R", 0, 0, Stop(1, sepat), Stop(2, latium)) },
+                                                          [nameof(DeliveryCell.Language)] = UiLanguage.English,
+                                                          [nameof(DeliveryCell.Texts)] = UiTexts.For(UiLanguage.English)
+                                                      });
+
+        // Act
+        var strings = await renderer.RenderStringsAsync<DeliveryCell>(parameters);
+
+        // Assert
+        Assert.Contains(text => ReferenceEquals(text, sepat), strings, "The first source name should be a text of its own, the view's string");
+        Assert.Contains(text => ReferenceEquals(text, latium), strings, "The second source name should be a text of its own, the view's string");
+        Assert.IsEmpty(strings.Where(text => (text.Contains(sepat, StringComparison.Ordinal) && ReferenceEquals(text, sepat) == false) || (text.Contains(latium, StringComparison.Ordinal) && ReferenceEquals(text, latium) == false)).ToList(), "No frame should hold a joined or copied text");
+    }
+
+    /// <summary>
+    /// Creates a bUnit context with MudBlazor's services.
+    /// </summary>
+    /// <returns>The context</returns>
+    private static BunitContext CreateContext()
+    {
+        var context = new BunitContext();
+
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+
+        return context;
+    }
+
+    /// <summary>
+    /// Renders the cell.
+    /// </summary>
+    /// <param name="context">The context</param>
+    /// <param name="language">The language shown</param>
+    /// <param name="deliveries">The deliveries</param>
+    /// <returns>The rendered cell</returns>
+    private static IRenderedComponent<DeliveryCell> Render(BunitContext context, UiLanguage language, params RouteDelivery[] deliveries)
+    {
+        return context.Render<DeliveryCell>(parameters => parameters.Add(cell => cell.ProfileId, _profile)
+                                                                    .Add(cell => cell.Deliveries, deliveries)
+                                                                    .Add(cell => cell.Language, language)
+                                                                    .Add(cell => cell.Texts, UiTexts.For(language)));
+    }
+
+    /// <summary>
+    /// Creates a delivery of a route with one ship and its sources.
+    /// </summary>
+    /// <param name="id">The route ID</param>
+    /// <param name="name">The route name</param>
+    /// <param name="majorProblems">The major problems</param>
+    /// <param name="lostShips">The lost ships</param>
+    /// <param name="sources">The sources</param>
+    /// <returns>The delivery</returns>
+    private static RouteDelivery Delivery(int id, string name, int majorProblems, int lostShips, params TradeRouteStop[] sources)
+    {
+        return new RouteDelivery
+               {
+                   Route = new TradeRouteView
+                           {
+                               Id = id,
+                               Name = name,
+                               Folder = "F",
+                               MajorProblems = majorProblems,
+                               MinorProblems = 0,
+                               Ships = 1,
+                               LostShips = lostShips,
+                               Stations = sources
+                           },
+                   Sources = sources
+               };
+    }
+
+    /// <summary>
+    /// Creates a stop of session 20.
+    /// </summary>
+    /// <param name="islandId">The island ID</param>
+    /// <param name="name">The name, or <see langword="null" /></param>
+    /// <returns>The stop</returns>
+    private static TradeRouteStop Stop(byte islandId, string? name)
+    {
+        return new TradeRouteStop
+               {
+                   Island = new IslandKey(20, islandId, 0),
+                   Name = name
+               };
+    }
+
+    /// <summary>
+    /// Gives the text of the block of each linked route.
+    /// </summary>
+    /// <param name="cell">The rendered cell</param>
+    /// <returns>The texts</returns>
+    private static List<string> Blocks(IRenderedComponent<DeliveryCell> cell)
+    {
+        return [.. cell.FindAll("a").Select(link => Normalize(link.Closest("div, p, li")?.TextContent ?? string.Empty))];
+    }
+
+    /// <summary>
+    /// Collapses the white space of a text.
+    /// </summary>
+    /// <param name="text">The text</param>
+    /// <returns>The text with single spaces</returns>
+    private static string Normalize(string text)
+    {
+        return string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    #endregion // Methods
+}

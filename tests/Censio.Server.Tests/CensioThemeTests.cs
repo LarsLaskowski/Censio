@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 using MudBlazor;
 using MudBlazor.Utilities;
@@ -132,6 +133,31 @@ public sealed class CensioThemeTests
         Assert.AreEqual(byte.MaxValue, delta.A, $"{deltaColorName} of the {theme} palette should be opaque");
         Assert.AreEqual(byte.MaxValue, background.A, $"{backgroundName} of the {theme} palette should be opaque");
         Assert.IsGreaterThanOrEqualTo(TextContrast, ContrastRatio(delta, background), $"{deltaColorName} on {backgroundName} of the {theme} palette should reach {TextContrast}:1");
+    }
+
+    /// <summary>
+    /// The highlighted route row has the drawer background and a bar in the primary colour, and its text and problem counts
+    /// reach the text contrast of WCAG 2.1 AA on that background in both themes.
+    /// </summary>
+    /// <param name="theme">The theme whose palette is checked</param>
+    [TestMethod]
+    [TestCategory("AC14")]
+    [DataRow(UiTheme.Light)]
+    [DataRow(UiTheme.Dark)]
+    public void CensioThemeHighlightedRowMeetsContrast(UiTheme theme)
+    {
+        // Arrange
+        var style = RepositoryDocument.Read("src/Censio.Server/wwwroot/css/censio.css");
+
+        // Act
+        var declarations = string.Concat(Regex.Matches(style, @"[^{}]*\.censio-route-highlight[^{}]*\{([^{}]*)\}", RegexOptions.None, TimeSpan.FromSeconds(1)).Select(match => match.Groups[1].Value));
+        var palette = SelectPalette(CensioTheme.Create(), theme);
+
+        // Assert
+        Assert.MatchesRegex(@"background(-color)?\s*:\s*var\(--mud-palette-drawer-background\)", declarations, "The highlighted row should have the drawer background");
+        Assert.Contains("var(--mud-palette-primary)", declarations, "The highlighted row should have its bar in the primary colour");
+        Assert.IsGreaterThanOrEqualTo(TextContrast, ContrastRatio(palette.TextPrimary, palette.DrawerBackground), $"The row's text should reach {TextContrast}:1 in the {theme} theme");
+        Assert.IsGreaterThanOrEqualTo(TextContrast, ContrastRatio(palette.Error, palette.DrawerBackground), $"The row's problem counts should reach {TextContrast}:1 in the {theme} theme");
     }
 
     /// <summary>

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using AngleSharp.Dom;
 
 using Bunit;
@@ -10,6 +12,7 @@ using Censio.Server.Components;
 using Censio.Server.Components.Pages;
 using Censio.Server.Data;
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,6 +32,11 @@ public sealed class TradeRoutesTests
     /// The text of an empty folder and of a route without stations.
     /// </summary>
     private const string Dash = "–";
+
+    /// <summary>
+    /// How long a test waits to see that nothing changes, in milliseconds.
+    /// </summary>
+    private const int NegativeWaitMilliseconds = 400;
 
     /// <summary>
     /// The session GUID of the listed island of the tests.
@@ -624,6 +632,65 @@ public sealed class TradeRoutesTests
     }
 
     /// <summary>
+    /// Every row of the route the address names is highlighted and marked current, the first carries the fragment's ID, and
+    /// the page scrolls to it once.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task TradeRoutesAddressedRouteIsHighlighted()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, Route(7, "Alpha", "F", (0, 0, 1, 0)), Route(8, "Beta", "F", (0, 0, 1, 0)), Route(7, "Gamma", "F", (0, 0, 1, 0))));
+        NavigateToRoute(host, 7);
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 3, PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should scroll once"), PageTestHost.WaitBound);
+
+        var rows = page.FindAll("tbody tr");
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|highlighted|true|route-7", "Beta|||", "Gamma|highlighted|true|"), DescribeHighlight(rows), "Both rows of the ID should be highlighted and the first should carry the ID");
+        Assert.AreEqual("route-7", host.Context.JSInterop.Invocations["censio.scrollToElement"][0].Arguments[0], "The page should scroll to the first highlighted row");
+    }
+
+    /// <summary>
+    /// A later set keeps the highlight and does not scroll again.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task TradeRoutesUpdateDoesNotScrollAgain()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, Route(7, "Beta", "F", (0, 0, 1, 0))));
+        NavigateToRoute(host, 7);
+
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should scroll once"), PageTestHost.WaitBound);
+
+        // Act
+        await StoreRoutesAsync(host, Message(_firstProfile, 20, Route(8, "Alpha", "F", (0, 0, 1, 0)), Route(7, "Beta", "F", (0, 0, 1, 0))));
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 2, PageTestHost.WaitBound);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|||", "Beta|highlighted|true|route-7"), DescribeHighlight(page.FindAll("tbody tr")), "The highlight should follow the route");
+        Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "An update should not scroll");
+    }
+
+    /// <summary>
     /// Adds the contract message of an item of the assembler, if it is a tick or a set of trade routes.
     /// </summary>
     /// <param name="messages">The messages</param>
@@ -865,6 +932,26 @@ public sealed class TradeRoutesTests
     private static string Normalize(string text)
     {
         return string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    /// <summary>
+    /// Opens the address of the first profile's trade routes page at a route.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <param name="routeId">The route ID</param>
+    private static void NavigateToRoute(PageTestHost host, int routeId)
+    {
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo(string.Create(CultureInfo.InvariantCulture, $"profiles/{_firstProfile}/trade-routes#route-{routeId}"));
+    }
+
+    /// <summary>
+    /// Describes each row by its route name, whether it is highlighted, its current mark and its ID.
+    /// </summary>
+    /// <param name="rows">The rows</param>
+    /// <returns>The lines</returns>
+    private static List<string> DescribeHighlight(IReadOnlyList<IElement> rows)
+    {
+        return [.. rows.Select(row => $"{row.QuerySelector("td")!.TextContent.Trim()}|{(row.ClassList.Contains("censio-route-highlight") ? "highlighted" : string.Empty)}|{row.GetAttribute("aria-current")}|{row.GetAttribute("id")}")];
     }
 
     /// <summary>
