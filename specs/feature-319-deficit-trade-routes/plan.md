@@ -24,7 +24,7 @@ See [spec.md](spec.md), *Problem*.
 | 9 | Merging and deleting a profile's routes move or remove whole station rows, so columns need no new SQL there | `ServerStore.MergeTradeRoutesAsync`, `DeleteTradeRoutesAsync` | confirmed |
 | 10 | A notice reads trends unless its kind is `Icons` or the latest tick is unchanged and no details are due | `DataPageBase.ReadAfterNoticeAsync`, `IsDetailsRead` | confirmed |
 | 11 | No file this plan edits carries a diagnostic today | *Analyzer gate* in a scratch worktree with 46 of these files touched: 0 | confirmed |
-| 12 | In an interactive page `NavigationManager.Uri` holds the fragment; Blazor's own scroll to a fragment and `scrollIntoView` end at the same row, below the app bar, and a live update does not scroll again | to verify: Dev, step 6 of G2, headless Chromium (`/opt/pw-browsers`) on a local Release run fed with the fixture, a held and an unheld profile; result in its report | unverified |
+| 12 | In an interactive page `NavigationManager.Uri` holds the fragment; Blazor's own scroll to a fragment and `scrollIntoView` end at the same row, below the app bar, a live update does not scroll again, and the target stays in view once the chart above it has drawn | to verify: Dev, step 6 of G2, headless Chromium (`/opt/pw-browsers`) on a local Release run fed with the fixture, a held and an unheld profile, the S1 link also with `overflow-anchor: none`; each result in its report | unverified |
 
 ## Tests per criterion
 
@@ -32,26 +32,31 @@ See [spec.md](spec.md), *Problem*.
 | -- | ------- | --------- |
 | AC1 | `RegionIslandsTradeRoutesColumnShowsLinkedCount`, `ProfileViewBuilderCountsRouteOncePerIsland` | `RegionIslandsTests`, `ProfileViewBuilderTests` |
 | AC2 | `IslandDetailSectionListsRoutesThatStop`, `IslandDetailWithoutStoppingRouteShowsText`, `IslandDetailWithoutValuesShowsSection` | `IslandDetailTests` |
-| AC3 | `ProfileViewBuilderFixtureDeliveriesMatchFacts`, `ProfileViewBuilderDeliveryNamesSourcesOnce`, `DeliveryCellShowsThreeRoutesThenCount`, `DeliveryCellWithoutSourceShowsNameAlone` | `ProfileViewBuilderTests`, `DeliveryCellTests` |
+| AC3 | `ProfileViewBuilderFixtureDeliveriesMatchFacts`, `ProfileViewBuilderDeliveryNamesSourcesOnce`, `DeliveryCellShowsThreeRoutesThenCount`, `DeliveryCellWithoutSourceShowsNameAlone`, `ProfileViewBuilderDeliverySourcesShareStopsAndNames`, `DeliveryCellRendersEachSourceNameAsOwnText` | `ProfileViewBuilderTests`, `DeliveryCellTests` |
 | AC4 | `DeliveryCellWithoutRouteShowsPlainText`, `IslandDetailGoodNotInDeficitHasEmptyCell` | `DeliveryCellTests`, `IslandDetailTests` |
 | AC5 | `RegionIslandsWithoutTradeRoutesShowsNoColumn`, `IslandDetailWithoutTradeRoutesShowsNoColumnOrSection`, `IslandDetailRoutesWithoutGoodsHideOnlyColumn` | `RegionIslandsTests`, `IslandDetailTests` |
 | AC6 | `PageAddressTradeRouteFragmentReadsBack`, `TradeRoutesAddressedRouteIsHighlighted`, `TradeRoutesUnknownRouteShowsNoHighlight`, `AddressScrollScrollsOncePerAddress`, `TradeRoutesUpdateDoesNotScrollAgain` | `PageAddressTests`, `TradeRoutesTests`, `AddressScrollTests` |
 | AC7 | `RegionIslandsTradeRoutesMessageUpdatesCountWithoutTrendRead`, `IslandDetailTradeRoutesMessageUpdatesWithoutTrendRead`, `RegionsIgnoresTradeRoutesNotice` (exists) | `RegionIslandsTests`, `IslandDetailTests`, `RegionsTests` |
 | AC8 | `TradeRoutesFixtureReplayListsLastFrameRoutes`, `IslandDetailShowsColumnsInOrder`, `RegionIslandsShowsIslandsWithFiguresAndLinks` (all exist, assertions unchanged) | `TradeRoutesTests`, `IslandDetailTests`, `RegionIslandsTests` |
 | AC9 | `ContractReaderReadsStationGoods`, `ContractReaderRefusesStationGoodsFormAndBounds`, `ContractWriterWritesStationGoods`, `ContractMessageConverterTradeRoutesCarryDistinctGoodsByDirection`, `ContractMessageConverterLargestFramesCrossTheContract`, `ServerStoreTradeRoutesAtBoundsReadBack` | `ContractReaderTests`, `ContractWriterTests`, `ContractMessageConverterTests`, `ServerStoreTests` |
-| AC10 | `ContractReaderRefusesVersionThree`, `IngestSessionVersionThreeHelloNamesBothVersions` | `ContractReaderTests`, `IngestSessionTests` |
+| AC10 | old Companion: `ContractReaderRefusesVersionThree`, `IngestSessionVersionThreeHelloNamesBothVersions`; old server (refusal of contract version 3, received 4, supported `[3]`): `ContractReaderVersionThreeServerRefusalReadsBothVersions`, `ReplaySenderVersionThreeServerReportsVersionNotSupported` | `ContractReaderTests`, `IngestSessionTests`, `ReplaySenderTests` |
 | AC11 | `ServerStoreTradeRoutesKeepGoods`, `ServerStoreMergeMovesStationGoods`, `ServerDatabaseUpdateKeepsRoutesWithoutGoods` | `ServerStoreTests`, `ServerStoreMergeTests`, `ServerDatabaseTests` |
-| AC12 | `LiveBufferUpgradeRaisesVersionThreeMessage`, `LiveBufferUpgradeRefusesTradeRoutesAndDamagedMessage`, `LiveSenderVersionThreeMessagesSentInOrder`, `LiveSenderVersionThreeTradeRoutesDroppedAndCounted`, `LiveSenderVersionThreeMessageOfDeletedProfileDropped`, `LiveSenderVersionThreeMessageOfOtherProfileSwitches`, `LiveSenderVersionThreeMessageOfMergedProfileMoves` | `LiveBufferUpgradeTests`, `LiveSenderTests`, `LiveSenderProfileTests`, `LiveSenderMergeTests` |
+| AC12 | `LiveBufferUpgradeRaisesVersionThreeMessage`, `LiveBufferUpgradeRefusesTradeRoutesAndDamagedMessage`, `LiveSenderVersionThreeMessagesSentInOrder`, `LiveSenderVersionThreeTradeRoutesDroppedAndCounted`, `LiveSenderVersionThreeMessageOfDeletedProfileDropped`, `LiveSenderVersionThreeMessageOfOtherProfileSwitches`, `LiveSenderVersionThreeMessageOfMergedProfileMoves`, `LiveSenderProfileUnreadableEntryDroppedAndCounted` | `LiveBufferUpgradeTests`, `LiveSenderTests`, `LiveSenderProfileTests`, `LiveSenderMergeTests` |
 | AC13 | `PipeMessageReaderFixtureConfirmsLoadingDirection` | `PipeMessageReaderTests` |
 | AC14 | `UiTextsTradeRouteLinksInBothLanguages`, `DeliveryCellMarkupNamesShownAsText`, `CensioThemeHighlightedRowMeetsContrast` | `UiTextsTests`, `DeliveryCellTests`, `CensioThemeTests` |
 | AC15 | check: the Reviewer finds every figure of task 9's report in `web-trade-routes.md`, `server-state.md` and `history.md` | — |
 | AC16 | check: `grep -nE "(version\|Vertragsversion) 3" README.md docs/USER_GUIDE.md` finds no contract version, and both language parts hold the texts of *Documentation updates* | — |
 
 - The version 3 inputs of AC12 are the examples of `docs/areas/contract.md` at tag `v1.1.1`, copied as raw string literals,
-  never output of the new writer with the number replaced.
+  never output of the new writer with the number replaced. The refused trade-routes cases: one with stations, `"routes":[]`,
+  and a route with `"stations":[]`.
+- AC3's two memory tests: `Assert.AreSame` of each source with the stop in its route's `Stations` and of its name with the
+  string of the held state; and the cell's render tree frames (a small `Renderer` in the test, since markup merges
+  neighbouring texts) hold each name as the same string instance, no frame a joined text.
 - AC9's largest frames: one with 52,428 stations at the caps, one with 256 goods in each station until 1 MiB is full
   (`PipeFrameBuilder`), and one real frame of the fixture.
-- Already green on the skeleton, so deferred to step 6: AC13, AC8 and `RegionsIgnoresTradeRoutesNotice`.
+- Already green on the skeleton, so deferred to step 6: AC13, AC8, `RegionsIgnoresTradeRoutesNotice` and
+  `ContractReaderVersionThreeServerRefusalReadsBothVersions`.
 
 ## Approach
 
@@ -65,8 +70,10 @@ become 4, as do the four texts of `CompanionTexts`.
 
 **Buffer.** `LiveBufferUpgrade.Read` reads a message with `ContractReader`. When the reader names version 3, it finds the
 root's `contractVersion` token with `Utf8JsonReader`, writes the number 4 in its place into a copy and reads that once more.
+It returns a raised message only when it is a tick, a session start or a session end: any other type, a trade-routes message
+without stations included, gives no message although it is valid in version 4.
 `LiveSender.ResolveBuffered` uses the returned message and bytes for every profile rule and drops (`DropInFlight`) an entry
-without a message, also when no profile list is set. One message is held at a time, as today.
+without a message, also when no profile list is set; the present sending of an unreadable entry ends. One message is held at a time, as today.
 
 **Storage.** Migration `AddTradeRouteGoods` (made with `dotnet ef`, `docs/CONTRIBUTING.md`) adds the nullable BLOB columns
 `Loads` and `Unloads` to `TradeRouteStations`. `TradeRouteGoodsColumn` packs GUIDs as little-endian int32; `NULL` reads as an
@@ -76,7 +83,7 @@ empty list, a last incomplete number is ignored.
 without a set) into `IslandView.TradeRouteCount`. With the routes flag set, a request without an island keeps the whole set
 as today, and one with an island keeps only the routes that stop there plus `Deliveries`: for each product in deficit among
 the shown rows, the routes that unload it at the island and, per route, the other islands that load it, each once in station
-order. One pass per route over its goods with a lookup by product, never a scan per good. `Deliveries` is `null` when the set
+order. A source is the stop object of the route's own `Stations`, not a new one. One pass per route over its goods with a lookup by product, never a scan per good. `Deliveries` is `null` when the set
 has routes but no good at all, and empty when nothing is delivered.
 
 **Pages.**
@@ -88,7 +95,7 @@ has routes but no good at all, and empty when nothing is delivered.
   text, with the highlighted ID) and the island page (names as links). It is the one home of columns and colours.
 - Island list: right-aligned last column `Trade routes`, a `MudLink` to `<island>#trade-routes` above 0, plain `0`.
 - Goods table: last column `Delivered by`, cell component `DeliveryCell`. Each route is a block of its own: the linked name,
-  then `from <islands>` as text; after three blocks `and <n> more` as text. No route: `No route` as text without a colour
+  then the word `from`, each island name and each `, ` as a text of its own, never a joined or formatted string; after three blocks `and <n> more` as text. No route: `No route` as text without a colour
   class.
 - Island section after the goods table, its texts and lines (or after `No values…`): an `h2` `Trade routes`
   (`mud-typography-h6`, `mt-4`, `id="trade-routes"`), then the table or the text of E2. No count, summary or as-of time.
@@ -100,9 +107,12 @@ has routes but no good at all, and empty when nothing is delivered.
   if any, and never again; a failed or cancelled call is swallowed like in `MainLayout.StoreAsync`, without a log line. It
   stands once beside the table and once beside the section, outside every row, so a reordered table creates no new one.
   `scroll-margin-top: 80px` keeps both targets below the 64 pixel app bar.
+- The chart above the goods table draws after that one scroll. When fact 12 shows that the section leaves the viewport with
+  `overflow-anchor: none`, `TrendChart` reserves the chart's 300 pixels while it shows `Loading…` (a class on that text, on
+  every page with a chart); there is never a second scroll (AC6).
 
 **New texts** (`UiTexts`, English / German): the column headings, section heading and link texts of S1 to S3, `No route`,
-`from {0}` / `von {0}`, `and {0} more` / `und {0} weitere`, and the text of E2.
+`from` / `von`, `and {0} more` / `und {0} weitere`, and the text of E2.
 
 ## Options considered
 
@@ -121,7 +131,7 @@ has routes but no good at all, and empty when nothing is delivered.
 | `Censio.Companion.Core` | `ContractMessageConverter`, `LiveSender`, `LiveBufferUpgrade` (new), `CompanionTexts` | goods, buffered messages, version texts |
 | `Censio.Server.Data` | `ServerStore`, `TradeRouteStationRow`, `CensioDbContext`, `TradeRouteGoodsColumn` (new), `Migrations/` | two columns |
 | `Censio.Server` | `ProfileViewBuilder`, `IslandView`, `GoodRow`, `TradeRoutesView`, `RouteDelivery` (new), `PageNames`, `PageAddress`, `UiTexts` | views, names, addresses |
-| `Censio.Server` | `DataPageBase`, `RegionIslands`, `IslandDetail`, `TradeRoutes`, `TradeRoutesTable`, `DeliveryCell`, `AddressScroll` (new), `censio.css`, `censio.js` | pages |
+| `Censio.Server` | `DataPageBase`, `RegionIslands`, `IslandDetail`, `TradeRoutes`, `TrendChart` (only if fact 12 asks), `TradeRoutesTable`, `DeliveryCell`, `AddressScroll` (new), `censio.css`, `censio.js` | pages |
 
 ## Signatures (for the Dev's skeleton)
 
@@ -149,7 +159,7 @@ Group G2:
 - Component `TradeRoutesTable`: `Routes: IReadOnlyList<TradeRouteView>`, `LinkProfile: Guid?`, `HighlightedRoute: int?`, `Language: UiLanguage`, `Texts: UiTexts`
 - Component `DeliveryCell`: `ProfileId: Guid`, `Deliveries: IReadOnlyList<RouteDelivery>`, `Language: UiLanguage`, `Texts: UiTexts`
 - Public sealed class `AddressScroll`, a component without markup: `Target: string?`
-- Texts, required strings, real in the skeleton: `ColumnTradeRoutes`, `ColumnDeliveredBy`, `NoDeliveringRoute`, `DeliverySourcesFormat`, `MoreRoutesFormat`, `NoIslandTradeRoutes`
+- Texts, required strings, real in the skeleton: `ColumnTradeRoutes`, `ColumnDeliveredBy`, `NoDeliveringRoute`, `DeliverySourcesPrefix`, `MoreRoutesFormat`, `NoIslandTradeRoutes`
 
 The table component with the page's present markup is real in the skeleton, so the existing tests of the page stay green.
 
@@ -164,8 +174,16 @@ Existing call sites:
   `TradeRoutesTests`, `RegionsTests`, `ContractWriterTests`, `ServerStoreTests`, `ServerStoreMergeTests`, `HistoryStoreTests`:
   the Dev adds empty lists in step 4.
 - Literals of contract version 3 and station JSON in `ContractReaderTests`, `ContractWriterTests`, `IngestSessionTests`,
-  `LiveSenderTests`, `ReplaySenderTests`, `TrayMenuTests`: the Tester moves them to 4 in step 5. The version 1 and 2 refusal
-  cases stay, their `supported:` text becomes 4.
+  `IngestClient` (every builder, the default of `Hello`; its trade-routes stations get both lists), `LiveSenderTests`,
+  `ReplaySenderTests`, `TrayMenuTests`: the Tester moves them to 4 in step 5. The version 1 and 2 refusal cases stay, their
+  `supported:` text becomes 4.
+- `ContractReaderTests` uses version 4 as the unsupported later one: every such case moves to 5 with its label (the bound
+  rows from line 187, `tick version 4` at 267 and 457, `version 4 hello` at 399, 754 with 761, the hellos from 771, the
+  refusals from 842 and from 871 with 885, 1030, 1849, 1850). Move these first, then 3 to 4. `OtherVersionRows` (362) gets
+  3 and 5 in place of 4.
+- `LiveSenderProfileUnreadableEntrySentOnCurrentConnection` (`LiveSenderProfileTests`) asserts what record 0136 ends: the
+  Tester rewrites it in step 5 as `LiveSenderProfileUnreadableEntryDroppedAndCounted` (`AC12`): the entry never reaches the
+  server, is dropped and counted, and the next tick goes out on the same connection without a reconnect.
 
 No unit test can cover `wwwroot/js/censio.js` (no test runner; already excluded in `ci.yml`): fact 12 exercises it.
 
@@ -193,14 +211,16 @@ All owned by the Dev, written in G3 against the code, except the fixture README.
   "a route's goods … do not cross" (line 51); the bounds and their arithmetic; *Value rules*; record 0135.
 - `server-data.md`: the station row, line 87 on. `server-state.md`: the re-measured set and store call.
   `history.md`: the row on replacing a set, re-measured. `history-deletion.md` lines 111 and 121: "without goods" added.
-- `web-trade-routes.md`: *Scope*, the rules of S1 to S4 with E1 to E11, texts, the memory table; "Only this page keeps the
+- `web-trade-routes.md`: *Scope*, the rules of S1 to S4 with E1 to E11, texts, the memory table with both island page cases of task 9; "Only this page keeps the
   profile's routes" (line 49) is no longer true; records 0137 and 0138.
 - `web-pages.md`: columns of *Island list* and *Island detail*; *Live updates* ("every other page ignores it"); *Reads and
   memory* ("every other page keeps none of them"); each as a short pointer.
 - `web-ui.md`, *Contrast*: text primary and error on drawer background.
 - `ingest.md`, hello steps 2 to 4: they still say version 2; now 4. `replay-sending.md` lines 81, 86, 166 and
   `companion-texts.md` lines 101, 127: version 4.
-- `live-buffer.md`: the moved text with the rule of AC12. Pointers to *Buffer* follow it in `companion.md`, `pipe.md`,
+- `live-buffer.md`: the moved text with the rule of AC12. "The JSON exactly as sent" gets its exception: a raised message
+  differs from its file in the version number. The drop of an entry the contract reader refuses is a rule of its own, apart
+  from *Unreadable files* (header, length, hash). Pointers to *Buffer* follow it in `companion.md`, `pipe.md`,
   `companion-settings.md`, `contract.md`, `replay-sending.md`, `local-mode.md`, `companion-log.md` where they mean the buffer.
 - `docs/areas/README.md`: the row of `live-buffer`, the scopes of `live-sending` and `web-trade-routes`.
 - `docs/ARCHITECTURE.md` lines 61 and 62: version 4, record 0135; line 66: `live-buffer.md`, record 0136; line 63: the island
@@ -228,9 +248,13 @@ them; dropped messages are counted. Windows-only code is not touched. The server
   call shows nothing.
 - Route, folder and island names stay text nodes; the address and the browser call hold only `route-<int32>` or
   `trade-routes`.
-- A buffered file is still checked by header, length and hash, and the raised message passes the strict reader before it is sent.
-- Resource bounds: the island page keeps the routes of one island; sources over all its goods are at most the set's loaded
-  goods. Tests observe the view through `ProfileView.TradeRoutes`; the memory is measured by task 9.
+- A buffered file is still checked by header, length and hash; a raised message passes the strict reader and the list of
+  three types before it is sent.
+- Resource bounds: the island page keeps the routes of one island. Its sources over all goods are at most the set's loaded
+  goods (116,508), reached with two routes; each is a reference to a stop the view already holds, whose name is the string of
+  the held state, and the cell renders that string itself, so no text grows with names times sources (only the short
+  fallback of E4 is formatted). The render tree grows with the sources. Tests observe this through `ProfileView.TradeRoutes`
+  and the cell's frames; task 9 measures the worst case.
 
 ## Decision records
 
@@ -238,6 +262,29 @@ them; dropped messages are counted. Windows-only code is not touched. The server
 - `docs/decisions/0136-buffered-messages-of-contract-version-3-raised-when-sent.md` (Proposed)
 - `docs/decisions/0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md` (Proposed)
 - `docs/decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md` (Proposed)
+
+## Challenge
+
+- Minor 1, a test that pins the sending of an unreadable entry: accepted, confirmed at `LiveSenderProfileTests`. Rewritten and
+  renamed by the Tester (*Existing call sites*); *Approach* says that the old behavior ends; `live-buffer.md` states the
+  version number as the difference to the file and keeps this drop apart from *Unreadable files*.
+- Minor 2, incomplete version literals: accepted, confirmed by a search. `IngestClient` is listed and in task 2; the cases of
+  `ContractReaderTests` with 4 as the unsupported version move to 5; AC10 gets two tests for a server of version 3.
+- Minor 3, the page grows above the target: accepted. Fact 12 checks the S1 link after the chart has drawn, with and without
+  scroll anchoring; if the section leaves the viewport without it, `TrendChart` reserves the height while loading, and
+  the Tester covers that in the coverage pass. No second scroll.
+
+## Security review
+
+- Blocking, the island page's memory: resolved. (1) `DeliveryCell` renders the word, each name and each separator as a text of
+  its own; `DeliverySourcesFormat` became the plain word `DeliverySourcesPrefix`, so nothing is formatted around names.
+  (2) Task 9 measures the named case for view and open tab. (3) The bound in *Security considerations* is corrected.
+  (4) Two tests under AC3 pin shared stops, shared names and separate texts. The islands per route stay uncapped, as S2
+  promises them all: the retained text no longer multiplies, and what remains is a render tree that grows with the sources,
+  about 2.2 times the stations of the trade routes page's worst case (an estimate, so task 9 measures it). Above 168 MiB for a
+  tab after a live update, three times that page's 56.1 MiB, the Dev reports it and the Lead decides before G3 ends.
+- Non-blocking, a trade-routes message without stations: fixed now, and stricter than asked: `LiveBufferUpgrade` raises only
+  ticks and session events, so no other type passes. The test gets both empty forms; record 0136 says it.
 
 ## Out of scope / follow-ups
 

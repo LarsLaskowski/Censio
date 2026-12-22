@@ -34,4 +34,6 @@ routes that unload it there, or says `No route` without a warning. The rules are
 
 - Both pages read their profile again at each trade-routes message, about every two minutes, but no trends.
 - The view of the island page holds the routes of its island only; every page's view holds one number per island.
+- A cell names every island that loads the good, so an open island page grows with the loaded goods of the set; the names are
+  shared, never joined. The number of open tabs stays unbounded, the risk record 0097 accepts.
 - The link says that a route is set up to unload the good, never that it brings enough.

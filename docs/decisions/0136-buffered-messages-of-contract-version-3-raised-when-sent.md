@@ -26,8 +26,9 @@ message until the age limit. The profile rules of a buffered message also need a
 
 ## Decision
 
-A waiting message of version 3 is raised to version 4 when it is taken for sending and then follows every rule of a new one.
-A message the contract reader still refuses, a version 3 trade-routes message among them, is dropped and counted. The rule is
+A waiting tick or session event of version 3 is raised to version 4 when it is taken for sending and then follows every rule
+of a new one. Every other message of version 3, a trade-routes message even without stations among them, and every message
+the contract reader refuses is dropped and counted. The rule is
 in [live-buffer](../areas/live-buffer.md).
 
 ## Consequences
