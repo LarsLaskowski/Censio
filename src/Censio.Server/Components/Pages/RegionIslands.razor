@@ -23,6 +23,7 @@
 }
 else if (View is { } shown && FindRegion(shown) is { } region)
 {
+    var showsTradeRoutes = region.Islands.Any(island => island.TradeRouteCount is not null);
     <MudSimpleTable Dense="true" Hover="true">
         <thead>
             <tr>
@@ -31,6 +32,10 @@ else if (View is { } shown && FindRegion(shown) is { } region)
                 <th class="censio-trend" title="@Texts.TrendColumnTooltip">@Texts.ColumnTrend</th>
                 <th class="censio-number">@Texts.ColumnProducedGoods</th>
                 <th class="censio-number">@Texts.ColumnGoodsInDeficit</th>
+                @if (showsTradeRoutes)
+                {
+                    <th class="censio-number">@Texts.ColumnTradeRoutes</th>
+                }
             </tr>
         </thead>
         <tbody>
@@ -48,6 +53,19 @@ else if (View is { } shown && FindRegion(shown) is { } region)
                     <td class="censio-trend"><TrendCell IsRead="isRead" Line="line" /></td>
                     <td class="censio-number">@PageFormat.Count(island.Figures?.ProducedGoods)</td>
                     <td class="censio-number">@PageFormat.Count(island.Figures?.GoodsInDeficit)</td>
+                    @if (showsTradeRoutes)
+                    {
+                        <td class="censio-number">
+                            @if (island.TradeRouteCount > 0)
+                            {
+                                <MudLink Href="@PageAddress.IslandRoutesLink(shown.ProfileId, island.Key)">@PageFormat.Count(island.TradeRouteCount)</MudLink>
+                            }
+                            else
+                            {
+                                @PageFormat.Count(island.TradeRouteCount)
+                            }
+                        </td>
+                    }
                 </tr>
             }
         </tbody>

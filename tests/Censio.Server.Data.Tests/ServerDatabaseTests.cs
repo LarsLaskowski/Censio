@@ -78,6 +78,19 @@ public sealed class ServerDatabaseTests : IDisposable
                                            + " UNION ALL SELECT 'map pair ' || \"Id\" || ' ' || \"EntryId\" || ' ' || \"Kind\" || ' ' || \"Guid\" || ' ' || \"Amount\" FROM \"TickMapPairs\""
                                            + " UNION ALL SELECT 'island ' || \"Id\" || ' ' || \"ProfileId\" || ' ' || \"SessionGuid\" || ' ' || \"IslandId\" || ' ' || \"AreaIndex\" || ' ' || \"Name\" || ' ' || \"NameReceiveTicks\" || ' ' || \"NameTickNumber\" FROM \"Islands\";";
 
+    /// <summary>
+    /// The identifier of the last migration of the releases that stored trade routes without goods (v1.1.1).
+    /// </summary>
+    private const string TradeRoutesSchemaMigrationId = "20261120130740_AddTradeRoutes";
+
+    /// <summary>
+    /// The statements that store a profile with trade routes of one route with two stations, as v1.1.1 wrote them.
+    /// </summary>
+    private const string InsertTradeRoutesWithoutGoodsSql = "INSERT INTO \"Profiles\" (\"Id\", \"Name\") VALUES ('" + KeptProfileId + "', '" + KeptProfileName + "');"
+                                                            + "INSERT INTO \"TradeRouteSets\" (\"ProfileId\", \"MessageId\", \"ReceiveTicks\") VALUES ('" + KeptProfileId + "', '0B4F7E2A-1C3D-4E5F-8A9B-0C1D2E3F4A5B', 639000000000000000);"
+                                                            + "INSERT INTO \"TradeRoutes\" (\"Id\", \"ProfileId\", \"Position\", \"RouteId\", \"Name\", \"Folder\", \"MajorProblems\", \"MinorProblems\", \"Ships\", \"LostShips\") VALUES (1, '" + KeptProfileId + "', 0, 7, 'Kept route', 'Kept folder', 1, 2, 3, 4);"
+                                                            + "INSERT INTO \"TradeRouteStations\" (\"Id\", \"TradeRouteId\", \"Position\", \"SessionGuid\", \"IslandId\", \"AreaIndex\") VALUES (1, 1, 0, 180023, 2, 0), (2, 1, 1, 180023, 3, 0);";
+
     #endregion // Constants
 
     #region Fields
@@ -668,6 +681,36 @@ public sealed class ServerDatabaseTests : IDisposable
     }
 
     /// <summary>
+    /// A database of the release before, which holds trade routes without goods, opens updated with the routes kept and
+    /// read as carrying no goods.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC11")]
+    public async Task ServerDatabaseUpdateKeepsRoutesWithoutGoods()
+    {
+        // Arrange
+        var databaseFile = Path.Combine(CreateTemporaryDirectory(), DatabaseFileName);
+
+        await CreateSchemaAsync(databaseFile, TradeRoutesSchemaMigrationId);
+        Execute(databaseFile, command => command.CommandText = InsertTradeRoutesWithoutGoodsSql);
+        SqliteConnection.ClearAllPools();
+
+        // Act
+        var result = await OpenAsync(databaseFile);
+
+        // Assert
+        Assert.AreEqual(ServerDatabaseOpenKind.Updated, result.Kind, "The database of the release before should be reported as updated");
+
+        var routes = await new ServerStore(result.Database!).ReadTradeRoutesAsync(Guid.Parse(KeptProfileId), TestContext.CancellationToken);
+
+        Assert.IsNotNull(routes, "The set of trade routes should be kept");
+        Assert.AreEqual("Kept route", routes.Routes[0].Name, "The route should be kept");
+        Assert.AreEqual("180023/2/0 180023/3/0", string.Join(" ", routes.Routes[0].Stations.Select(station => $"{station.SessionGuid}/{station.IslandId}/{station.AreaIndex}")), "The stations should be kept in order");
+        Assert.AreEqual(0, routes.Routes[0].Stations.Sum(station => station.Loads.Count + station.Unloads.Count), "A station stored without goods should be read as carrying none");
+    }
+
+    /// <summary>
     /// Ends the test as inconclusive in a process that ignores file permissions.
     /// </summary>
     private static void SkipWhenPrivileged()
@@ -860,7 +903,18 @@ public sealed class ServerDatabaseTests : IDisposable
     /// </summary>
     /// <param name="databaseFile">The database file</param>
     /// <returns>A task that represents the asynchronous operation</returns>
-    private async Task CreateInitialSchemaAsync(string databaseFile)
+    private Task CreateInitialSchemaAsync(string databaseFile)
+    {
+        return CreateSchemaAsync(databaseFile, InitialSchemaMigrationId);
+    }
+
+    /// <summary>
+    /// Creates a database file with the schema up to a migration.
+    /// </summary>
+    /// <param name="databaseFile">The file</param>
+    /// <param name="migrationId">The last migration applied</param>
+    /// <returns>A task that completes when the schema is created</returns>
+    private async Task CreateSchemaAsync(string databaseFile, string migrationId)
     {
         var connectionString = new SqliteConnectionStringBuilder
                                {
@@ -872,7 +926,7 @@ public sealed class ServerDatabaseTests : IDisposable
 
         await using var context = new CensioDbContext(options);
 
-        await context.GetService<IMigrator>().MigrateAsync(InitialSchemaMigrationId, TestContext.CancellationToken);
+        await context.GetService<IMigrator>().MigrateAsync(migrationId, TestContext.CancellationToken);
     }
 
     /// <summary>

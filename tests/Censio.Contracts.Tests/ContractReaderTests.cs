@@ -20,7 +20,7 @@ public sealed class ContractReaderTests
     /// <summary>
     /// The fixed text of a message that breaks a value rule.
     /// </summary>
-    private const string InvalidText = "Contract message breaks a rule of contract version 3";
+    private const string InvalidText = "Contract message breaks a rule of contract version 4";
 
     /// <summary>
     /// The fixed text of a message above a size bound.
@@ -85,62 +85,62 @@ public sealed class ContractReaderTests
     /// <summary>
     /// A valid tick in single-quote notation.
     /// </summary>
-    private const string TickNotation = $"{{'type':'tick','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','gameTime':42,'islands':[{IslandNotation}]}}";
+    private const string TickNotation = $"{{'type':'tick','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','gameTime':42,'islands':[{IslandNotation}]}}";
 
     /// <summary>
     /// A valid hello in single-quote notation.
     /// </summary>
-    private const string HelloNotation = $"{{'type':'hello','contractVersion':3,'token':'secret-token','companionVersion':'0.3.0','profileId':'{Profile}','profileName':'Alice'}}";
+    private const string HelloNotation = $"{{'type':'hello','contractVersion':4,'token':'secret-token','companionVersion':'0.3.0','profileId':'{Profile}','profileName':'Alice'}}";
 
     /// <summary>
     /// A valid accepted hello reply in single-quote notation.
     /// </summary>
-    private const string HelloAcceptedNotation = "{'type':'helloAccepted','contractVersion':3,'serverVersion':'0.3.0','catalogIdentity':null}";
+    private const string HelloAcceptedNotation = "{'type':'helloAccepted','contractVersion':4,'serverVersion':'0.3.0','catalogIdentity':null}";
 
     /// <summary>
     /// A valid refused hello reply in single-quote notation.
     /// </summary>
-    private const string HelloRefusedNotation = "{'type':'helloRefused','contractVersion':3,'reason':'tokenRefused','receivedVersion':3,'supportedVersions':[3]}";
+    private const string HelloRefusedNotation = "{'type':'helloRefused','contractVersion':4,'reason':'tokenRefused','receivedVersion':3,'supportedVersions':[3]}";
 
     /// <summary>
     /// A valid catalog upload in single-quote notation.
     /// </summary>
-    private const string CatalogUploadNotation = $"{{'type':'catalogUpload','contractVersion':3,'id':'{Id}','document':'{CatalogBase64}'}}";
+    private const string CatalogUploadNotation = $"{{'type':'catalogUpload','contractVersion':4,'id':'{Id}','document':'{CatalogBase64}'}}";
 
     /// <summary>
     /// A valid icon image in single-quote notation.
     /// </summary>
-    private const string IconImageNotation = $"{{'type':'iconImage','contractVersion':3,'id':'{Id}','reference':'{PngReference}','png':'{PngBase64}'}}";
+    private const string IconImageNotation = $"{{'type':'iconImage','contractVersion':4,'id':'{Id}','reference':'{PngReference}','png':'{PngBase64}'}}";
 
     /// <summary>
     /// A valid session start in single-quote notation.
     /// </summary>
-    private const string SessionStartNotation = $"{{'type':'sessionStart','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}'}}";
+    private const string SessionStartNotation = $"{{'type':'sessionStart','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}'}}";
 
     /// <summary>
     /// A valid session end in single-quote notation.
     /// </summary>
-    private const string SessionEndNotation = $"{{'type':'sessionEnd','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}'}}";
+    private const string SessionEndNotation = $"{{'type':'sessionEnd','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}'}}";
 
     /// <summary>
     /// A valid status in single-quote notation.
     /// </summary>
-    private const string StatusNotation = "{'type':'status','contractVersion':3,'pipeState':'receiving'}";
+    private const string StatusNotation = "{'type':'status','contractVersion':4,'pipeState':'receiving'}";
 
     /// <summary>
     /// A valid acknowledgement in single-quote notation.
     /// </summary>
-    private const string AcknowledgementNotation = $"{{'type':'acknowledgement','contractVersion':3,'id':'{Id}','refusal':null,'refusedVersion':null,'missingIcons':['{Icon}']}}";
+    private const string AcknowledgementNotation = $"{{'type':'acknowledgement','contractVersion':4,'id':'{Id}','refusal':null,'refusedVersion':null,'missingIcons':['{Icon}']}}";
 
     /// <summary>
     /// A valid trade-route station in single-quote notation.
     /// </summary>
-    private const string StationNotation = "{'sessionGuid':180023,'islandId':1,'areaIndex':0}";
+    private const string StationNotation = "{'sessionGuid':180023,'islandId':1,'areaIndex':0,'loads':[],'unloads':[]}";
 
     /// <summary>
     /// The two stations of <see cref="RouteNotation" /> in single-quote notation.
     /// </summary>
-    private const string StationsNotation = $"[{StationNotation},{{'sessionGuid':-5,'islandId':255,'areaIndex':255}}]";
+    private const string StationsNotation = $"[{StationNotation},{{'sessionGuid':-5,'islandId':255,'areaIndex':255,'loads':[],'unloads':[]}}]";
 
     /// <summary>
     /// A valid trade route of two stations in single-quote notation.
@@ -150,12 +150,12 @@ public sealed class ContractReaderTests
     /// <summary>
     /// A valid trade-routes message of one route in single-quote notation.
     /// </summary>
-    private const string TradeRoutesNotation = $"{{'type':'tradeRoutes','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','routes':[{RouteNotation}]}}";
+    private const string TradeRoutesNotation = $"{{'type':'tradeRoutes','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','routes':[{RouteNotation}]}}";
 
     /// <summary>
     /// A valid profile deletion in single-quote notation.
     /// </summary>
-    private const string ProfileDeletionNotation = $"{{'type':'profileDeletion','contractVersion':3,'id':'{Id}','profileId':'{Profile}'}}";
+    private const string ProfileDeletionNotation = $"{{'type':'profileDeletion','contractVersion':4,'id':'{Id}','profileId':'{Profile}'}}";
 
     /// <summary>
     /// The identity of the profile that receives a merge.
@@ -165,7 +165,7 @@ public sealed class ContractReaderTests
     /// <summary>
     /// A valid profile merge in single-quote notation.
     /// </summary>
-    private const string ProfileMergeNotation = $"{{'type':'profileMerge','contractVersion':3,'id':'{Id}','profileId':'{Profile}','targetProfileId':'{MergeTarget}'}}";
+    private const string ProfileMergeNotation = $"{{'type':'profileMerge','contractVersion':4,'id':'{Id}','profileId':'{Profile}','targetProfileId':'{MergeTarget}'}}";
 
     /// <summary>
     /// The identity <see cref="Profile" /> in upper case.
@@ -183,31 +183,31 @@ public sealed class ContractReaderTests
                                                                                {
                                                                                    ["257 islands in a tick"] = () => Utf8(TickWithIslands(IslandsNotation(257), false)),
                                                                                    ["257 islands with type last and islands first"] = () => Utf8(TickWithIslands(IslandsNotation(257), true)),
-                                                                                   ["257 islands in a status message"] = () => Utf8($"{{'type':'status','contractVersion':3,'pipeState':'receiving','islands':[{IslandsNotation(257)}]}}"),
-                                                                                   ["257 islands in a version 4 tick"] = () => Utf8(TickWithIslands(IslandsNotation(257), false).Replace("'contractVersion':3", "'contractVersion':4", StringComparison.Ordinal)),
+                                                                                   ["257 islands in a status message"] = () => Utf8($"{{'type':'status','contractVersion':4,'pipeState':'receiving','islands':[{IslandsNotation(257)}]}}"),
+                                                                                   ["257 islands in a version 5 tick"] = () => Utf8(TickWithIslands(IslandsNotation(257), false).Replace("'contractVersion':4", "'contractVersion':5", StringComparison.Ordinal)),
                                                                                    ["524,289 entries and pairs in a tick"] = () => Utf8(TickWithIslands(IslandWithEntries(EntriesAndPairs(ContractReader.MaxEntriesAndPairs + 1)), false)),
                                                                                    ["1,025 workforce pairs"] = () => Utf8(TickWithIslands(IslandWithEntries(EntryWithPairs(ContractReader.MaxPairsPerMap + 1, 0)), false)),
                                                                                    ["1,025 building pairs"] = () => Utf8(TickWithIslands(IslandWithEntries(EntryWithPairs(0, ContractReader.MaxPairsPerMap + 1)), false)),
-                                                                                   ["17 supported versions"] = () => Utf8($"{{'type':'helloRefused','contractVersion':3,'reason':'unsupportedVersion','receivedVersion':3,'supportedVersions':[{Numbers(17)}]}}"),
-                                                                                   ["17 supported versions in a version 4 refusal"] = () => Utf8($"{{'type':'helloRefused','contractVersion':4,'reason':'unsupportedVersion','receivedVersion':1,'supportedVersions':[{Numbers(17)}]}}"),
-                                                                                   ["16,385 missing icons"] = () => Utf8($"{{'type':'acknowledgement','contractVersion':3,'id':'{Id}','refusal':null,'refusedVersion':null,'missingIcons':[{MissingIcons(ContractReader.MaxMissingIcons + 1)}]}}"),
+                                                                                   ["17 supported versions"] = () => Utf8($"{{'type':'helloRefused','contractVersion':4,'reason':'unsupportedVersion','receivedVersion':3,'supportedVersions':[{Numbers(17)}]}}"),
+                                                                                   ["17 supported versions in a version 5 refusal"] = () => Utf8($"{{'type':'helloRefused','contractVersion':5,'reason':'unsupportedVersion','receivedVersion':1,'supportedVersions':[{Numbers(17)}]}}"),
+                                                                                   ["16,385 missing icons"] = () => Utf8($"{{'type':'acknowledgement','contractVersion':4,'id':'{Id}','refusal':null,'refusedVersion':null,'missingIcons':[{MissingIcons(ContractReader.MaxMissingIcons + 1)}]}}"),
                                                                                    ["16,385 missing icons in a tick"] = () => Utf8(Substitute(TickNotation, "'gameTime':42", $"'gameTime':42,'missingIcons':[{MissingIcons(ContractReader.MaxMissingIcons + 1)}]")),
                                                                                    ["token of 1,025 bytes"] = () => Utf8(Substitute(HelloNotation, "'secret-token'", $"'{new string('a', 1025)}'")),
                                                                                    ["token of 1,026 bytes in two-byte characters"] = () => Utf8(Substitute(HelloNotation, "'secret-token'", $"'{new string('ä', 513)}'")),
-                                                                                   ["token of 1,025 bytes in a version 4 hello"] = () => Utf8(Substitute(HelloNotation, "'contractVersion':3,'token':'secret-token'", $"'contractVersion':4,'token':'{new string('a', 1025)}'")),
+                                                                                   ["token of 1,025 bytes in a version 5 hello"] = () => Utf8(Substitute(HelloNotation, "'contractVersion':4,'token':'secret-token'", $"'contractVersion':5,'token':'{new string('a', 1025)}'")),
                                                                                    ["profile name of 1,025 bytes"] = () => Utf8(Substitute(HelloNotation, "'Alice'", $"'{new string('a', 1025)}'")),
                                                                                    ["companion version of 1,025 bytes"] = () => Utf8(Substitute(HelloNotation, "'0.3.0'", $"'{new string('a', 1025)}'")),
                                                                                    ["server version of 1,025 bytes"] = () => Utf8(Substitute(HelloAcceptedNotation, "'0.3.0'", $"'{new string('a', 1025)}'")),
                                                                                    ["reference of 1,025 bytes"] = () => Utf8(Substitute(IconImageNotation, $"'{PngReference}'", $"'{new string('a', 1025)}'")),
                                                                                    ["island name of 766 bytes"] = () => Utf8(Substitute(TickNotation, "'Isle'", $"'{new string('a', 766)}'")),
                                                                                    ["island name of 256 replacement characters"] = () => Utf8(Substitute(TickNotation, "'Isle'", $"'{new string((char)0xFFFD, 256)}'")),
-                                                                                   ["island name of 766 bytes in a status message"] = () => Utf8($"{{'type':'status','contractVersion':3,'pipeState':'receiving','islands':[{{'name':'{new string('a', 766)}'}}]}}"),
+                                                                                   ["island name of 766 bytes in a status message"] = () => Utf8($"{{'type':'status','contractVersion':4,'pipeState':'receiving','islands':[{{'name':'{new string('a', 766)}'}}]}}"),
                                                                                    ["property name of 1,025 bytes"] = () => Utf8(Substitute(StatusNotation, "'pipeState'", $"'{new string('a', 1025)}':1,'pipeState'")),
-                                                                                   ["property name of 1,025 bytes in a version 4 message"] = () => Utf8(Substitute(StatusNotation, "'contractVersion':3", $"'contractVersion':4,'{new string('a', 1025)}':1")),
+                                                                                   ["property name of 1,025 bytes in a version 5 message"] = () => Utf8(Substitute(StatusNotation, "'contractVersion':4", $"'contractVersion':5,'{new string('a', 1025)}':1")),
                                                                                    ["string of 1,025 bytes in an unknown property"] = () => Utf8(Substitute(StatusNotation, "'pipeState'", $"'future':'{new string('a', 1025)}','pipeState'")),
                                                                                    ["png of 1,025 characters inside an island"] = () => Utf8(Substitute(TickNotation, "'name':'Isle'", $"'name':'Isle','png':'{new string('A', 1028)}'")),
                                                                                    ["png above the binary bound"] = () => Utf8(IconJson(new byte[ContractReader.MaxBinaryBytes + 1])),
-                                                                                   ["document above the binary bound"] = () => Utf8($"{{'type':'catalogUpload','contractVersion':3,'id':'{Id}','document':'{Convert.ToBase64String(new byte[ContractReader.MaxBinaryBytes + 1])}'}}")
+                                                                                   ["document above the binary bound"] = () => Utf8($"{{'type':'catalogUpload','contractVersion':4,'id':'{Id}','document':'{Convert.ToBase64String(new byte[ContractReader.MaxBinaryBytes + 1])}'}}")
                                                                                };
 
     /// <summary>
@@ -218,8 +218,8 @@ public sealed class ContractReaderTests
                                                                                   ["256 islands"] = () => Utf8(TickWithIslands(IslandsNotation(256), false)),
                                                                                   ["524,288 entries and pairs"] = () => Utf8(TickWithIslands(IslandWithEntries(EntriesAndPairs(ContractReader.MaxEntriesAndPairs)), false)),
                                                                                   ["1,024 pairs in each map"] = () => Utf8(TickWithIslands(IslandWithEntries(EntryWithPairs(ContractReader.MaxPairsPerMap, ContractReader.MaxPairsPerMap)), false)),
-                                                                                  ["16 supported versions"] = () => Utf8($"{{'type':'helloRefused','contractVersion':3,'reason':'unsupportedVersion','receivedVersion':17,'supportedVersions':[{Numbers(16)}]}}"),
-                                                                                  ["16,384 missing icons"] = () => Utf8($"{{'type':'acknowledgement','contractVersion':3,'id':'{Id}','refusal':null,'refusedVersion':null,'missingIcons':[{MissingIcons(ContractReader.MaxMissingIcons)}]}}"),
+                                                                                  ["16 supported versions"] = () => Utf8($"{{'type':'helloRefused','contractVersion':4,'reason':'unsupportedVersion','receivedVersion':17,'supportedVersions':[{Numbers(16)}]}}"),
+                                                                                  ["16,384 missing icons"] = () => Utf8($"{{'type':'acknowledgement','contractVersion':4,'id':'{Id}','refusal':null,'refusedVersion':null,'missingIcons':[{MissingIcons(ContractReader.MaxMissingIcons)}]}}"),
                                                                                   ["token of 1,024 bytes"] = () => Utf8(Substitute(HelloNotation, "'secret-token'", $"'{new string('a', 1024)}'")),
                                                                                   ["profile name of 1,024 bytes in three-byte characters"] = () => Utf8(Substitute(HelloNotation, "'Alice'", $"'{new string('木', 341)}a'")),
                                                                                   ["island name of 765 bytes"] = () => Utf8(Substitute(TickNotation, "'Isle'", $"'{new string('a', 765)}'")),
@@ -264,7 +264,7 @@ public sealed class ContractReaderTests
                                                                                       ["tick without game time"] = () => Substitute(TickNotation, "'gameTime':42,", string.Empty),
                                                                                       ["tick id null"] = () => Substitute(TickNotation, $"'{Id}'", "null"),
                                                                                       ["tick island name too long"] = () => Substitute(TickNotation, "'Isle'", $"'{new string('a', 766)}'"),
-                                                                                      ["tick version 4"] = () => Substitute(TickNotation, "'contractVersion':3", "'contractVersion':4"),
+                                                                                      ["tick version 5"] = () => Substitute(TickNotation, "'contractVersion':4", "'contractVersion':5"),
                                                                                       ["tick id all zero"] = () => Substitute(TickNotation, Id, ZeroId),
                                                                                       ["tick id no UUID"] = () => Substitute(TickNotation, Id, "tick-a"),
                                                                                       ["tick id uppercase"] = () => Substitute(TickNotation, Id, Profile.ToUpperInvariant()),
@@ -307,19 +307,60 @@ public sealed class ContractReaderTests
                                                                                     {
                                                                                         ["1,025 routes"] = () => Encoding.UTF8.GetBytes(TradeRoutesJson(Routes(Enumerable.Repeat(0, ContractReader.MaxTradeRoutes + 1)), false)),
                                                                                         ["1,025 routes with type last"] = () => Encoding.UTF8.GetBytes(TradeRoutesJson(Routes(Enumerable.Repeat(0, ContractReader.MaxTradeRoutes + 1)), true)),
-                                                                                        ["1,025 routes in a version 1 message"] = () => Encoding.UTF8.GetBytes(TradeRoutesJson(Routes(Enumerable.Repeat(0, ContractReader.MaxTradeRoutes + 1)), false).Replace("\"contractVersion\":3", "\"contractVersion\":1", StringComparison.Ordinal)),
-                                                                                        ["1,025 routes in a status message"] = () => Utf8($"{{'type':'status','contractVersion':3,'pipeState':'receiving','routes':[{Routes(Enumerable.Repeat(0, ContractReader.MaxTradeRoutes + 1))}]}}"),
+                                                                                        ["1,025 routes in a version 1 message"] = () => Encoding.UTF8.GetBytes(TradeRoutesJson(Routes(Enumerable.Repeat(0, ContractReader.MaxTradeRoutes + 1)), false).Replace("\"contractVersion\":4", "\"contractVersion\":1", StringComparison.Ordinal)),
+                                                                                        ["1,025 routes in a status message"] = () => Utf8($"{{'type':'status','contractVersion':4,'pipeState':'receiving','routes':[{Routes(Enumerable.Repeat(0, ContractReader.MaxTradeRoutes + 1))}]}}"),
                                                                                         ["257 stations in one route"] = () => Encoding.UTF8.GetBytes(TradeRoutesJson(Routes([ContractReader.MaxStationsPerRoute + 1]), false)),
                                                                                         ["257 stations in the second route"] = () => Encoding.UTF8.GetBytes(TradeRoutesJson(Routes([1, ContractReader.MaxStationsPerRoute + 1]), false)),
-                                                                                        ["257 stations in a status message"] = () => Utf8($"{{'type':'status','contractVersion':3,'pipeState':'receiving','routes':[{{'stations':[{string.Join(",", Enumerable.Repeat(StationNotation, ContractReader.MaxStationsPerRoute + 1))}]}}]}}"),
+                                                                                        ["257 stations in a status message"] = () => Utf8($"{{'type':'status','contractVersion':4,'pipeState':'receiving','routes':[{{'stations':[{string.Join(",", Enumerable.Repeat(StationNotation, ContractReader.MaxStationsPerRoute + 1))}]}}]}}"),
                                                                                         ["52,429 stations in a message"] = () => Encoding.UTF8.GetBytes(TradeRoutesJson(Routes(StationCounts(ContractReader.MaxStations + 1)), false)),
                                                                                         ["route name of 766 bytes"] = () => Encoding.UTF8.GetBytes(Substitute(TradeRoutesNotation, "'Via Appia'", $"'{new string('a', 766)}'")),
                                                                                         ["route name of 256 replacement characters"] = () => Encoding.UTF8.GetBytes(Substitute(TradeRoutesNotation, "'Via Appia'", $"'{new string((char)0xFFFD, 256)}'")),
                                                                                         ["route name of 256 escaped replacement characters"] = () => Encoding.UTF8.GetBytes(Substitute(TradeRoutesNotation, "'Via Appia'", $"'{EscapedReplacementCharacters(256)}'")),
                                                                                         ["folder of 766 bytes"] = () => Encoding.UTF8.GetBytes(Substitute(TradeRoutesNotation, "'North'", $"'{new string('a', 766)}'")),
                                                                                         ["folder of 256 three-byte characters"] = () => Encoding.UTF8.GetBytes(Substitute(TradeRoutesNotation, "'North'", $"'{new string('木', 256)}'")),
-                                                                                        ["route name of 766 bytes in a status message"] = () => Utf8($"{{'type':'status','contractVersion':3,'pipeState':'receiving','routes':[{{'name':'{new string('a', 766)}'}}]}}")
+                                                                                        ["route name of 766 bytes in a status message"] = () => Utf8($"{{'type':'status','contractVersion':4,'pipeState':'receiving','routes':[{{'name':'{new string('a', 766)}'}}]}}")
                                                                                     };
+
+    /// <summary>
+    /// The trade-routes messages whose stations carry goods within the bounds, built on demand: the name of the case and the
+    /// builder of the goods of every station of every route.
+    /// </summary>
+    private static readonly Dictionary<string, Func<(int[] Loads, int[] Unloads)[][]>> _stationGoodsAccepted = new()
+                                                                                                               {
+                                                                                                                   ["order and repeats"] = () => [[([1010017, -5, 1010017, int.MaxValue], [int.MinValue, 0]), ([], [7])]],
+                                                                                                                   ["256 goods loaded in one station"] = () => [[(Goods(ContractReader.MaxGoodsPerStation), [])]],
+                                                                                                                   ["256 goods in both directions of one station"] = () => [[(Goods(128), Goods(128))]],
+                                                                                                                   ["256 goods in each of two stations"] = () => [[(Goods(256), []), ([], Goods(256))]],
+                                                                                                                   ["116,508 goods in a message"] = () => MessageOfGoods(ContractReader.MaxRouteGoods)
+                                                                                                               };
+
+    /// <summary>
+    /// The trade-routes messages whose station goods break their form or a bound, built on demand: the name of the case, the
+    /// builder of the JSON text and the kind it is refused with.
+    /// </summary>
+    private static readonly Dictionary<string, (Func<string> Create, ContractErrorKind Kind)> _stationGoodsRefused = new()
+                                                                                                                     {
+                                                                                                                         ["loads missing"] = (() => Substitute(TradeRoutesNotation, "'loads':[],", string.Empty), ContractErrorKind.Malformed),
+                                                                                                                         ["unloads missing"] = (() => Substitute(TradeRoutesNotation, ",'unloads':[]", string.Empty), ContractErrorKind.Malformed),
+                                                                                                                         ["loads null"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':null"), ContractErrorKind.Malformed),
+                                                                                                                         ["unloads null"] = (() => Substitute(TradeRoutesNotation, "'unloads':[]", "'unloads':null"), ContractErrorKind.Malformed),
+                                                                                                                         ["loads [null]"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':[null]"), ContractErrorKind.Malformed),
+                                                                                                                         ["loads an object"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':{}"), ContractErrorKind.Malformed),
+                                                                                                                         ["loads a number"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':1010017"), ContractErrorKind.Malformed),
+                                                                                                                         ["good as text"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':['1010017']"), ContractErrorKind.Malformed),
+                                                                                                                         ["good with a fraction"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':[1.5]"), ContractErrorKind.Malformed),
+                                                                                                                         ["good above 32 bits"] = (() => Substitute(TradeRoutesNotation, "'unloads':[]", "'unloads':[2147483648]"), ContractErrorKind.Malformed),
+                                                                                                                         ["good with an amount"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':[[1010017,50]]"), ContractErrorKind.Malformed),
+                                                                                                                         ["good as an object"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':[{'productGuid':1010017}]"), ContractErrorKind.Malformed),
+                                                                                                                         ["loads twice"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':[],'loads':[]"), ContractErrorKind.Malformed),
+                                                                                                                         ["loads in another case"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'Loads':[]"), ContractErrorKind.Malformed),
+                                                                                                                         ["station flag"] = (() => Substitute(TradeRoutesNotation, "'loads':[]", "'loads':[],'waitUntilFull':true"), ContractErrorKind.Malformed),
+                                                                                                                         ["257 goods loaded in one station"] = (() => GoodsMessageJson([[(Goods(257), [])]]), ContractErrorKind.TooLarge),
+                                                                                                                         ["257 goods unloaded in one station"] = (() => GoodsMessageJson([[([], Goods(257))]]), ContractErrorKind.TooLarge),
+                                                                                                                         ["257 goods in both directions of one station"] = (() => GoodsMessageJson([[(Goods(129), Goods(128))]]), ContractErrorKind.TooLarge),
+                                                                                                                         ["257 goods in the second station"] = (() => GoodsMessageJson([[(Goods(1), []), (Goods(257), [])]]), ContractErrorKind.TooLarge),
+                                                                                                                         ["116,509 goods in a message"] = (() => GoodsMessageJson(MessageOfGoods(ContractReader.MaxRouteGoods + 1)), ContractErrorKind.TooLarge)
+                                                                                                                     };
 
     #endregion // Fields
 
@@ -354,12 +395,12 @@ public sealed class ContractReaderTests
     /// Gets a valid message of every type but the refused hello reply, its version set to 1: the message type and the message
     /// as JSON text.
     /// </summary>
-    private static IEnumerable<object[]> VersionOneRows => new[] { (ContractMessageType.Hello, HelloNotation), (ContractMessageType.HelloAccepted, HelloAcceptedNotation), (ContractMessageType.CatalogUpload, CatalogUploadNotation), (ContractMessageType.IconImage, IconImageNotation), (ContractMessageType.Tick, TickNotation), (ContractMessageType.SessionStart, SessionStartNotation), (ContractMessageType.SessionEnd, SessionEndNotation), (ContractMessageType.Status, StatusNotation), (ContractMessageType.Acknowledgement, AcknowledgementNotation), (ContractMessageType.TradeRoutes, TradeRoutesNotation) }.Select(row => new object[] { row.Item1, Substitute(row.Item2, "'contractVersion':3", "'contractVersion':1") });
+    private static IEnumerable<object[]> VersionOneRows => new[] { (ContractMessageType.Hello, HelloNotation), (ContractMessageType.HelloAccepted, HelloAcceptedNotation), (ContractMessageType.CatalogUpload, CatalogUploadNotation), (ContractMessageType.IconImage, IconImageNotation), (ContractMessageType.Tick, TickNotation), (ContractMessageType.SessionStart, SessionStartNotation), (ContractMessageType.SessionEnd, SessionEndNotation), (ContractMessageType.Status, StatusNotation), (ContractMessageType.Acknowledgement, AcknowledgementNotation), (ContractMessageType.TradeRoutes, TradeRoutesNotation) }.Select(row => new object[] { row.Item1, Substitute(row.Item2, "'contractVersion':4", "'contractVersion':1") });
 
     /// <summary>
     /// Gets the version cases: the contract version and the body after it in single-quote notation.
     /// </summary>
-    private static IEnumerable<object[]> OtherVersionRows => new[] { 0, 1, 2, 4, -1, int.MaxValue, int.MinValue }.SelectMany(version => OtherVersionBodies().Select(body => new object[] { version, body }));
+    private static IEnumerable<object[]> OtherVersionRows => new[] { 0, 1, 2, 3, 5, -1, int.MaxValue, int.MinValue }.SelectMany(version => OtherVersionBodies().Select(body => new object[] { version, body }));
 
     /// <summary>
     /// Gets the malformed inputs: the name of the case and the bytes.
@@ -390,19 +431,19 @@ public sealed class ContractReaderTests
     {
         get
         {
-            const string markerHello = "{'type':'hello','contractVersion':3,'token':'MARKERTOKEN','companionVersion':'0.3.0','profileId':'" + Profile + "','profileName':'MARKERPROFILE'}";
-            const string markerTick = "{'type':'tick','contractVersion':3,'id':'" + Id + "','profileId':'" + Profile + "','receiveTime':'" + Time + "','gameTime':42,'islands':[{'sessionGuid':1,'islandId':1,'areaIndex':0,'sessionId':2,'name':'MARKERISLAND','entries':[]}]}";
+            const string markerHello = "{'type':'hello','contractVersion':4,'token':'MARKERTOKEN','companionVersion':'0.3.0','profileId':'" + Profile + "','profileName':'MARKERPROFILE'}";
+            const string markerTick = "{'type':'tick','contractVersion':4,'id':'" + Id + "','profileId':'" + Profile + "','receiveTime':'" + Time + "','gameTime':42,'islands':[{'sessionGuid':1,'islandId':1,'areaIndex':0,'sessionId':2,'name':'MARKERISLAND','entries':[]}]}";
 
             yield return new object[] { "malformed hello", Json(markerHello.Replace("'profileName'", "'MARKERTOKEN':1,'profileName'", StringComparison.Ordinal)), ContractErrorKind.Malformed };
             yield return new object[] { "invalid hello", Json(markerHello.Replace(Profile, ZeroId, StringComparison.Ordinal)), ContractErrorKind.Invalid };
             yield return new object[] { "too large hello", Json(markerHello.Replace("'0.3.0'", $"'{new string('a', 1025)}'", StringComparison.Ordinal)), ContractErrorKind.TooLarge };
-            yield return new object[] { "version 4 hello", Json(markerHello.Replace("'contractVersion':3", "'contractVersion':4", StringComparison.Ordinal)), ContractErrorKind.UnsupportedVersion };
+            yield return new object[] { "version 5 hello", Json(markerHello.Replace("'contractVersion':4", "'contractVersion':5", StringComparison.Ordinal)), ContractErrorKind.UnsupportedVersion };
             yield return new object[] { "malformed tick", Json(markerTick.Replace("'gameTime':42", "'gameTime':'MARKERISLAND'", StringComparison.Ordinal)), ContractErrorKind.Malformed };
             yield return new object[] { "invalid tick", Json(markerTick.Replace(Id, ZeroId, StringComparison.Ordinal)), ContractErrorKind.Invalid };
             yield return new object[] { "too large tick", Json(markerTick.Replace("'MARKERISLAND'", $"'MARKERISLAND{new string('a', 760)}'", StringComparison.Ordinal)), ContractErrorKind.TooLarge };
-            yield return new object[] { "catalog refused", Json($"{{'type':'catalogUpload','contractVersion':3,'id':'{Id}','document':'{Base64("{\"schemaVersion\":1,\"gameVersion\":\"MARKERCATALOG\",\"entries\":[]}")}'}}"), ContractErrorKind.CatalogRefused };
-            yield return new object[] { "malformed catalog upload", Json($"{{'type':'catalogUpload','contractVersion':3,'id':'{Id}','document':'{Base64("{\"schemaVersion\":1,\"gameVersion\":\"MARKERCATALOG\",\"entries\":[]}")}','MARKERCATALOG':1}}"), ContractErrorKind.Malformed };
-            yield return new object[] { "invalid icon image", Json($"{{'type':'iconImage','contractVersion':3,'id':'{Id}','reference':'{Icon}','png':'{Base64("MARKERIMAGEDATA!!")}'}}"), ContractErrorKind.Invalid };
+            yield return new object[] { "catalog refused", Json($"{{'type':'catalogUpload','contractVersion':4,'id':'{Id}','document':'{Base64("{\"schemaVersion\":1,\"gameVersion\":\"MARKERCATALOG\",\"entries\":[]}")}'}}"), ContractErrorKind.CatalogRefused };
+            yield return new object[] { "malformed catalog upload", Json($"{{'type':'catalogUpload','contractVersion':4,'id':'{Id}','document':'{Base64("{\"schemaVersion\":1,\"gameVersion\":\"MARKERCATALOG\",\"entries\":[]}")}','MARKERCATALOG':1}}"), ContractErrorKind.Malformed };
+            yield return new object[] { "invalid icon image", Json($"{{'type':'iconImage','contractVersion':4,'id':'{Id}','reference':'{Icon}','png':'{Base64("MARKERIMAGEDATA!!")}'}}"), ContractErrorKind.Invalid };
         }
     }
 
@@ -454,7 +495,7 @@ public sealed class ContractReaderTests
             yield return new object[] { "tick without game time", ContractErrorKind.Malformed };
             yield return new object[] { "tick id null", ContractErrorKind.Malformed };
             yield return new object[] { "tick island name too long", ContractErrorKind.TooLarge };
-            yield return new object[] { "tick version 4", ContractErrorKind.UnsupportedVersion };
+            yield return new object[] { "tick version 5", ContractErrorKind.UnsupportedVersion };
             yield return new object[] { "tick id all zero", ContractErrorKind.Invalid };
             yield return new object[] { "tick id no UUID", ContractErrorKind.Invalid };
             yield return new object[] { "tick id uppercase", ContractErrorKind.Invalid };
@@ -497,9 +538,19 @@ public sealed class ContractReaderTests
             yield return new object[] { "invalid by its profile", Substitute(marked, Profile, ZeroId), ContractErrorKind.Invalid };
             yield return new object[] { "too large by its route name", Substitute(marked, "'MARKERROUTE'", $"'MARKERROUTE{new string('a', 760)}'"), ContractErrorKind.TooLarge };
             yield return new object[] { "too large by its folder", Substitute(marked, "'MARKERFOLDER'", $"'MARKERFOLDER{new string('a', 760)}'"), ContractErrorKind.TooLarge };
-            yield return new object[] { "version 1", Substitute(marked, "'contractVersion':3", "'contractVersion':1"), ContractErrorKind.UnsupportedVersion };
+            yield return new object[] { "version 1", Substitute(marked, "'contractVersion':4", "'contractVersion':1"), ContractErrorKind.UnsupportedVersion };
         }
     }
+
+    /// <summary>
+    /// Gets the names of the messages whose station goods are read.
+    /// </summary>
+    private static IEnumerable<object[]> StationGoodsAcceptedRows => _stationGoodsAccepted.Keys.Select(label => new object[] { label });
+
+    /// <summary>
+    /// Gets the names of the messages whose station goods are refused.
+    /// </summary>
+    private static IEnumerable<object[]> StationGoodsRefusedRows => _stationGoodsRefused.Keys.Select(label => new object[] { label });
 
     #endregion // Properties
 
@@ -581,12 +632,12 @@ public sealed class ContractReaderTests
     /// <param name="notation">The message in single-quote notation</param>
     [TestMethod]
     [TestCategory("AC4")]
-    [DataRow($"{{'type':'sessionStart','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','figureName':'Marcus'}}")]
-    [DataRow($"{{'type':'sessionStart','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','headline':'Marcus'}}")]
-    [DataRow($"{{'type':'sessionStart','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','text':'Marcus'}}")]
-    [DataRow($"{{'type':'sessionEnd','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','figureName':'Marcus'}}")]
-    [DataRow($"{{'type':'tick','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','gameTime':42,'islands':[],'figureName':'Marcus'}}")]
-    [DataRow($"{{'type':'hello','contractVersion':3,'token':null,'companionVersion':'0.3.0','profileId':'{Profile}','profileName':'Alice','figureName':'Marcus'}}")]
+    [DataRow($"{{'type':'sessionStart','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','figureName':'Marcus'}}")]
+    [DataRow($"{{'type':'sessionStart','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','headline':'Marcus'}}")]
+    [DataRow($"{{'type':'sessionStart','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','text':'Marcus'}}")]
+    [DataRow($"{{'type':'sessionEnd','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','figureName':'Marcus'}}")]
+    [DataRow($"{{'type':'tick','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','gameTime':42,'islands':[],'figureName':'Marcus'}}")]
+    [DataRow($"{{'type':'hello','contractVersion':4,'token':null,'companionVersion':'0.3.0','profileId':'{Profile}','profileName':'Alice','figureName':'Marcus'}}")]
     public void ContractReaderSessionStartWithTextIsMalformed(string notation)
     {
         // Arrange
@@ -600,14 +651,14 @@ public sealed class ContractReaderTests
     }
 
     /// <summary>
-    /// A profile deletion of contract version 3, in the order of its frozen form or in another order, is read with its
+    /// A profile deletion of contract version 4, in the order of its frozen form or in another order, is read with its
     /// identity and its profile (spec N2).
     /// </summary>
     /// <param name="notation">The message in single-quote notation</param>
     [TestMethod]
     [TestCategory("AC11")]
     [DataRow(ProfileDeletionNotation)]
-    [DataRow($"{{'profileId':'{Profile}','id':'{Id}','contractVersion':3,'type':'profileDeletion'}}")]
+    [DataRow($"{{'profileId':'{Profile}','id':'{Id}','contractVersion':4,'type':'profileDeletion'}}")]
     public void ContractReaderReadsProfileDeletion(string notation)
     {
         // Arrange
@@ -648,7 +699,7 @@ public sealed class ContractReaderTests
     [DataRow("profile missing", $",'profileId':'{Profile}'", "", ContractErrorKind.Malformed, MalformedText, null)]
     [DataRow("profile as number", $"'{Profile}'", "7", ContractErrorKind.Malformed, MalformedText, null)]
     [DataRow("profile name added", $"'profileId':'{Profile}'", $"'profileId':'{Profile}','profileName':'Alice'", ContractErrorKind.Malformed, MalformedText, null)]
-    [DataRow("version 2", "'contractVersion':3", "'contractVersion':2", ContractErrorKind.UnsupportedVersion, "Contract version 2 is not supported; supported: 3", null)]
+    [DataRow("version 2", "'contractVersion':4", "'contractVersion':2", ContractErrorKind.UnsupportedVersion, "Contract version 2 is not supported; supported: 4", null)]
     public void ContractReaderRefusesProfileDeletionBreakingRules(string label, string find, string replace, ContractErrorKind kind, string text, string? refusedId)
     {
         // Arrange
@@ -663,14 +714,14 @@ public sealed class ContractReaderTests
     }
 
     /// <summary>
-    /// A profile merge of contract version 3, in the order of its frozen form or in another order, is read with its
+    /// A profile merge of contract version 4, in the order of its frozen form or in another order, is read with its
     /// identity, its source profile and its target profile (spec AC6).
     /// </summary>
     /// <param name="notation">The message in single-quote notation</param>
     [TestMethod]
     [TestCategory("AC6")]
     [DataRow(ProfileMergeNotation)]
-    [DataRow($"{{'targetProfileId':'{MergeTarget}','profileId':'{Profile}','id':'{Id}','contractVersion':3,'type':'profileMerge'}}")]
+    [DataRow($"{{'targetProfileId':'{MergeTarget}','profileId':'{Profile}','id':'{Id}','contractVersion':4,'type':'profileMerge'}}")]
     public void ContractReaderProfileMergeReadsAllProperties(string notation)
     {
         // Arrange
@@ -750,7 +801,7 @@ public sealed class ContractReaderTests
     public void ContractReaderEscapedVersionNameIsFound()
     {
         // Arrange
-        var text = Json("""{'type':'status','contract\u0056ersion':4,'pipeState':'receiving'}""");
+        var text = Json("""{'type':'status','contract\u0056ersion':5,'pipeState':'receiving'}""");
         var json = Encoding.UTF8.GetBytes(text);
 
         // Act
@@ -758,7 +809,7 @@ public sealed class ContractReaderTests
 
         // Assert
         Assert.Contains("\\u0056", text, "The input should still hold the backslash of the escape");
-        AssertUnsupportedVersion(result, 4, "escaped version name");
+        AssertUnsupportedVersion(result, 5, "escaped version name");
     }
 
     /// <summary>
@@ -768,9 +819,9 @@ public sealed class ContractReaderTests
     /// <param name="version">The version of the hello</param>
     [TestMethod]
     [TestCategory("AC5")]
-    [DataRow($"{{'type':'hello','contractVersion':4,'token':'secret-token','companionVersion':'0.4.0','profileId':'{Profile}','profileName':'Alice'}}", 4)]
-    [DataRow($"{{'type':'hello','contractVersion':4,'token':'secret-token','companionVersion':'0.4.0','profileId':'{Profile}','profileName':'Alice','futureProperty':[1]}}", 4)]
-    [DataRow("{'type':'hello','contractVersion':4}", 4)]
+    [DataRow($"{{'type':'hello','contractVersion':5,'token':'secret-token','companionVersion':'0.4.0','profileId':'{Profile}','profileName':'Alice'}}", 5)]
+    [DataRow($"{{'type':'hello','contractVersion':5,'token':'secret-token','companionVersion':'0.4.0','profileId':'{Profile}','profileName':'Alice','futureProperty':[1]}}", 5)]
+    [DataRow("{'type':'hello','contractVersion':5}", 5)]
     [DataRow("{'contractVersion':0,'type':'hello','profileId':7}", 0)]
     public void ContractReaderHelloOfOtherVersionIsRefusedWithItsVersion(string notation, int version)
     {
@@ -786,7 +837,7 @@ public sealed class ContractReaderTests
 
     /// <summary>
     /// A message of contract version 1 that is valid in version 1 is refused as unsupported, its text naming version 1 as
-    /// found and version 3 as supported.
+    /// found and version 4 as supported.
     /// </summary>
     /// <param name="type">The message type</param>
     /// <param name="text">The message as JSON text</param>
@@ -803,8 +854,31 @@ public sealed class ContractReaderTests
 
         // Assert
         Assert.Contains("\"contractVersion\":1,", text, $"The {type} should be of version 1");
-        AssertRefusal(result, ContractErrorKind.UnsupportedVersion, "Contract version 1 is not supported; supported: 3", type.ToString());
+        AssertRefusal(result, ContractErrorKind.UnsupportedVersion, "Contract version 1 is not supported; supported: 4", type.ToString());
         Assert.AreEqual(1, result.Error!.Version, $"The refusal of the {type} should carry version 1");
+    }
+
+    /// <summary>
+    /// The refused hello reply of a server of contract version 3 to a hello of version 4 is read with both versions: 4 as
+    /// received, 3 as supported.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public void ContractReaderVersionThreeServerRefusalReadsBothVersions()
+    {
+        // Arrange
+        var json = Utf8("{'type':'helloRefused','contractVersion':3,'reason':'unsupportedVersion','receivedVersion':4,'supportedVersions':[3]}");
+
+        // Act
+        var result = ContractReader.Read(json);
+
+        // Assert
+        var refused = AssertRead<ContractHelloRefused>(result, "refusal of a version 3 server");
+
+        Assert.AreEqual(ContractHelloRefusal.UnsupportedVersion, refused.Reason, "The refusal should be for the version");
+        Assert.AreEqual(4, refused.ReceivedVersion, "The refusal should name version 4 as received");
+        Assert.HasCount(1, refused.SupportedVersions, "The refusal should name one supported version");
+        Assert.AreEqual(3, refused.SupportedVersions[0], "The refusal should name version 3 as supported");
     }
 
     /// <summary>
@@ -839,10 +913,10 @@ public sealed class ContractReaderTests
     /// <param name="supported">The expected supported versions</param>
     [TestMethod]
     [TestCategory("AC5")]
-    [DataRow("{'type':'helloRefused','contractVersion':4,'reason':'unsupportedVersion','receivedVersion':1,'supportedVersions':[2]}", ContractHelloRefusal.UnsupportedVersion, 1, new[] { 2 })]
-    [DataRow("{'supportedVersions':[2],'receivedVersion':1,'reason':'unsupportedVersion','contractVersion':4,'type':'helloRefused'}", ContractHelloRefusal.UnsupportedVersion, 1, new[] { 2 })]
-    [DataRow("{'type':'helloRefused','contractVersion':4,'reason':'tokenRefused','receivedVersion':2,'supportedVersions':[2]}", ContractHelloRefusal.TokenRefused, 2, new[] { 2 })]
-    [DataRow("{'type':'helloRefused','contractVersion':4,'reason':'companionConnected','receivedVersion':3,'supportedVersions':[2,3]}", ContractHelloRefusal.CompanionConnected, 3, new[] { 2, 3 })]
+    [DataRow("{'type':'helloRefused','contractVersion':5,'reason':'unsupportedVersion','receivedVersion':1,'supportedVersions':[2]}", ContractHelloRefusal.UnsupportedVersion, 1, new[] { 2 })]
+    [DataRow("{'supportedVersions':[2],'receivedVersion':1,'reason':'unsupportedVersion','contractVersion':5,'type':'helloRefused'}", ContractHelloRefusal.UnsupportedVersion, 1, new[] { 2 })]
+    [DataRow("{'type':'helloRefused','contractVersion':5,'reason':'tokenRefused','receivedVersion':2,'supportedVersions':[2]}", ContractHelloRefusal.TokenRefused, 2, new[] { 2 })]
+    [DataRow("{'type':'helloRefused','contractVersion':5,'reason':'companionConnected','receivedVersion':3,'supportedVersions':[2,3]}", ContractHelloRefusal.CompanionConnected, 3, new[] { 2, 3 })]
     [DataRow("{'type':'helloRefused','contractVersion':1,'reason':'tokenRefused','receivedVersion':1,'supportedVersions':[1]}", ContractHelloRefusal.TokenRefused, 1, new[] { 1 })]
     [DataRow("{'type':'helloRefused','contractVersion':1,'reason':'companionConnected','receivedVersion':1,'supportedVersions':[1]}", ContractHelloRefusal.CompanionConnected, 1, new[] { 1 })]
     [DataRow("{'type':'helloRefused','contractVersion':1,'reason':'unsupportedVersion','receivedVersion':0,'supportedVersions':[1]}", ContractHelloRefusal.UnsupportedVersion, 0, new[] { 1 })]
@@ -868,11 +942,11 @@ public sealed class ContractReaderTests
     /// <param name="notation">The reply in single-quote notation</param>
     [TestMethod]
     [TestCategory("AC5")]
-    [DataRow("{'type':'helloRefused','contractVersion':4,'reason':'unsupportedVersion','receivedVersion':1,'supportedVersions':[2],'retryAfter':5}")]
-    [DataRow("{'type':'helloRefused','contractVersion':4,'reason':'rateLimited','receivedVersion':1,'supportedVersions':[2]}")]
-    [DataRow("{'type':'helloRefused','contractVersion':4,'reason':'unsupportedVersion','receivedVersion':1}")]
-    [DataRow("{'type':'helloRefused','contractVersion':4,'reason':'unsupportedVersion','receivedVersion':'1','supportedVersions':[2]}")]
-    [DataRow("{'type':'helloRefused','contractVersion':4,'reason':'unsupportedVersion','receivedVersion':1,'supportedVersions':'2'}")]
+    [DataRow("{'type':'helloRefused','contractVersion':5,'reason':'unsupportedVersion','receivedVersion':1,'supportedVersions':[2],'retryAfter':5}")]
+    [DataRow("{'type':'helloRefused','contractVersion':5,'reason':'rateLimited','receivedVersion':1,'supportedVersions':[2]}")]
+    [DataRow("{'type':'helloRefused','contractVersion':5,'reason':'unsupportedVersion','receivedVersion':1}")]
+    [DataRow("{'type':'helloRefused','contractVersion':5,'reason':'unsupportedVersion','receivedVersion':'1','supportedVersions':[2]}")]
+    [DataRow("{'type':'helloRefused','contractVersion':5,'reason':'unsupportedVersion','receivedVersion':1,'supportedVersions':'2'}")]
     public void ContractReaderOtherVersionRefusalOfUnknownFormIsUnsupportedVersion(string notation)
     {
         // Arrange
@@ -882,7 +956,7 @@ public sealed class ContractReaderTests
         var result = ContractReader.Read(json);
 
         // Assert
-        AssertUnsupportedVersion(result, 4, notation);
+        AssertUnsupportedVersion(result, 5, notation);
     }
 
     /// <summary>
@@ -953,7 +1027,7 @@ public sealed class ContractReaderTests
     }
 
     /// <summary>
-    /// A message that breaks a value rule of version 3 is invalid.
+    /// A message that breaks a value rule of version 4 is invalid.
     /// </summary>
     /// <param name="label">The name of the case</param>
     /// <param name="text">The JSON text</param>
@@ -1027,7 +1101,7 @@ public sealed class ContractReaderTests
     [TestCategory("AC7")]
     [DataRow(StatusNotation)]
     [DataRow("not json")]
-    [DataRow("{'type':'status','contractVersion':4,'pipeState':'receiving'}")]
+    [DataRow("{'type':'status','contractVersion':5,'pipeState':'receiving'}")]
     [DataRow("{'type':'status',")]
     public void ContractReaderInputAboveByteBoundIsTooLarge(string notation)
     {
@@ -1165,7 +1239,7 @@ public sealed class ContractReaderTests
     public void ContractReaderCatalogUploadWithRefusedDocumentIsCatalogRefused(string label, CatalogDocumentErrorKind catalogKind, string text)
     {
         // Arrange
-        var json = Utf8($"{{'type':'catalogUpload','contractVersion':3,'id':'{Id}','document':'{Convert.ToBase64String(_refusedCatalogs[label]())}'}}");
+        var json = Utf8($"{{'type':'catalogUpload','contractVersion':4,'id':'{Id}','document':'{Convert.ToBase64String(_refusedCatalogs[label]())}'}}");
 
         // Act
         var result = ContractReader.Read(json);
@@ -1236,7 +1310,7 @@ public sealed class ContractReaderTests
     {
         // Arrange
         var document = Json($"{{'schemaVersion':1,'gameVersion':'1.2.3.4','entries':[{{'guid':5,'kind':'region','names':{{'en':'Wood','de':'Holz'}},'regionGuid':7,'regionTypes':['Coast','Land'],'icon':'{Icon}'}}]}}");
-        var json = Utf8($"{{'type':'catalogUpload','contractVersion':3,'id':'{Id}','document':'{Base64(document)}'}}");
+        var json = Utf8($"{{'type':'catalogUpload','contractVersion':4,'id':'{Id}','document':'{Base64(document)}'}}");
 
         // Act
         var result = ContractReader.Read(json);
@@ -1443,13 +1517,82 @@ public sealed class ContractReaderTests
     }
 
     /// <summary>
+    /// Every station of a trade-routes message is read with the goods it loads and unloads, in order and with repeats, up to
+    /// 256 goods in a station and 116,508 in a message.
+    /// </summary>
+    /// <param name="label">The name of the case</param>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DynamicData(nameof(StationGoodsAcceptedRows))]
+    public void ContractReaderReadsStationGoods(string label)
+    {
+        // Arrange
+        var goods = _stationGoodsAccepted[label]();
+        var json = Encoding.UTF8.GetBytes(GoodsMessageJson(goods));
+        var expected = DescribeGoods(goods.SelectMany(route => route));
+
+        // Act
+        var result = ContractReader.Read(json);
+
+        // Assert
+        var message = AssertRead<ContractTradeRoutes>(result, label);
+        var actual = DescribeGoods(message.Routes.SelectMany(route => route.Stations).Select(station => (station.Loads.ToArray(), station.Unloads.ToArray())));
+
+        Assert.AreEqual(expected, actual, $"Every good should be read in its direction and order: {label}");
+    }
+
+    /// <summary>
+    /// A trade-routes message whose station goods miss a property, hold an extra or a wrong one, or exceed 256 goods in a
+    /// station or 116,508 in a message is refused whole.
+    /// </summary>
+    /// <param name="label">The name of the case</param>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DynamicData(nameof(StationGoodsRefusedRows))]
+    public void ContractReaderRefusesStationGoodsFormAndBounds(string label)
+    {
+        // Arrange
+        var row = _stationGoodsRefused[label];
+        var json = Encoding.UTF8.GetBytes(row.Create());
+
+        // Act
+        var result = ContractReader.Read(json);
+
+        // Assert
+        AssertRefusal(result, row.Kind, row.Kind == ContractErrorKind.TooLarge ? TooLargeText : MalformedText, label);
+    }
+
+    /// <summary>
+    /// A message of contract version 3, as the Companion of the release before writes it, is refused with both versions
+    /// named. The messages are the examples of <c>docs/areas/contract.md</c> at tag <c>v1.1.1</c>.
+    /// </summary>
+    /// <param name="text">The message</param>
+    [TestMethod]
+    [TestCategory("AC10")]
+    [DataRow("""{"type":"hello","contractVersion":3,"token":"example-token","companionVersion":"0.3.0","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","profileName":"Alice"}""")]
+    [DataRow("""{"type":"sessionStart","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:20:30.1234567Z"}""")]
+    [DataRow("""{"type":"tradeRoutes","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:20:30.1234567Z","routes":[{"id":7,"name":"Wood to the capital","folder":"","majorProblems":0,"minorProblems":1,"ships":2,"lostShips":0,"stations":[{"sessionGuid":180023,"islandId":1,"areaIndex":0},{"sessionGuid":180023,"islandId":2,"areaIndex":0}]}]}""")]
+    public void ContractReaderRefusesVersionThree(string text)
+    {
+        // Arrange
+        var json = Encoding.UTF8.GetBytes(text);
+
+        // Act
+        var result = ContractReader.Read(json);
+
+        // Assert
+        AssertRefusal(result, ContractErrorKind.UnsupportedVersion, "Contract version 3 is not supported; supported: 4", text);
+        Assert.AreEqual(3, result.Error!.Version, "The refusal should carry version 3");
+    }
+
+    /// <summary>
     /// Builds a catalog upload with the valid <c>id</c> <see cref="Id" /> around a catalog document the catalog reader refuses.
     /// </summary>
     /// <param name="label">The name of the refused catalog document</param>
     /// <returns>The JSON text of the upload</returns>
     private static string CatalogUploadJson(string label)
     {
-        return Json($"{{'type':'catalogUpload','contractVersion':3,'id':'{Id}','document':'{Convert.ToBase64String(_refusedCatalogs[label]())}'}}");
+        return Json($"{{'type':'catalogUpload','contractVersion':4,'id':'{Id}','document':'{Convert.ToBase64String(_refusedCatalogs[label]())}'}}");
     }
 
     /// <summary>
@@ -1470,6 +1613,51 @@ public sealed class ContractReaderTests
     private static byte[] Utf8(string notation)
     {
         return Encoding.UTF8.GetBytes(Json(notation));
+    }
+
+    /// <summary>
+    /// Returns the GUIDs 1 to a count.
+    /// </summary>
+    /// <param name="count">The count</param>
+    /// <returns>The GUIDs</returns>
+    private static int[] Goods(int count)
+    {
+        return [.. Enumerable.Range(1, count)];
+    }
+
+    /// <summary>
+    /// Returns routes of stations whose goods add up to a total: stations of 256 goods, a last one for the rest, in routes of
+    /// up to 256 stations.
+    /// </summary>
+    /// <param name="total">The number of goods</param>
+    /// <returns>The goods of every station of every route</returns>
+    private static (int[] Loads, int[] Unloads)[][] MessageOfGoods(int total)
+    {
+        var stations = Enumerable.Range(0, (total + 255) / 256).Select(index => (Goods(Math.Min(256, total - (index * 256))), Array.Empty<int>()));
+
+        return [.. stations.Chunk(256)];
+    }
+
+    /// <summary>
+    /// Builds a trade-routes message whose stations carry goods, as JSON text.
+    /// </summary>
+    /// <param name="routes">The goods of every station of every route</param>
+    /// <returns>The JSON text of the message</returns>
+    private static string GoodsMessageJson((int[] Loads, int[] Unloads)[][] routes)
+    {
+        var routeTexts = routes.Select(stations => $"{{'id':7,'name':'R','folder':'F','majorProblems':1,'minorProblems':2,'ships':3,'lostShips':4,'stations':[{string.Join(",", stations.Select(station => $"{{'sessionGuid':180023,'islandId':1,'areaIndex':0,'loads':[{string.Join(",", station.Loads)}],'unloads':[{string.Join(",", station.Unloads)}]}}"))}]}}");
+
+        return TradeRoutesJson(string.Join(",", routeTexts), false);
+    }
+
+    /// <summary>
+    /// Describes the goods of stations in order.
+    /// </summary>
+    /// <param name="stations">The goods of each station</param>
+    /// <returns>The description</returns>
+    private static string DescribeGoods(IEnumerable<(int[] Loads, int[] Unloads)> stations)
+    {
+        return string.Join(";", stations.Select(station => $"L{string.Join(",", station.Loads)}U{string.Join(",", station.Unloads)}"));
     }
 
     /// <summary>
@@ -1542,7 +1730,7 @@ public sealed class ContractReaderTests
     /// <returns>The icon image</returns>
     private static string IconJson(byte[] png)
     {
-        return $"{{'type':'iconImage','contractVersion':3,'id':'{Id}','reference':'{Convert.ToHexStringLower(SHA256.HashData(png))}','png':'{Convert.ToBase64String(png)}'}}";
+        return $"{{'type':'iconImage','contractVersion':4,'id':'{Id}','reference':'{Convert.ToHexStringLower(SHA256.HashData(png))}','png':'{Convert.ToBase64String(png)}'}}";
     }
 
     /// <summary>
@@ -1574,8 +1762,8 @@ public sealed class ContractReaderTests
     private static string TickWithIslands(string islands, bool typeLast)
     {
         return typeLast
-                   ? $"{{'islands':[{islands}],'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','gameTime':42,'contractVersion':3,'type':'tick'}}"
-                   : $"{{'type':'tick','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','gameTime':42,'islands':[{islands}]}}";
+                   ? $"{{'islands':[{islands}],'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','gameTime':42,'contractVersion':4,'type':'tick'}}"
+                   : $"{{'type':'tick','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','gameTime':42,'islands':[{islands}]}}";
     }
 
     /// <summary>
@@ -1649,8 +1837,8 @@ public sealed class ContractReaderTests
     private static string TradeRoutesJson(string routes, bool typeLast)
     {
         return Json(typeLast
-                        ? $"{{'routes':[{routes}],'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','contractVersion':3,'type':'tradeRoutes'}}"
-                        : $"{{'type':'tradeRoutes','contractVersion':3,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','routes':[{routes}]}}");
+                        ? $"{{'routes':[{routes}],'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','contractVersion':4,'type':'tradeRoutes'}}"
+                        : $"{{'type':'tradeRoutes','contractVersion':4,'id':'{Id}','profileId':'{Profile}','receiveTime':'{Time}','routes':[{routes}]}}");
     }
 
     /// <summary>
@@ -1793,7 +1981,7 @@ public sealed class ContractReaderTests
     /// <param name="context">What the case was, for the messages</param>
     private static void AssertUnsupportedVersion(ContractReadResult result, int version, string context)
     {
-        AssertRefusal(result, ContractErrorKind.UnsupportedVersion, $"Contract version {version} is not supported; supported: 3", context);
+        AssertRefusal(result, ContractErrorKind.UnsupportedVersion, $"Contract version {version} is not supported; supported: 4", context);
         Assert.AreEqual(version, result.Error!.Version, "The refusal should carry the version found: " + context);
     }
 
@@ -1846,21 +2034,21 @@ public sealed class ContractReaderTests
         yield return ("single quotes", Encoding.UTF8.GetBytes(StatusNotation));
         yield return ("comment", Utf8(Substitute(StatusNotation, "'pipeState'", "/* c */'pipeState'")));
         yield return ("depth 65", Utf8(Substitute(StatusNotation, "'pipeState'", $"'future':{new string('[', 64)}{new string(']', 64)},'pipeState'")));
-        yield return ("truncated version 4", Utf8("{'type':'status','contractVersion':4,'pipeState':'receiving'"));
-        yield return ("depth 65 in version 4", Utf8($"{{'type':'status','contractVersion':4,'future':{new string('[', 64)}{new string(']', 64)}}}"));
-        yield return ("invalid UTF-8 in a string", [.. Utf8("{'type':'status','contractVersion':3,'pipeState':'rec"), 0xC3, 0x28, .. Utf8("'}")]);
+        yield return ("truncated version 5", Utf8("{'type':'status','contractVersion':5,'pipeState':'receiving'"));
+        yield return ("depth 65 in version 5", Utf8($"{{'type':'status','contractVersion':5,'future':{new string('[', 64)}{new string(']', 64)}}}"));
+        yield return ("invalid UTF-8 in a string", [.. Utf8("{'type':'status','contractVersion':4,'pipeState':'rec"), 0xC3, 0x28, .. Utf8("'}")]);
         yield return ("invalid UTF-8 in an island name", [.. Utf8(TickNotation[..TickNotation.IndexOf("Isle", StringComparison.Ordinal)]), 0xED, 0xA0, 0x80, .. Utf8(TickNotation[TickNotation.IndexOf("Isle", StringComparison.Ordinal)..])]);
         yield return ("version missing", Utf8("{'type':'status','pipeState':'receiving'}"));
-        yield return ("version twice", Utf8("{'type':'status','contractVersion':3,'contractVersion':3,'pipeState':'receiving'}"));
-        yield return ("version as text", Utf8(Substitute(StatusNotation, "'contractVersion':3", "'contractVersion':'3'")));
-        yield return ("version with a fraction", Utf8(Substitute(StatusNotation, "'contractVersion':3", "'contractVersion':3.0")));
-        yield return ("version with an exponent", Utf8(Substitute(StatusNotation, "'contractVersion':3", "'contractVersion':3e0")));
-        yield return ("version above 32 bits", Utf8(Substitute(StatusNotation, "'contractVersion':3", "'contractVersion':4294967299")));
-        yield return ("version null", Utf8(Substitute(StatusNotation, "'contractVersion':3", "'contractVersion':null")));
-        yield return ("version only inside an island", Utf8(Substitute(TickNotation, "'contractVersion':3,", string.Empty).Replace("\"sessionGuid\"", "\"contractVersion\":3,\"sessionGuid\"", StringComparison.Ordinal)));
+        yield return ("version twice", Utf8("{'type':'status','contractVersion':4,'contractVersion':4,'pipeState':'receiving'}"));
+        yield return ("version as text", Utf8(Substitute(StatusNotation, "'contractVersion':4", "'contractVersion':'4'")));
+        yield return ("version with a fraction", Utf8(Substitute(StatusNotation, "'contractVersion':4", "'contractVersion':4.0")));
+        yield return ("version with an exponent", Utf8(Substitute(StatusNotation, "'contractVersion':4", "'contractVersion':3e0")));
+        yield return ("version above 32 bits", Utf8(Substitute(StatusNotation, "'contractVersion':4", "'contractVersion':4294967300")));
+        yield return ("version null", Utf8(Substitute(StatusNotation, "'contractVersion':4", "'contractVersion':null")));
+        yield return ("version only inside an island", Utf8(Substitute(TickNotation, "'contractVersion':4,", string.Empty).Replace("\"sessionGuid\"", "\"contractVersion\":4,\"sessionGuid\"", StringComparison.Ordinal)));
         yield return ("version in another case", Utf8(Substitute(StatusNotation, "'contractVersion'", "'ContractVersion'")));
-        yield return ("type missing", Utf8("{'contractVersion':3,'pipeState':'receiving'}"));
-        yield return ("type twice", Utf8("{'type':'status','type':'status','contractVersion':3,'pipeState':'receiving'}"));
+        yield return ("type missing", Utf8("{'contractVersion':4,'pipeState':'receiving'}"));
+        yield return ("type twice", Utf8("{'type':'status','type':'status','contractVersion':4,'pipeState':'receiving'}"));
         yield return ("type a number", Utf8(Substitute(StatusNotation, "'type':'status'", "'type':9")));
         yield return ("type null", Utf8(Substitute(StatusNotation, "'type':'status'", "'type':null")));
         yield return ("unknown type", Utf8(Substitute(StatusNotation, "'type':'status'", "'type':'futureType'")));
@@ -1875,7 +2063,7 @@ public sealed class ContractReaderTests
         yield return ("missing nullable float", Utf8(Substitute(TickNotation, "'income':null,", string.Empty)));
         yield return ("missing catalog identity", Utf8(Substitute(HelloAcceptedNotation, ",'catalogIdentity':null", string.Empty)));
         yield return ("missing refused version", Utf8(Substitute(AcknowledgementNotation, "'refusedVersion':null,", string.Empty)));
-        yield return ("version 3 refusal with a future property", Utf8(Substitute(HelloRefusedNotation, "'supportedVersions':[3]", "'supportedVersions':[3],'retryAfter':5")));
+        yield return ("version 4 refusal with a future property", Utf8(Substitute(HelloRefusedNotation, "'supportedVersions':[3]", "'supportedVersions':[3],'retryAfter':5")));
         yield return ("game time as text", Utf8(Substitute(TickNotation, "'gameTime':42", "'gameTime':'42'")));
         yield return ("game time above 64 bits", Utf8(Substitute(TickNotation, "'gameTime':42", "'gameTime':9223372036854775808")));
         yield return ("game time with a fraction", Utf8(Substitute(TickNotation, "'gameTime':42", "'gameTime':42.5")));
@@ -1924,13 +2112,13 @@ public sealed class ContractReaderTests
         yield return ("missing icons a string", Utf8(Substitute(AcknowledgementNotation, $"['{Icon}']", $"'{Icon}'")));
         yield return ("Base64 png a number", Utf8(Substitute(IconImageNotation, $"'{PngBase64}'", "7")));
         yield return ("Base64 document with a space", Utf8(Substitute(CatalogUploadNotation, "eyJzY2hl", "eyJz Y2hl")));
-        yield return ("Base64 document without padding", Utf8($"{{'type':'catalogUpload','contractVersion':3,'id':'{Id}','document':'{Base64("not json").TrimEnd('=')}'}}"));
+        yield return ("Base64 document without padding", Utf8($"{{'type':'catalogUpload','contractVersion':4,'id':'{Id}','document':'{Base64("not json").TrimEnd('=')}'}}"));
         yield return ("root name of 800 bytes is no island name", Utf8(Substitute(TickNotation, "'gameTime':42", $"'gameTime':42,'name':'{new string('a', 800)}'")));
         yield return ("root png of 1,100 Base64 characters in a status message", Utf8(Substitute(StatusNotation, "'pipeState'", $"'png':'{new string('A', 1100)}','pipeState'")));
     }
 
     /// <summary>
-    /// Returns the inputs that break a value rule of version 3.
+    /// Returns the inputs that break a value rule of version 4.
     /// </summary>
     /// <returns>The name of each case and its JSON text</returns>
     private static IEnumerable<(string Label, string Json)> InvalidInputs()

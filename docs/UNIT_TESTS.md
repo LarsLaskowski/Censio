@@ -42,6 +42,7 @@ each: the double, where it lives and what it stands in for; how it behaves is re
 - `BackwardsFakeTimeProvider` (`tests/Censio.Pipe.Tests/BackwardsFakeTimeProvider.cs`) — models a system clock set back (checked by a scratch run).
 - `RecordingTimeProvider` (`tests/Censio.Pipe.Tests/RecordingTimeProvider.cs`, linked into the Companion and Server tests) — a `FakeTimeProvider` that records and awaits its timers.
 - `RecordingLoggerProvider` (`tests/Censio.Server.Data.Tests/`, linked into the Server tests) — an `ILoggerProvider` over one `RecordingLogger`.
+- `FrameRenderer` (`tests/Censio.Server.Tests/FrameRenderer.cs`) — a `Renderer` that gives the strings of a component's render tree frames.
 - `CascadedLanguageProbe` (`tests/Censio.Server.Tests/CascadedLanguageProbe.cs`) — a page, for what `MainLayout` cascades.
 - `GoodsSearchProbe` (`tests/Censio.Server.Tests/GoodsSearchProbe.cs`) — the real `GoodsSearch` page that also gives the goods search of its shown view, for what the page keeps, and counts the matches.
 - `InMemoryDuplexStream` (`tests/Censio.Server.Tests/InMemoryDuplexStream.cs`, linked into the Companion tests) — a connection end, for real `WebSocket` pairs.

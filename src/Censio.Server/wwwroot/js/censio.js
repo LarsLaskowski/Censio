@@ -7,5 +7,8 @@ window.censio = {
     },
     utcOffsetMinutes: function (isoInstant) {
         return -new Date(isoInstant).getTimezoneOffset();
+    },
+    scrollToElement: function (id) {
+        document.getElementById(id)?.scrollIntoView();
     }
 };

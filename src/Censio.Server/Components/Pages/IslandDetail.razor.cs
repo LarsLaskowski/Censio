@@ -79,6 +79,12 @@ public partial class IslandDetail
     public string? Area { get; set; }
 
     /// <summary>
+    /// Gets or sets the navigation, which holds the address with its fragment.
+    /// </summary>
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    /// <summary>
     /// Gets or sets the chart reader.
     /// </summary>
     [Inject]
@@ -210,6 +216,9 @@ public partial class IslandDetail
     #endregion // Methods
 
     #region DataPageBase
+
+    /// <inheritdoc />
+    protected override bool ReadsTradeRoutes => true;
 
     /// <inheritdoc />
     protected override object AddressKey => ValueTuple.Create(Profile, Session, Island, Area, ChartChoice.Range);

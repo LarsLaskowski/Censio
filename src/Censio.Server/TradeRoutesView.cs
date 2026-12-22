@@ -17,5 +17,10 @@ public sealed class TradeRoutesView
     /// </summary>
     public required IReadOnlyList<TradeRouteView> Routes { get; init; }
 
+    /// <summary>
+    /// Gets the delivering routes by product GUID of the goods in deficit, or <see langword="null"/> when there are none to tell.
+    /// </summary>
+    public IReadOnlyDictionary<int, IReadOnlyList<RouteDelivery>>? Deliveries { get; init; }
+
     #endregion // Properties
 }

@@ -87,6 +87,7 @@ application rely on it.
   figures show before the trends are read and never wait for them ([`web-trends.md`](web-trends.md), *Sparklines and trend
   arrows*).
 - An island with an empty name is shown as `Unnamed island` / `Unbenannte Insel` (`UiTexts`).
+- With trade routes a last column counts the routes that stop at each island: [`web-trade-routes.md`](web-trade-routes.md).
 
 ### Island detail
 
@@ -111,6 +112,8 @@ application rely on it.
   server has stored; otherwise the icon cell stays empty.
 - An island the latest tick has no values for (it lacks the island, or the tick is empty) keeps its heading and shows
   `No values for this island in the latest tick.` / `Keine Werte für diese Insel im letzten Tick.` instead of the table.
+- With trade routes the table gets a column `Delivered by` and a section lists the routes that stop at the island:
+  [`web-trade-routes.md`](web-trade-routes.md).
 
 ### Trade routes
 
@@ -189,8 +192,8 @@ text and is not retried until the page is loaded again: a notice of the server s
 - A page follows the server state ([`server-state.md`](server-state.md), *Followers and notices*) and shows a stored
   tick of its profile, a stored catalog or icon and a hello that renames the profile without a reload. A tick of another
   profile leaves a page unchanged. A stored trade-routes message is told as a notice of its own (`TradeRoutes`): only the
-  trade-routes page of its profile reads again and shows the new set; every other page ignores it, so the messages that arrive about every
-  two minutes cause no read of their trends. A stored icon is told as `Icons`: the
+  trade-routes page, the island list and the island page of its profile read again and show the new set, without reading
+  trends or charts; every other page ignores it ([`web-trade-routes.md`](web-trade-routes.md)). A stored icon is told as `Icons`: the
   page rebuilds its view and reads no trends unless the latest tick moved ([`web-charts.md`](web-charts.md)).
 - The region overview without a picked profile shows the profile with the newest latest tick and follows it: when a tick
   makes another profile the newest, it shows that one.
@@ -303,7 +306,7 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
   from this reader ([`web-charts.md`](web-charts.md), *The reads*); a page keeps the points of its charts besides the view,
   and the island list and the goods table keep their trends: at most 240 samples for each shown row, which are at most 500
   goods or the region's islands ([`web-trends.md`](web-trends.md), *Limits and errors*).
-- The balance page keeps at most 500 rows of its region, the efficiency page at most 500 rows and one figure per island of its region, the economics page at most 500 rows and one set of sums per island of its region and one for the region, the workforce page one sum per island and shown type and one per type for its region and at most 500 rows of one drill-down, each selection a read of the page reader, the trade-routes page one stop per station of its set, the goods search one item per distinct good of the latest tick; every other page keeps none of them, as the reader and the view builder build them only when a page asks: [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-workforce.md`](web-workforce.md), [`web-trade-routes.md`](web-trade-routes.md), [`web-goods.md`](web-goods.md).
+- The balance page keeps at most 500 rows of its region, the efficiency page at most 500 rows and one figure per island of its region, the economics page at most 500 rows and one set of sums per island of its region and one for the region, the workforce page one sum per island and shown type and one per type for its region and at most 500 rows of one drill-down, each selection a read of the page reader, the trade-routes page one stop per station of its set, every view one number of routes per island and the island page the routes that stop at its island ([`web-trade-routes.md`](web-trade-routes.md)), the goods search one item per distinct good of the latest tick; every other page keeps none of the other items, as the reader and the view builder build them only when a page asks: [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-workforce.md`](web-workforce.md), [`web-trade-routes.md`](web-trade-routes.md), [`web-goods.md`](web-goods.md).
 - The bytes of an icon stay in memory after the icon read is released, until the response is written: up to 17,825,792
   bytes for each request in flight ([`contract.md`](contract.md), *Bounds*). The number of requests in flight is not
   limited, like the uploads of an accepted risk of [`ingest.md`](ingest.md) (*Accepted risks*).

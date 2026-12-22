@@ -136,7 +136,13 @@ public sealed class UiTexts
                                                    StartCompanionSetup = "How to set up the Companion",
                                                    StartRegionsText = "Islands, buildings and goods of every region.",
                                                    StartGoodsText = "Find a good and see which islands produce or consume it.",
-                                                   StartTradeRoutesText = "Routes with their ships, stations and problems."
+                                                   StartTradeRoutesText = "Routes with their ships, stations and problems.",
+                                                   ColumnTradeRoutes = "Trade routes",
+                                                   ColumnDeliveredBy = "Delivered by",
+                                                   NoDeliveringRoute = "No route",
+                                                   DeliverySourcesPrefix = "from",
+                                                   MoreRoutesFormat = "and {0} more",
+                                                   NoIslandTradeRoutes = "No trade route stops at this island."
                                                };
 
     /// <summary>
@@ -268,7 +274,13 @@ public sealed class UiTexts
                                                   StartCompanionSetup = "So richten Sie den Companion ein",
                                                   StartRegionsText = "Inseln, Gebäude und Waren jeder Region.",
                                                   StartGoodsText = "Eine Ware finden und sehen, welche Inseln sie produzieren oder verbrauchen.",
-                                                  StartTradeRoutesText = "Routen mit ihren Schiffen, Stationen und Problemen."
+                                                  StartTradeRoutesText = "Routen mit ihren Schiffen, Stationen und Problemen.",
+                                                  ColumnTradeRoutes = "Handelsrouten",
+                                                  ColumnDeliveredBy = "Geliefert von",
+                                                  NoDeliveringRoute = "Keine Route",
+                                                  DeliverySourcesPrefix = "von",
+                                                  MoreRoutesFormat = "und {0} weitere",
+                                                  NoIslandTradeRoutes = "Keine Handelsroute hält auf dieser Insel."
                                               };
 
     #endregion // Fields
@@ -899,6 +911,36 @@ public sealed class UiTexts
     /// Gets the description of the trade routes card.
     /// </summary>
     public required string StartTradeRoutesText { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the trade routes column and section.
+    /// </summary>
+    public required string ColumnTradeRoutes { get; init; }
+
+    /// <summary>
+    /// Gets the heading of the column of the delivering routes.
+    /// </summary>
+    public required string ColumnDeliveredBy { get; init; }
+
+    /// <summary>
+    /// Gets the text of a good in deficit that no route delivers.
+    /// </summary>
+    public required string NoDeliveringRoute { get; init; }
+
+    /// <summary>
+    /// Gets the word before the islands a route loads a good at.
+    /// </summary>
+    public required string DeliverySourcesPrefix { get; init; }
+
+    /// <summary>
+    /// Gets the format of the count of the delivering routes not named.
+    /// </summary>
+    public required string MoreRoutesFormat { get; init; }
+
+    /// <summary>
+    /// Gets the text when no trade route stops at the island.
+    /// </summary>
+    public required string NoIslandTradeRoutes { get; init; }
 
     #endregion // Properties
 

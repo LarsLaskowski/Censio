@@ -337,6 +337,66 @@ public sealed class ServerStoreMergeTests
     }
 
     /// <summary>
+    /// The goods of the stations move with the set of trade routes to the target of a merge.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC11")]
+    public async Task ServerStoreMergeMovesStationGoods()
+    {
+        // Arrange
+        var store = await OpenStoreAsync(CreateDatabaseFile());
+        var source = Guid.NewGuid();
+        var target = Guid.NewGuid();
+        var cancellationToken = TestContext.CancellationToken;
+        var routes = new ContractTradeRoutes
+                     {
+                         Id = Guid.NewGuid(),
+                         ProfileId = source,
+                         ReceiveTime = ReceiveTime(10),
+                         Routes = [
+                                      new ContractTradeRoute
+                                      {
+                                          Id = 1,
+                                          Name = "Route with goods",
+                                          Folder = string.Empty,
+                                          MajorProblems = 0,
+                                          MinorProblems = 0,
+                                          Ships = 1,
+                                          LostShips = 0,
+                                          Stations = [
+                                                         new ContractTradeRouteStation
+                                                         {
+                                                             SessionGuid = 180023,
+                                                             IslandId = 1,
+                                                             AreaIndex = 0,
+                                                             Loads = [1010017, 1010019],
+                                                             Unloads = [1010021]
+                                                         }
+                                                     ]
+                                      }
+                                  ]
+                     };
+
+        await store.StoreProfileAsync(source, SourceName, cancellationToken);
+        await store.StoreProfileAsync(target, TargetName, cancellationToken);
+        await store.StoreTradeRoutesAsync(routes, cancellationToken);
+
+        // Act
+        await store.MergeProfileAsync(source, target, cancellationToken);
+
+        // Assert
+        var moved = await store.ReadTradeRoutesAsync(target, cancellationToken);
+
+        Assert.IsNotNull(moved, "The target should hold the set");
+
+        var station = moved.Routes[0].Stations[0];
+
+        Assert.AreSequenceEqual([1010017, 1010019], station.Loads.ToList(), "The loaded goods should move with the set");
+        Assert.AreSequenceEqual([1010021], station.Unloads.ToList(), "The unloaded goods should move with the set");
+    }
+
+    /// <summary>
     /// A merge into a target the store does not hold creates the target without a name and moves the history to it.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
@@ -728,7 +788,9 @@ public sealed class ServerStoreMergeTests
                                                    {
                                                        SessionGuid = 1,
                                                        IslandId = 1,
-                                                       AreaIndex = 0
+                                                       AreaIndex = 0,
+                                                       Loads = [],
+                                                       Unloads = []
                                                    }
                                                ]
                                 }

@@ -101,6 +101,9 @@ public partial class RegionIslands
     protected override object AddressKey => ValueTuple.Create(Profile, Session);
 
     /// <inheritdoc />
+    protected override bool FollowsTradeRoutes => true;
+
+    /// <inheritdoc />
     protected override PageMode ResolveTarget(out Guid profileId, out IslandKey? island)
     {
         island = null;

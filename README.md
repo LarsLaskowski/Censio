@@ -10,7 +10,7 @@ Deutsche Version: [Censio (Deutsch)](#censio-deutsch)
 
 ## Features
 
-- **Live and history:** regions, islands and goods with production, consumption and delta, trade routes, and trend charts over the last hour, day, week or the whole history ([web interface](docs/USER_GUIDE.md#web-interface)).
+- **Live and history:** regions, islands and goods with production, consumption and delta, trade routes (the island pages name the routes that deliver a good in deficit), and trend charts over the last hour, day, week or the whole history ([web interface](docs/USER_GUIDE.md#web-interface)).
 - **Region analysis:** goods balance, efficiency, economics and workforce of a region, and a search for a good across all islands.
 - **Names and icons** of regions and goods in English and German, read from your own game installation.
 - **Two setups:** the Companion hosts the server itself (local mode, no Docker), or it sends to a Docker server elsewhere (forward mode).
@@ -106,7 +106,7 @@ The game creates its statistics pipe only with the launch argument `/pipe`, and 
 | `Server: failed` | The data folder or the database cannot be used | Choose `Open log folder` and read the log of the day |
 | `Server: settings invalid` | A value of the settings is wrong | Correct it in `Settings…` |
 | `Server: token refused` | The token differs from the server's | Enter the server's token in `Settings…` |
-| `Server: does not support contract version 3` | Server and Companion are of different releases | Use the same release for both |
+| `Server: does not support contract version 4` | Server and Companion are of different releases | Use the same release for both |
 | `Server: unreachable, retrying` | Nothing answers at the address | Check the address and `curl http://<host>:8080/health`; the Companion keeps trying |
 | The pages show `No data yet.` | No Companion has sent data yet | Check that the menu shows `Server: running …` or `connected` and the tooltip `Receiving` |
 | `Region <number>` and `Good <number>` without icons | The server holds no catalog; it comes only from a live Companion with the game installed | Start the game with the Companion connected |
@@ -185,7 +185,7 @@ English version: [Censio](#censio)
 
 ## Funktionen
 
-- **Live und Verlauf:** Regionen, Inseln und Waren mit Produktion, Verbrauch und Delta, Handelsrouten und Trenddiagramme über die letzte Stunde, den letzten Tag, die letzte Woche oder den ganzen Verlauf ([Weboberfläche](docs/USER_GUIDE.md#weboberfläche)).
+- **Live und Verlauf:** Regionen, Inseln und Waren mit Produktion, Verbrauch und Delta, Handelsrouten (die Inselseiten nennen die Routen, die eine Ware im Defizit liefern) und Trenddiagramme über die letzte Stunde, den letzten Tag, die letzte Woche oder den ganzen Verlauf ([Weboberfläche](docs/USER_GUIDE.md#weboberfläche)).
 - **Regionsanalyse:** Warenbilanz, Effizienz, Wirtschaft und Arbeitskräfte einer Region sowie eine Suche nach einer Ware über alle Inseln.
 - **Namen und Symbole** von Regionen und Waren auf Englisch und Deutsch, gelesen aus Ihrer eigenen Spielinstallation.
 - **Zwei Einrichtungen:** Der Companion betreibt den Server selbst (lokaler Modus, kein Docker) oder sendet an einen Docker-Server anderswo (Weiterleitungsmodus).
@@ -281,7 +281,7 @@ Das Spiel legt seine Statistik-Pipe nur mit dem Startargument `/pipe` an, und da
 | `Server: fehlgeschlagen` | Datenordner oder Datenbank sind nicht nutzbar | `Protokollordner öffnen` wählen und das Log des Tages lesen |
 | `Server: Einstellungen ungültig` | Ein Wert der Einstellungen ist falsch | In `Einstellungen…` korrigieren |
 | `Server: Token abgelehnt` | Das Token weicht von dem des Servers ab | Das Token des Servers in `Einstellungen…` eintragen |
-| `Server: unterstützt Vertragsversion 3 nicht` | Server und Companion gehören zu verschiedenen Releases | Beide aus demselben Release verwenden |
+| `Server: unterstützt Vertragsversion 4 nicht` | Server und Companion gehören zu verschiedenen Releases | Beide aus demselben Release verwenden |
 | `Server: nicht erreichbar, neuer Versuch` | An der Adresse antwortet nichts | Adresse und `curl http://<Host>:8080/health` prüfen; der Companion versucht es weiter |
 | Die Seiten zeigen `Noch keine Daten.` | Noch kein Companion hat Daten gesendet | Prüfen, dass das Menü `Server: läuft …` oder `verbunden` und der Tooltip `Empfange Daten` zeigt |
 | `Region <Nummer>` und `Ware <Nummer>` ohne Symbole | Der Server hat keinen Katalog; er kommt nur von einem Live-Companion mit installiertem Spiel | Das Spiel mit verbundenem Companion starten |

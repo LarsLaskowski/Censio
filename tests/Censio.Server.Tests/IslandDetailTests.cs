@@ -42,6 +42,11 @@ public sealed class IslandDetailTests
     private const int Session = 3245;
 
     /// <summary>
+    /// The session GUID of another region.
+    /// </summary>
+    private const int OtherSession = 6627;
+
+    /// <summary>
     /// The index of the delta cell in a row.
     /// </summary>
     private const int DeltaCell = 4;
@@ -1544,6 +1549,277 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// Below the goods table a section lists the routes that stop at the island, routes with stations in other regions
+    /// included, with the columns, order and problem colours of the trade routes page and each name linking to it.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="heading">The heading of the section</param>
+    /// <param name="headers">The headers of the trade routes page</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(UiLanguage.English, "Trade routes", "Route|Folder|Ships|Lost ships|Major problems|Minor problems|Stations")]
+    [DataRow(UiLanguage.German, "Handelsrouten", "Route|Ordner|Schiffe|Verlorene Schiffe|Große Probleme|Kleine Probleme|Stationen")]
+    public async Task IslandDetailSectionListsRoutesThatStop(UiLanguage language, string heading, string headers)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile,
+                                    _latestTick.AddSeconds(10),
+                                    CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], []), CreateStation(OtherSession, 1, [], [])),
+                                    CreateRoute(2, "Broken", 1, CreateStation(OtherSession, 1, [], []), CreateStation(Session, 1, [], [])),
+                                    CreateRoute(3, "Elsewhere", 0, CreateStation(Session, 2, [], []), CreateStation(OtherSession, 1, [], [])));
+
+        // Act
+        var page = RenderIsland(host, language);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        var section = page.Find("h2#trade-routes");
+        var table = page.FindAll("table")[1];
+        var order = page.FindAll("table, h2#trade-routes").Select(element => element.LocalName).ToList();
+
+        Assert.AreEqual(heading, section.TextContent.Trim(), "The section should be headed by the routes");
+        Assert.AreSequenceEqual(PageTestHost.Expect("table", "h2", "table"), order, "The section should stand below the goods table");
+        Assert.AreEqual(headers, string.Join('|', table.QuerySelectorAll("th").Select(cell => cell.TextContent.Trim())), "The list should have the columns of the trade routes page");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Broken|F|1|0|1|0|Far → Isle A", "Calm|F|1|0|0|0|Isle A → Far"), DescribeTable(table), "Only the routes that stop at the island should be listed, problems first");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"/profiles/{_profile}/trade-routes#route-2", $"/profiles/{_profile}/trade-routes#route-1"), [.. table.QuerySelectorAll("tbody a").Select(link => link.GetAttribute("href") ?? string.Empty)], "Each route name should link to the trade routes page");
+        Assert.AreEqual("error", PageTestHost.Colour(table.QuerySelectorAll("tbody td")[4]), "A problem count above 0 should show in the error colour");
+    }
+
+    /// <summary>
+    /// With routes that do not stop at the island, or none at all, the section says so and a good in deficit shows that no
+    /// route delivers it.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="hasRoutes">Whether the latest set holds a route elsewhere</param>
+    /// <param name="text">The text of the section</param>
+    /// <param name="cell">The cell of the good in deficit</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(UiLanguage.English, false, "No trade route stops at this island.", "No route")]
+    [DataRow(UiLanguage.German, true, "Keine Handelsroute hält auf dieser Insel.", "Keine Route")]
+    public async Task IslandDetailWithoutStoppingRouteShowsText(UiLanguage language, bool hasRoutes, string text, string cell)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), hasRoutes ? [CreateRoute(3, "Elsewhere", 0, CreateStation(Session, 2, [1001], []))] : []);
+
+        // Act
+        var page = RenderIsland(host, language);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("h2#trade-routes").Count == 1, PageTestHost.WaitBound);
+
+        Assert.AreEqual(text, page.Find("h2#trade-routes").NextElementSibling?.TextContent.Trim(), "The section should say that no route stops here");
+        Assert.HasCount(1, page.FindAll("table"), "Only the goods table should be shown");
+        Assert.AreEqual(cell, PageTestHost.Rows(page).Single()[^1], "The good in deficit should show that no route delivers it");
+    }
+
+    /// <summary>
+    /// Without values for the island in the latest tick, the text stands for the goods table and the section still lists
+    /// the routes.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task IslandDetailWithoutValuesShowsSection()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host);
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("h2#trade-routes").Count == 1, PageTestHost.WaitBound);
+
+        Assert.Contains(UiTexts.For(UiLanguage.English).NoIslandValues, PageTestHost.Text(page), "The page should say the island has no values");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Isle A"), DescribeTable(page.Find("table")), "The section should still list the route");
+    }
+
+    /// <summary>
+    /// The goods table's last column names deliveries of goods in deficit only: the cell of a good with a surplus, a delta
+    /// that rounds to zero or no delta is empty, and no route shows in the text colour.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task IslandDetailGoodNotInDeficitHasEmptyCell()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host,
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1002, 3f, 1f, 2f, 1, 100f),
+                                   PageTestHost.Entry(1003, 1f, 1f, -0.001f, 1, 100f),
+                                   PageTestHost.Entry(1004, 1f, 1f, null, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 2, [1002, 1003, 1004], []), CreateStation(Session, 1, [], [1002, 1003, 1004])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        var goods = page.FindAll("table")[0];
+
+        Assert.AreEqual("Delivered by", goods.QuerySelectorAll("th")[^1].TextContent.Trim(), "The deliveries should be the last column");
+        Assert.AreSequenceEqual(PageTestHost.Expect("No route", string.Empty, string.Empty, string.Empty), [.. goods.QuerySelectorAll("tbody tr").Select(row => row.QuerySelectorAll("td")[^1].TextContent.Trim())], "Only the good in deficit should have a text");
+        Assert.AreEqual("none", PageTestHost.Colour(goods.QuerySelector("tbody tr td:last-child")!), "No route should show in the text colour");
+    }
+
+    /// <summary>
+    /// With stored routes that carry no goods only the column of the deliveries is missing; the section lists the routes.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task IslandDetailRoutesWithoutGoodsHideOnlyColumn()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        var goods = page.FindAll("table")[0];
+
+        Assert.AreEqual("|Good|Production|Consumption|Delta|Trend|Buildings|Productivity", string.Join('|', goods.QuerySelectorAll("th").Select(cell => cell.TextContent.Trim())), "Without goods there should be no column of deliveries");
+        Assert.HasCount(1, page.FindAll("table")[1].QuerySelectorAll("tbody tr"), "The section should list the route");
+    }
+
+    /// <summary>
+    /// Without trade routes the page has neither the column of deliveries nor the section.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task IslandDetailWithoutTradeRoutesShowsNoColumnOrSection()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+
+        var goods = page.Find("table");
+
+        Assert.AreEqual("|Good|Production|Consumption|Delta|Trend|Buildings|Productivity", string.Join('|', goods.QuerySelectorAll("th").Select(cell => cell.TextContent.Trim())), "There should be no column of deliveries");
+        Assert.IsEmpty(page.FindAll("h2#trade-routes"), "There should be no section of routes");
+        Assert.HasCount(1, page.FindAll("table"), "Only the goods table should be shown");
+    }
+
+    /// <summary>
+    /// A new set of trade routes updates the deliveries and the section without a reload and without reading trends or the
+    /// chart.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    public async Task IslandDetailTradeRoutesMessageUpdatesWithoutTrendRead()
+    {
+        // Arrange
+        var fake = CreateReadyFake();
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "First", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
+
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.AreEqual(2, fake.CallCount, "The chart and the trends should be read once"), PageTestHost.WaitBound);
+
+        // Act
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(20), CreateRoute(2, "Second", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Second|F|1|0|0|0|Far north → Isle A"), DescribeTable(page.FindAll("table")[1]), "The section should show the new set"), PageTestHost.WaitBound);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        Assert.Contains("Second", page.FindAll("table")[0].TextContent, "The delivery should name the new route");
+        Assert.AreEqual(2, fake.CallCount, "A trade-routes message should read no trends and no chart");
+    }
+
+    /// <summary>
+    /// The island list's link to the routes section scrolls to the section once; a later set of routes does not scroll
+    /// again.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task IslandDetailRoutesLinkScrollsToSectionOnce()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "First", 0, CreateStation(Session, 1, [], [])));
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo(PageAddress.IslandRoutesLink(_profile, new IslandKey(Session, 1, 0)));
+
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should scroll once"), PageTestHost.WaitBound);
+
+        // Act
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(20), CreateRoute(2, "Second", 0, CreateStation(Session, 1, [], [])));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains("Second", page.FindAll("table")[1].TextContent, "The section should show the new set"), PageTestHost.WaitBound);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "An update should not scroll");
+        Assert.AreEqual("trade-routes", host.Context.JSInterop.Invocations["censio.scrollToElement"][0].Arguments[0], "The page should scroll to the routes section");
+    }
+
+    /// <summary>
+    /// The island page opened without the section's fragment does not scroll.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task IslandDetailAddressWithoutFragmentDoesNotScroll()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "First", 0, CreateStation(Session, 1, [], [])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("h2#trade-routes").Count == 1, PageTestHost.WaitBound);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        Assert.IsEmpty(host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should not scroll");
+    }
+
+    /// <summary>
     /// Stores a tick with the shown island (session 3245, island 1, area 0).
     /// </summary>
     /// <param name="host">The host</param>
@@ -1840,6 +2116,75 @@ public sealed class IslandDetailTests
     private static string IconReference(int number)
     {
         return Convert.ToHexStringLower(SHA256.HashData(BitConverter.GetBytes(number)));
+    }
+
+    /// <summary>
+    /// Stores a tick with the shown island <c>Isle A</c>, its neighbour <c>Far north</c> and the island <c>Far</c> of
+    /// another region.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <param name="entries">The entries of the shown island</param>
+    /// <returns>A task that completes when the tick is stored</returns>
+    private static Task StoreNeighboursAsync(PageTestHost host, params ContractTickEntry[] entries)
+    {
+        return host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                      0,
+                                                      PageTestHost.Island(Session, 1, "Isle A", entries),
+                                                      PageTestHost.Island(Session, 2, "Far north", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f)),
+                                                      PageTestHost.Island(OtherSession, 1, "Far", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f))));
+    }
+
+    /// <summary>
+    /// Creates a route of one ship in folder <c>F</c>.
+    /// </summary>
+    /// <param name="id">The route ID</param>
+    /// <param name="name">The name</param>
+    /// <param name="majorProblems">The major problems</param>
+    /// <param name="stations">The stations</param>
+    /// <returns>The route</returns>
+    private static ContractTradeRoute CreateRoute(int id, string name, int majorProblems, params ContractTradeRouteStation[] stations)
+    {
+        return new ContractTradeRoute
+               {
+                   Id = id,
+                   Name = name,
+                   Folder = "F",
+                   MajorProblems = majorProblems,
+                   MinorProblems = 0,
+                   Ships = 1,
+                   LostShips = 0,
+                   Stations = stations
+               };
+    }
+
+    /// <summary>
+    /// Creates a station in area 0 with its goods.
+    /// </summary>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <param name="islandId">The island ID</param>
+    /// <param name="loads">The products loaded</param>
+    /// <param name="unloads">The products unloaded</param>
+    /// <returns>The station</returns>
+    private static ContractTradeRouteStation CreateStation(int sessionGuid, byte islandId, IReadOnlyList<int> loads, IReadOnlyList<int> unloads)
+    {
+        return new ContractTradeRouteStation
+               {
+                   SessionGuid = sessionGuid,
+                   IslandId = islandId,
+                   AreaIndex = 0,
+                   Loads = loads,
+                   Unloads = unloads
+               };
+    }
+
+    /// <summary>
+    /// Describes the body rows of a table as their cell texts joined by <c>|</c>, white space collapsed.
+    /// </summary>
+    /// <param name="table">The table</param>
+    /// <returns>The rows</returns>
+    private static List<string> DescribeTable(IElement table)
+    {
+        return [.. table.QuerySelectorAll("tbody tr").Select(row => string.Join('|', row.QuerySelectorAll("td").Select(cell => string.Join(' ', cell.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))))];
     }
 
     #endregion // Methods

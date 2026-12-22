@@ -60,8 +60,7 @@ A model change without a migration fails the test `CensioDbContextFactoryCreateD
 server applies the pending migrations of a database at start as one script in one transaction, so a migration that EF
 Core would run outside a transaction (a step it marks `TransactionSuppressed`) is refused at start: every test that
 creates a database then fails with `UpdateFailed`, and the exception attached to that result names the
-migration (`The migration <id> runs a step outside of a transaction`). Such a migration needs a decision record first. The files in `Migrations/` are generated code: do not edit
-them by hand.
+migration (`The migration <id> runs a step outside of a transaction`). Such a migration needs a decision record first. The files in `Migrations/` are generated code: do not edit them by hand, except to remove the prefix `_<timestamp>_` that the tool gives the migration's class (rule S101), in the migration and its designer file alike; the `[Migration]` attribute keeps the full id.
 
 ### Automated checks
 

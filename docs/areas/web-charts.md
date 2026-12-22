@@ -134,6 +134,8 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
 | the charts' read has not answered, or the page is prerendered, or the browser's offset has not answered for the first drawing | `Loading…` | `Wird geladen…` |
 | a failed read | the reload text of [`web-pages.md`](web-pages.md), for every chart of the page | the German text there |
 
+- The `Loading…` text of a chart keeps the chart's 300 pixels of height, so what follows it, such as the trade routes
+  section of an island's page ([`web-trade-routes.md`](web-trade-routes.md)), moves less when the chart appears.
 - A page whose read failed shows the reload text in every chart and reads no chart again until it is loaded again or a
   new range is chosen; a notice of the server state does not retry it. A cancelled read (the page is disposed, or its
   address or range changed) shows and logs nothing: a read of an address or range the page has left is cancelled at its

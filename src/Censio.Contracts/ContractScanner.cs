@@ -113,6 +113,11 @@ internal sealed class ContractScanner
     private const int RouteNameValue = 19;
 
     /// <summary>
+    /// The array <c>loads</c> or <c>unloads</c> of a station.
+    /// </summary>
+    private const int Goods = 20;
+
+    /// <summary>
     /// The number of levels the pass follows: the reader refuses a document deeper than 64 levels.
     /// </summary>
     private const int Levels = 66;
@@ -230,6 +235,16 @@ internal sealed class ContractScanner
     /// The number of stations of the current route.
     /// </summary>
     private int _stationsPerRoute;
+
+    /// <summary>
+    /// The number of station goods so far.
+    /// </summary>
+    private int _goods;
+
+    /// <summary>
+    /// The number of goods of the current station, both directions together.
+    /// </summary>
+    private int _goodsPerStation;
 
     /// <summary>
     /// The number of supported versions so far.
@@ -426,6 +441,16 @@ internal sealed class ContractScanner
     }
 
     /// <summary>
+    /// Finds what the value of a property of a station is.
+    /// </summary>
+    /// <param name="reader">The reader, positioned on the property name</param>
+    /// <returns>What the value is</returns>
+    private static int ClassifyStationProperty(ref Utf8JsonReader reader)
+    {
+        return reader.ValueTextEquals("loads"u8) || reader.ValueTextEquals("unloads"u8) ? Goods : Other;
+    }
+
+    /// <summary>
     /// Finds what the value of a property of an entry is.
     /// </summary>
     /// <param name="reader">The reader, positioned on the property name</param>
@@ -550,6 +575,7 @@ internal sealed class ContractScanner
                     Island => ClassifyIslandProperty(ref reader),
                     Entry => ClassifyEntryProperty(ref reader),
                     Route => ClassifyRouteProperty(ref reader),
+                    Station => ClassifyStationProperty(ref reader),
                     _ => Other
                 };
 
@@ -608,10 +634,10 @@ internal sealed class ContractScanner
     /// <returns>The error when a count bound is exceeded, or <c>null</c></returns>
     private ContractError? Place(int parent, JsonTokenType type, out int role, out int kind)
     {
-        if (parent is Root or Island or Entry or Route)
+        if (parent is Root or Island or Entry or Route or Station)
         {
             role = _next;
-            kind = role is Islands or Entries or Map or Versions or Icons or Routes or Stations ? role : Other;
+            kind = role is Islands or Entries or Map or Versions or Icons or Routes or Stations or Goods ? role : Other;
             _next = Other;
 
             return null;
@@ -633,7 +659,7 @@ internal sealed class ContractScanner
     private void Open(int depth, int kind, int role, JsonTokenType type)
     {
         var isArray = type == JsonTokenType.StartArray;
-        var isArrayKind = kind is Islands or Entries or Map or Versions or Icons or Routes or Stations;
+        var isArrayKind = kind is Islands or Entries or Map or Versions or Icons or Routes or Stations or Goods;
         var isObjectKind = kind is Root or Island or Entry or Route or Station;
 
         _kinds[depth] = (isArray && isArrayKind) || (isArray == false && isObjectKind) ? kind : Other;
@@ -646,6 +672,11 @@ internal sealed class ContractScanner
         if (_kinds[depth] == Stations)
         {
             _stationsPerRoute = 0;
+        }
+
+        if (_kinds[depth] == Station)
+        {
+            _goodsPerStation = 0;
         }
 
         _versionBad |= role == VersionValue;
@@ -681,6 +712,10 @@ internal sealed class ContractScanner
 
             case Stations:
                 exceeded = ++_stations > ContractReader.MaxStations || ++_stationsPerRoute > ContractReader.MaxStationsPerRoute;
+                break;
+
+            case Goods:
+                exceeded = ++_goods > ContractReader.MaxRouteGoods || ++_goodsPerStation > ContractReader.MaxGoodsPerStation;
                 break;
 
             case Versions:

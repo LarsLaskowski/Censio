@@ -15,12 +15,12 @@ partial class CensioDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261120130740_AddTradeRoutes";
+    public override string LastMigrationId => "20261222122414_AddTradeRouteGoods";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
         modelBuilder.Entity("Censio.Server.Data.CatalogRow", b =>
             {
@@ -525,6 +525,9 @@ partial class CensioDbContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("IslandId")
                     .HasColumnType("INTEGER");
 
+                b.Property<byte[]>("Loads")
+                    .HasColumnType("BLOB");
+
                 b.Property<int>("Position")
                     .HasColumnType("INTEGER");
 
@@ -533,6 +536,9 @@ partial class CensioDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("TradeRouteId")
                     .HasColumnType("INTEGER");
+
+                b.Property<byte[]>("Unloads")
+                    .HasColumnType("BLOB");
 
                 b.HasKey("Id");
 

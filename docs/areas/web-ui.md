@@ -102,7 +102,7 @@ Colours are fixed by the theme; values not listed keep MudBlazor's defaults.
 Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 
 - Text, 4.5:1: text primary and text secondary on background and surface; app bar text on app bar background; drawer
-  text on drawer background; primary on background, surface and drawer background (the marked navigation entry);
+  text on drawer background; text primary and error on drawer background (the highlighted route row, [`web-trade-routes.md`](web-trade-routes.md)); primary on background, surface and drawer background (the marked navigation entry);
   primary contrast text on primary; secondary contrast text on secondary; secondary on background and surface.
 - Lines, icons and focus, 3:1: drawer icon on drawer background; action default and lines and inputs on background and
   surface; focus ring: app bar text on app bar background, primary on drawer background, background and surface.

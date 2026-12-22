@@ -16,38 +16,17 @@ public partial class TradeRoutes
     public string? Profile { get; set; }
 
     /// <summary>
+    /// Gets or sets the navigation, which holds the address with its fragment.
+    /// </summary>
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    /// <summary>
     /// Gets the heading of the page.
     /// </summary>
     private string Heading => Texts.TradeRoutesEntry;
 
     #endregion // Properties
-
-    #region Methods
-
-    /// <summary>
-    /// Shows a count, in the error colour when it is above 0.
-    /// </summary>
-    /// <param name="value">The count</param>
-    /// <returns>The markup of the count</returns>
-    private static RenderFragment Count(int value)
-    {
-        return builder =>
-               {
-                   if (value > 0)
-                   {
-                       builder.OpenElement(0, "span");
-                       builder.AddAttribute(1, "class", "mud-error-text");
-                       builder.AddContent(2, PageFormat.Count(value));
-                       builder.CloseElement();
-                   }
-                   else
-                   {
-                       builder.AddContent(3, PageFormat.Count(value));
-                   }
-               };
-    }
-
-    #endregion // Methods
 
     #region DataPageBase
 

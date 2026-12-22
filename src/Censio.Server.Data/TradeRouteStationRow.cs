@@ -37,5 +37,15 @@ internal sealed class TradeRouteStationRow
     /// </summary>
     public byte AreaIndex { get; set; }
 
+    /// <summary>
+    /// Gets or sets the packed product GUIDs taken aboard at the station, or <c>null</c> when none are stored.
+    /// </summary>
+    public byte[]? Loads { get; set; }
+
+    /// <summary>
+    /// Gets or sets the packed product GUIDs unloaded at the station, or <c>null</c> when none are stored.
+    /// </summary>
+    public byte[]? Unloads { get; set; }
+
     #endregion // Properties
 }

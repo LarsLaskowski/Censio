@@ -22,5 +22,15 @@ public sealed class ContractTradeRouteStation
     /// </summary>
     public required byte AreaIndex { get; init; }
 
+    /// <summary>
+    /// Gets the product GUIDs of the goods taken aboard at the station, in pipe order.
+    /// </summary>
+    public required IReadOnlyList<int> Loads { get; init; }
+
+    /// <summary>
+    /// Gets the product GUIDs of the goods unloaded at the station, in pipe order.
+    /// </summary>
+    public required IReadOnlyList<int> Unloads { get; init; }
+
     #endregion // Properties
 }

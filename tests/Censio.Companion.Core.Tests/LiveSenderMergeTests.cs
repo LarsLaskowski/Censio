@@ -147,6 +147,11 @@ public sealed class LiveSenderMergeTests : IDisposable
     /// </summary>
     public TestContext TestContext { get; }
 
+    /// <summary>
+    /// Gets the contract version the reader and the writer work with.
+    /// </summary>
+    private static int ReadContractVersion => ContractReader.CurrentVersion;
+
     #endregion // Properties
 
     #region Methods
@@ -432,6 +437,48 @@ public sealed class LiveSenderMergeTests : IDisposable
         Assert.AreEqual(IdOf(message), IdOf(sent), $"The message should keep its identity: {kind}");
         Assert.AreEqual(target.Id, ProfileOf(sent), $"The message should be sent under the target: {kind}");
         Assert.AreEqual(1, connector.AttemptCount, $"The message should need no reconnect: {kind}");
+    }
+
+    /// <summary>
+    /// A tick of version 3 in the buffer of a merged profile is sent under the identity the merge gives.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task LiveSenderVersionThreeMessageOfMergedProfileMoves()
+    {
+        // Arrange
+        var timeProvider = CreateTimeProvider();
+        var connector = new QueuedIngestConnector();
+        var server = AddServer(connector);
+        var buffer = CreateRunningBuffer(timeProvider);
+        var profiles = LoadProfiles();
+        var sender = CreateSender(connector, timeProvider, buffer);
+        var source = profiles.Create(SourceName);
+
+        buffer.Add(Guid.Parse(Version3Examples.Id), System.Text.Encoding.UTF8.GetBytes(Version3Examples.Tick.Replace(Version3Examples.Profile, source.Id.ToString("D"), StringComparison.Ordinal)));
+
+        var target = profiles.Create(TargetName);
+
+        profiles.Merge(source.Id, target.Id);
+        sender.UseProfiles(profiles);
+
+        // Act
+        StartRun(sender);
+        await AcceptAsync(server);
+
+        var merge = await ReceiveAndAcknowledgeAsync(server);
+        var sent = await ReceiveAndAcknowledgeAsync(server);
+
+        // Assert
+        Assert.AreEqual(4, ReadContractVersion, "The buffered message should be of an earlier version than the current one");
+        Assert.IsInstanceOfType<ContractProfileMerge>(merge, "The merge should go first");
+
+        var tick = Assert.IsInstanceOfType<ContractTick>(sent, "The buffered tick should be sent");
+
+        Assert.AreEqual(Guid.Parse(Version3Examples.Id), tick.Id, "The tick should keep its identity");
+        Assert.AreEqual(target.Id, tick.ProfileId, "The tick should be sent under the target");
+        Assert.AreEqual(1, connector.AttemptCount, "The message should need no reconnect");
     }
 
     /// <summary>

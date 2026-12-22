@@ -12,7 +12,7 @@ public static class ContractReader
     /// <summary>
     /// The only contract version this build reads and writes.
     /// </summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     /// <summary>
     /// The largest message in bytes.
@@ -78,6 +78,16 @@ public static class ContractReader
     /// The largest route or folder name in UTF-8 bytes.
     /// </summary>
     public const int MaxRouteNameBytes = 765;
+
+    /// <summary>
+    /// The most goods of one station, both directions together.
+    /// </summary>
+    public const int MaxGoodsPerStation = 256;
+
+    /// <summary>
+    /// The most station goods in a trade-routes message.
+    /// </summary>
+    public const int MaxRouteGoods = 116508;
 
     #endregion // Constants
 

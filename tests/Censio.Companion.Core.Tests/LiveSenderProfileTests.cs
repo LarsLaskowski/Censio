@@ -177,6 +177,11 @@ public sealed class LiveSenderProfileTests : IDisposable
     /// </summary>
     public TestContext TestContext { get; }
 
+    /// <summary>
+    /// Gets the contract version the reader and the writer work with.
+    /// </summary>
+    private static int ReadContractVersion => ContractReader.CurrentVersion;
+
     #endregion // Properties
 
     #region Methods
@@ -793,42 +798,124 @@ public sealed class LiveSenderProfileTests : IDisposable
     }
 
     /// <summary>
-    /// A waiting entry the contract cannot read names no profile and is sent on the current connection, without a
-    /// reconnect; the connection goes on with the next message (G3).
+    /// A waiting entry the contract cannot read is not sent: it is dropped and counted, and the next message goes out on the
+    /// same connection without a reconnect.
     /// </summary>
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
     [TestCategory("AC6")]
-    public async Task LiveSenderProfileUnreadableEntrySentOnCurrentConnection()
+    [TestCategory("AC12")]
+    public async Task LiveSenderProfileUnreadableEntryDroppedAndCounted()
     {
         // Arrange
         var timeProvider = CreateTimeProvider();
         var connector = new QueuedIngestConnector();
         var server = AddServer(connector);
         var buffer = CreateRunningBuffer(timeProvider);
-        var unreadable = new Guid("5f4e3d2c-1b0a-4c99-8d88-000000000d05");
 
-        buffer.Add(unreadable, Encoding.UTF8.GetBytes("""{"type":"no-such-message"}"""));
+        buffer.Add(new Guid("5f4e3d2c-1b0a-4c99-8d88-000000000d05"), Encoding.UTF8.GetBytes("""{"type":"no-such-message"}"""));
 
         var sender = Track(LiveSender.ForServer(new ForwardServerSetting(_address, Token), buffer, CompanionVersion, connector, timeProvider, _logger));
 
         sender.UseProfiles(LoadProfiles());
+        sender.Enqueue(TickItem(100, 2));
 
         // Act
         StartRun(sender);
         await AcceptAsync(server);
 
-        var received = await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
-
-        await server.SendAsync(ScriptedIngestServer.CreateAcknowledgement(unreadable, null), TestContext.CancellationToken);
-        sender.Enqueue(TickItem(100, 2));
-
         var tick = await ReceiveAndAcknowledgeAsync(server);
 
         // Assert
-        Assert.IsNull(received, "The unreadable entry should reach the server as a message the contract cannot read");
-        Assert.AreEqual(LiveSender.ProfileId, Assert.IsInstanceOfType<ContractTick>(tick, "The next tick should be sent on the same connection").ProfileId, "The next tick should carry the active profile");
-        Assert.AreEqual(1, connector.AttemptCount, "An entry without a profile should not reconnect");
+        Assert.AreEqual(LiveSender.ProfileId, Assert.IsInstanceOfType<ContractTick>(tick, "The tick after the unreadable entry should be the first message sent").ProfileId, "The tick should carry the active profile");
+        Assert.AreEqual(1, buffer.Status.Dropped, "The unreadable entry should be counted as dropped");
+        Assert.AreEqual(1, LoggedDropCount(), "The dropped entry should be logged");
+        Assert.AreEqual(1, connector.AttemptCount, "A dropped entry should not reconnect");
+    }
+
+    /// <summary>
+    /// A tick of version 3 in the buffer of a profile deleted with its history is dropped and counted, and the next tick
+    /// goes out on the same connection.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task LiveSenderVersionThreeMessageOfDeletedProfileDropped()
+    {
+        // Arrange
+        var timeProvider = CreateTimeProvider();
+        var connector = new QueuedIngestConnector();
+        var server = AddServer(connector);
+        var buffer = CreateRunningBuffer(timeProvider);
+        var profiles = LoadProfiles();
+        var sender = CreateSender(connector, timeProvider, buffer);
+
+        sender.UseProfiles(profiles);
+
+        var deleted = profiles.Create(SecondName);
+
+        buffer.Add(Guid.Parse(Version3Examples.Id), Encoding.UTF8.GetBytes(Version3Examples.Tick.Replace(Version3Examples.Profile, deleted.Id.ToString("D"), StringComparison.Ordinal)));
+        profiles.Select(LiveSender.ProfileId);
+        profiles.Delete(deleted.Id, true);
+        sender.Enqueue(TickItem(300, 4));
+
+        // Act
+        StartRun(sender);
+        await AcceptAsync(server);
+
+        var deletion = await ReceiveAndAcknowledgeAsync(server);
+        var next = await ReceiveAndAcknowledgeAsync(server);
+
+        // Assert
+        Assert.AreEqual(4, ReadContractVersion, "The buffered message should be of an earlier version than the current one");
+        Assert.IsInstanceOfType<ContractProfileDeletion>(deletion, "The deletion should be sent first");
+        Assert.AreEqual(300L, Assert.IsInstanceOfType<ContractTick>(next, "A tick should follow").GameTime, "The buffered tick of the deleted profile should not be sent");
+        Assert.AreEqual(1, buffer.Status.Dropped, "The buffered tick should be counted as dropped");
+        Assert.AreEqual(1, LoggedDropCount(), "The dropped tick should be logged");
+        Assert.AreEqual(1, connector.AttemptCount, "The dropped message should not reconnect");
+    }
+
+    /// <summary>
+    /// A tick of version 3 in the buffer of another profile than the active one is sent after the switch to its profile.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task LiveSenderVersionThreeMessageOfOtherProfileSwitches()
+    {
+        // Arrange
+        var timeProvider = CreateTimeProvider();
+        var connector = new QueuedIngestConnector();
+        var servers = new[] { AddServer(connector), AddServer(connector) };
+        var buffer = CreateRunningBuffer(timeProvider);
+        var profiles = LoadProfiles();
+        var sender = CreateSender(connector, timeProvider, buffer);
+
+        sender.UseProfiles(profiles);
+
+        var other = profiles.Create(SecondName);
+
+        buffer.Add(Guid.Parse(Version3Examples.Id), Encoding.UTF8.GetBytes(Version3Examples.Tick.Replace(Version3Examples.Profile, other.Id.ToString("D"), StringComparison.Ordinal)));
+        profiles.Select(LiveSender.ProfileId);
+
+        // Act
+        StartRun(sender);
+
+        var firstHello = await AcceptAsync(servers[0]);
+        var firstContent = await servers[0].ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+        var secondHello = await AcceptAsync(servers[1]);
+        var tick = await ReceiveAndAcknowledgeAsync(servers[1]);
+
+        // Assert
+        Assert.AreEqual(4, ReadContractVersion, "The buffered message should be of an earlier version than the current one");
+        Assert.AreEqual(LiveSender.ProfileId, firstHello.ProfileId, "The first hello should name the active profile");
+        Assert.IsNull(firstContent, "The first connection should send nothing before the switch");
+        Assert.AreEqual(other.Id, secondHello.ProfileId, "The second hello should name the profile of the buffered tick");
+
+        var sent = Assert.IsInstanceOfType<ContractTick>(tick, "The buffered tick should be sent");
+
+        Assert.AreEqual(Guid.Parse(Version3Examples.Id), sent.Id, "The tick should keep its identity");
+        Assert.AreEqual(other.Id, sent.ProfileId, "The tick should keep its profile");
     }
 
     /// <summary>

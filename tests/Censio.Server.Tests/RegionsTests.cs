@@ -1486,7 +1486,9 @@ public sealed class RegionsTests
                                                    {
                                                        SessionGuid = FirstSession,
                                                        IslandId = 1,
-                                                       AreaIndex = 0
+                                                       AreaIndex = 0,
+                                                       Loads = [],
+                                                       Unloads = []
                                                    }
                                                ]
                                 }

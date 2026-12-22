@@ -29,13 +29,13 @@ arrives in parts, and at most 32,768 bytes. The server decides in this order:
 
 1. A first message that is not a readable contract message, a binary frame, a message over 32,768 bytes or one not
    complete in time closes the connection without a reply (*Closes*).
-2. A first message of a contract version other than `2`, whatever its type and token, is answered `helloRefused`
-   `unsupportedVersion` with `receivedVersion` the version found and `supportedVersions` `[2]`, then the connection is
+2. A first message of a contract version other than `4`, whatever its type and token, is answered `helloRefused`
+   `unsupportedVersion` with `receivedVersion` the version found and `supportedVersions` `[4]`, then the connection is
    closed. This check comes before the token and the second-Companion rule, so Companion and server of different
    versions always name the versions (record 0058). Log line `Companion refused: unsupported contract version <n>.`
-3. A first message of version `2` that is no hello is closed without a reply.
+3. A first message of version `4` that is no hello is closed without a reply.
 4. A hello whose `token` is wrong or `null` while the token is required ([`ingest-token.md`](ingest-token.md)) is answered `helloRefused` `tokenRefused`
-   with `receivedVersion` `2` and `supportedVersions` `[2]`, then closed. Log line `Companion refused: token refused.`
+   with `receivedVersion` `4` and `supportedVersions` `[4]`, then closed. Log line `Companion refused: token refused.`
 5. A valid hello while another Companion is connected is answered `helloRefused` `companionConnected` with the same
    two values, then closed; the connected Companion is not affected. Log line
    `Companion refused: another Companion is connected.`
@@ -292,7 +292,7 @@ catalog, not only its size, decides the peak.
 - The messages, their reader and writer, bounds of the message fields and the refusal texts: [`contract.md`](contract.md).
 - The catalog document inside an upload: [`game-catalog-format.md`](game-catalog-format.md).
 - The state kept from what arrives: [`server-state.md`](server-state.md); the database: [`server-data.md`](server-data.md).
-- Showing what arrives: [`web-pages.md`](web-pages.md). The Companion's replay sending: [`replay-sending.md`](replay-sending.md); live sending ([`live-sending.md`](live-sending.md)), the persistent buffer ([`live-sending.md`](live-sending.md), *Buffer*), the catalog and
+- Showing what arrives: [`web-pages.md`](web-pages.md). The Companion's replay sending: [`replay-sending.md`](replay-sending.md); live sending ([`live-sending.md`](live-sending.md)), the persistent buffer ([`live-buffer.md`](live-buffer.md)), the catalog and
   icons it uploads ([`live-sending.md`](live-sending.md), *Catalog*).
 - The ingest token, its file and switch, and the start failures: [`ingest-token.md`](ingest-token.md).
 - The server's HTTP surface, the data directory and the Docker image: [`server.md`](server.md).

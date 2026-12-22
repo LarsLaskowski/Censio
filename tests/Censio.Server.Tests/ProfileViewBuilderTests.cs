@@ -2,8 +2,12 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 
+using Censio.Companion.Core;
 using Censio.Contracts;
+using Censio.Pipe;
 using Censio.Server.Data;
+
+using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
 
 namespace Censio.Server.Tests;
 
@@ -45,6 +49,28 @@ public sealed class ProfileViewBuilderTests
     private static readonly Guid _profileId = new("5a1b2c3d-0000-4000-8000-000000000001");
 
     #endregion // Fields
+
+    #region Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ProfileViewBuilderTests" /> class.
+    /// </summary>
+    /// <param name="testContext">The test context</param>
+    public ProfileViewBuilderTests(TestContext testContext)
+    {
+        TestContext = testContext;
+    }
+
+    #endregion // Constructors
+
+    #region Properties
+
+    /// <summary>
+    /// Gets the test context.
+    /// </summary>
+    public TestContext TestContext { get; }
+
+    #endregion // Properties
 
     #region Methods
 
@@ -652,6 +678,111 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// Each island of the view carries the number of distinct routes that stop at it, a route with two stations there
+    /// counting once, in every view; without a set of trade routes it carries none.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public void ProfileViewBuilderCountsRouteOncePerIsland()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "A", Entry(1, 1, 1f)), TickIsland(10, 2, "B", Entry(1, 1, 1f)), TickIsland(10, 3, "C", Entry(1, 1, 1f))));
+        var withRoutes = WithRoutes(state,
+                                    TradeRoute(1, "Twice", 0, 0, Station(10, 1), Station(10, 2), Station(10, 1)),
+                                    TradeRoute(2, "Once", 0, 0, Station(10, 1), Station(20, 1)));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, null);
+        var without = ProfileViewBuilder.Build(state, null, null, null);
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("1:2", "2:1", "3:0"), DescribeRouteCounts(view), "Each island should count the distinct routes that stop at it");
+        Assert.AreSequenceEqual(PageTestHost.Expect("1:", "2:", "3:"), DescribeRouteCounts(without), "Without trade routes no island should carry a count");
+    }
+
+    /// <summary>
+    /// The last trade routes of the protocol-3 fixture against the islands of its last tick give 165 goods in deficit: 66
+    /// delivered by one route, 4 by two and 95 by none, each delivery with at least one island that loads the good (the
+    /// fixture's <c>README.md</c>).
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task ProfileViewBuilderFixtureDeliveriesMatchFacts()
+    {
+        // Arrange
+        var state = await ReplayTradeRoutesStateAsync();
+        var islands = state.LatestTick!.Islands.Select(island => new IslandKey(island.SessionGuid, island.IslandId, island.AreaIndex)).ToList();
+
+        // Act
+        var views = islands.ConvertAll(island => ProfileViewBuilder.Build(state, null, null, island, true));
+
+        // Assert
+        var deliveries = views.SelectMany(DeliveriesOfDeficits).ToList();
+
+        Assert.HasCount(165, deliveries, "The islands of the last tick should have 165 goods in deficit");
+        Assert.AreSequenceEqual(PageTestHost.Expect("0:95", "1:66", "2:4"), [.. deliveries.GroupBy(routes => routes.Count).OrderBy(group => group.Key).Select(group => $"{group.Key}:{group.Count()}")], "95 goods in deficit should have no delivering route, 66 one and 4 two");
+        Assert.IsEmpty(deliveries.SelectMany(routes => routes).Where(delivery => delivery.Sources.Count == 0).ToList(), "Every delivery of the fixture should name an island that loads the good");
+    }
+
+    /// <summary>
+    /// A route that unloads a good in deficit at the island is named once, with each other island that loads it once in
+    /// station order: the shown island is no source, a route that only loads the good there is not named, a route no other
+    /// island loads for has no source, and a good not in deficit has no delivery.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public void ProfileViewBuilderDeliveryNamesSourcesOnce()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Shown", Entry(1001, 1, -1f), Entry(1002, 1, 1f)), TickIsland(10, 2, "A", Entry(1, 1, 1f)), TickIsland(10, 3, "B", Entry(1, 1, 1f))));
+        var withRoutes = WithRoutes(state,
+                                    TradeRoute(1,
+                                               "Delivers",
+                                               0,
+                                               0,
+                                               GoodsStation(10, 3, [1001, 1001], []),
+                                               GoodsStation(10, 1, [1001], [1001, 1001, 1002]),
+                                               GoodsStation(10, 2, [1001], []),
+                                               GoodsStation(10, 3, [1001], []),
+                                               GoodsStation(10, 1, [], [1001])),
+                                    TradeRoute(2, "Only loads", 0, 0, GoodsStation(10, 1, [1001], []), GoodsStation(10, 2, [], [1001])),
+                                    TradeRoute(3, "Unsourced", 0, 0, GoodsStation(10, 1, [1001], [1001])));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("1 from 10/3/0,10/2/0", "3 from "), DescribeDeliveries(view, 1001), "Each delivering route should be named once with its other loading islands once in station order");
+        Assert.IsEmpty(DescribeDeliveries(view, 1002), "A good not in deficit should have no delivery");
+    }
+
+    /// <summary>
+    /// A source of a delivery is the stop of its route's own stations, under the island name string of the state, and the
+    /// route is the view's own.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public void ProfileViewBuilderDeliverySourcesShareStopsAndNames()
+    {
+        // Arrange
+        var name = string.Concat("Sep", "at");
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Shown", Entry(1001, 1, -1f))), ListedIsland(10, 2, name));
+        var withRoutes = WithRoutes(state, TradeRoute(1, "R", 0, 0, GoodsStation(10, 2, [1001], []), GoodsStation(10, 1, [], [1001])));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        var delivery = view.TradeRoutes?.Deliveries?[1001].Single();
+
+        Assert.IsNotNull(delivery, "The good in deficit should be delivered, or the test would prove less");
+        Assert.AreSame(view.TradeRoutes!.Routes.Single(), delivery.Route, "The delivery should hold the route of the view");
+        Assert.AreSame(delivery.Route.Stations[0], delivery.Sources.Single(), "The source should be the stop of the route's own stations");
+        Assert.AreSame(name, delivery.Sources.Single().Name, "The source should be named by the state's string, not a copy");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>
@@ -955,7 +1086,9 @@ public sealed class ProfileViewBuilderTests
                {
                    SessionGuid = sessionGuid,
                    IslandId = islandId,
-                   AreaIndex = 0
+                   AreaIndex = 0,
+                   Loads = [],
+                   Unloads = []
                };
     }
 
@@ -1070,6 +1203,121 @@ public sealed class ProfileViewBuilderTests
                            : "<none>";
 
         return string.Create(CultureInfo.InvariantCulture, $"{workforce.Region.RegionGuid} [{string.Join(',', workforce.Region.SessionGuids)}] types {types} islands {islands} count {workforce.TypeCount} selected {selected}");
+    }
+
+    /// <summary>
+    /// Gives a state with a set of trade routes.
+    /// </summary>
+    /// <param name="state">The state</param>
+    /// <param name="routes">The routes of the set</param>
+    /// <returns>The state with the set</returns>
+    private static StoredProfileState WithRoutes(StoredProfileState state, params ContractTradeRoute[] routes)
+    {
+        return new StoredProfileState
+               {
+                   Profile = state.Profile,
+                   LatestTick = state.LatestTick,
+                   Islands = state.Islands,
+                   LatestTradeRoutes = new ContractTradeRoutes
+                                       {
+                                           Id = Guid.NewGuid(),
+                                           ProfileId = _profileId,
+                                           ReceiveTime = _receiveTime,
+                                           Routes = routes
+                                       }
+               };
+    }
+
+    /// <summary>
+    /// Creates a station of a trade route in area 0 with its goods.
+    /// </summary>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <param name="islandId">The island ID</param>
+    /// <param name="loads">The products loaded</param>
+    /// <param name="unloads">The products unloaded</param>
+    /// <returns>The station</returns>
+    private static ContractTradeRouteStation GoodsStation(int sessionGuid, byte islandId, IReadOnlyList<int> loads, IReadOnlyList<int> unloads)
+    {
+        return new ContractTradeRouteStation
+               {
+                   SessionGuid = sessionGuid,
+                   IslandId = islandId,
+                   AreaIndex = 0,
+                   Loads = loads,
+                   Unloads = unloads
+               };
+    }
+
+    /// <summary>
+    /// Describes the route counts of the islands of a view as island ID and count, ordered by island ID.
+    /// </summary>
+    /// <param name="view">The view</param>
+    /// <returns>The lines</returns>
+    private static List<string> DescribeRouteCounts(ProfileView view)
+    {
+        return [.. view.Regions.SelectMany(region => region.Islands).OrderBy(island => island.Key.IslandId).Select(island => $"{island.Key.IslandId}:{island.TradeRouteCount}")];
+    }
+
+    /// <summary>
+    /// Gives the deliveries of each good in deficit among the rows of a view, an empty list for a good nothing delivers.
+    /// </summary>
+    /// <param name="view">The view</param>
+    /// <returns>The deliveries per good in deficit</returns>
+    private static IEnumerable<IReadOnlyList<RouteDelivery>> DeliveriesOfDeficits(ProfileView view)
+    {
+        return view.Rows.Where(row => row.IsInDeficit).Select(row => view.TradeRoutes?.Deliveries?.GetValueOrDefault(row.ProductGuid) ?? []);
+    }
+
+    /// <summary>
+    /// Describes the deliveries of a good, ordered by route ID, each with its sources in their order.
+    /// </summary>
+    /// <param name="view">The view</param>
+    /// <param name="productGuid">The product GUID</param>
+    /// <returns>The lines</returns>
+    private static List<string> DescribeDeliveries(ProfileView view, int productGuid)
+    {
+        var deliveries = view.TradeRoutes?.Deliveries?.GetValueOrDefault(productGuid) ?? [];
+
+        return [.. deliveries.OrderBy(delivery => delivery.Route.Id).Select(delivery => $"{delivery.Route.Id} from {string.Join(',', delivery.Sources.Select(source => DescribeKey(source.Island)))}")];
+    }
+
+    /// <summary>
+    /// Replays the trade-routes fixture into a state: the latest tick, every island of the ticks and the last trade routes.
+    /// </summary>
+    /// <returns>The state</returns>
+    private async Task<StoredProfileState> ReplayTradeRoutesStateAsync()
+    {
+        var clock = new PipeReplayClock(DateTimeOffset.UnixEpoch);
+        var stamp = DateTimeOffset.UnixEpoch;
+
+        using var replay = new PipeReplayStream(File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Pipe", "protocol-3-trade-routes.jsonl")), PipeReplaySpeed.Maximum, clock, TimeProvider.System);
+        using var assembler = new PipeTickAssembler(new PipeMessageReader(replay), clock, (_, readStamp) => stamp = readStamp);
+
+        var ticks = new List<ContractTick>();
+        var routes = new List<ContractTradeRoutes>();
+        var result = await assembler.ReadAsync(TestContext.CancellationToken);
+
+        while (result.Kind != PipeTickResultKind.EndOfStream)
+        {
+            ticks.AddRange(result.Tick is { } tick ? [ContractMessageConverter.ToTick(tick, _profileId)] : []);
+            routes.AddRange(result.TradeRoutes is { } set ? [ContractMessageConverter.ToTradeRoutes(set, _profileId, stamp)] : []);
+
+            result = await assembler.ReadAsync(TestContext.CancellationToken);
+        }
+
+        var islands = ticks.SelectMany(tick => tick.Islands).Select(island => ListedIsland(island.SessionGuid, island.IslandId, island.Name)).DistinctBy(island => (island.SessionGuid, island.IslandId, island.AreaIndex)).ToList();
+
+        return new StoredProfileState
+               {
+                   Profile = new StoredProfile
+                             {
+                                 Id = _profileId,
+                                 Name = "Profile 7f3c"
+                             },
+                   LatestTick = ticks[^1],
+                   Islands = islands,
+                   LatestTradeRoutes = routes[^1]
+               };
     }
 
     #endregion // Methods

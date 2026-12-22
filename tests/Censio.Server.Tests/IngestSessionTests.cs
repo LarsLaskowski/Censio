@@ -166,7 +166,7 @@ public sealed class IngestSessionTests : IDisposable
     /// <summary>
     /// A server-to-Companion message, which a Companion may not send.
     /// </summary>
-    private const string HelloAcceptedNotation = "{'type':'helloAccepted','contractVersion':3,'serverVersion':'0.3.0','catalogIdentity':null}";
+    private const string HelloAcceptedNotation = "{'type':'helloAccepted','contractVersion':4,'serverVersion':'0.3.0','catalogIdentity':null}";
 
     /// <summary>
     /// The bound of the first message in bytes.
@@ -190,7 +190,7 @@ public sealed class IngestSessionTests : IDisposable
     /// <summary>
     /// The versions a refused hello names as supported.
     /// </summary>
-    private static readonly int[] _supportedVersions = [3];
+    private static readonly int[] _supportedVersions = [4];
 
     /// <summary>
     /// The time the session has for its hello.
@@ -230,11 +230,11 @@ public sealed class IngestSessionTests : IDisposable
     /// </summary>
     private static readonly Dictionary<string, string> _unreadableMessages = new()
                                                                              {
-                                                                                 ["malformed"] = "{'type':'tick','contractVersion':3",
-                                                                                 ["version 1"] = IngestClient.Tick(Id1).Replace("'contractVersion':3", "'contractVersion':1", StringComparison.Ordinal),
+                                                                                 ["malformed"] = "{'type':'tick','contractVersion':4",
+                                                                                 ["version 1"] = IngestClient.Tick(Id1).Replace("'contractVersion':4", "'contractVersion':1", StringComparison.Ordinal),
                                                                                  ["invalid id"] = IngestClient.Tick(ZeroId),
                                                                                  ["helloAccepted"] = HelloAcceptedNotation,
-                                                                                 ["acknowledgement with a valid id"] = $"{{'type':'acknowledgement','contractVersion':3,'id':'{Id1}','refusal':null,'refusedVersion':null,'missingIcons':[]}}",
+                                                                                 ["acknowledgement with a valid id"] = $"{{'type':'acknowledgement','contractVersion':4,'id':'{Id1}','refusal':null,'refusedVersion':null,'missingIcons':[]}}",
                                                                                  ["second hello"] = IngestClient.Hello(Token)
                                                                              };
 
@@ -396,7 +396,7 @@ public sealed class IngestSessionTests : IDisposable
 
     /// <summary>
     /// A hello with a wrong token, one differing only in its last character, or none is refused as tokenRefused with version
-    /// 3 and supported versions [3], closed with 1000 and an empty reason, and warned about without the token.
+    /// 4 and supported versions [4], closed with 1000 and an empty reason, and warned about without the token.
     /// </summary>
     /// <param name="presented">The presented token</param>
     /// <returns>A task that completes when the test is done</returns>
@@ -419,7 +419,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         Assert.HasCount(1, messages, "Exactly one reply should be sent");
-        AssertHelloRefused(messages[0], ContractHelloRefusal.TokenRefused, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.TokenRefused, 4);
         Assert.AreEqual(WebSocketCloseStatus.NormalClosure, closeStatus, "The connection should be closed with 1000");
         Assert.AreEqual(string.Empty, closeDescription, "The close should carry an empty reason");
         Assert.Contains((LogLevel.Warning, "Companion refused: token refused."), LogEntries(), "The refusal should be warned about");
@@ -451,7 +451,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         Assert.HasCount(1, messages, "Only the refusal should be sent");
-        AssertHelloRefused(messages[0], ContractHelloRefusal.TokenRefused, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.TokenRefused, 4);
         Assert.AreEqual(WebSocketCloseStatus.NormalClosure, closeStatus, "The connection should be closed with 1000");
         Assert.DoesNotContain("Companion connected.", LogMessages(), "The second hello should not be read");
         Assert.IsTrue(_connections.TryTakeCompanion(), "The Companion's place should stay free");
@@ -484,8 +484,33 @@ public sealed class IngestSessionTests : IDisposable
     }
 
     /// <summary>
+    /// The hello of a Companion of contract version 3 is refused as unsupportedVersion with version 3 as received and
+    /// version 4 as supported, and the refusal is warned about naming version 3.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public async Task IngestSessionVersionThreeHelloNamesBothVersions()
+    {
+        // Arrange
+        var (run, client, _) = StartSession(IngestAccess.CreateForToken(Token));
+
+        // Act
+        await IngestClient.SendAsync(client, IngestClient.Hello(Token, 3));
+
+        var (messages, _, _) = await IngestClient.ReceiveUntilCloseAsync(client);
+
+        await FinishAsync(client, run);
+
+        // Assert
+        Assert.HasCount(1, messages, "Exactly one reply should be sent");
+        AssertHelloRefused(messages[0], ContractHelloRefusal.UnsupportedVersion, 3);
+        Assert.Contains((LogLevel.Warning, "Companion refused: unsupported contract version 3."), LogEntries(), "The refusal should be warned about");
+    }
+
+    /// <summary>
     /// A first message of contract version 1, the released one, is refused as unsupportedVersion with version 1 and
-    /// supported versions [3], with the right or a wrong token, and the refusal is warned about naming version 1.
+    /// supported versions [4], with the right or a wrong token, and the refusal is warned about naming version 1.
     /// </summary>
     /// <param name="presented">The presented token</param>
     /// <returns>A task that completes when the test is done</returns>
@@ -540,7 +565,7 @@ public sealed class IngestSessionTests : IDisposable
 
         // Assert
         Assert.HasCount(1, messages, "Exactly one reply should be sent to the second Companion");
-        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 4);
         Assert.AreEqual(WebSocketCloseStatus.NormalClosure, closeStatus, "The second connection should be closed with 1000");
         Assert.Contains((LogLevel.Warning, "Companion refused: another Companion is connected."), LogEntries(), "The refusal should be warned about");
         AssertAcknowledgement(firstReply, Id1, null, null, []);
@@ -1424,7 +1449,7 @@ public sealed class IngestSessionTests : IDisposable
         var (run, client, _) = await StartAcceptedSessionAsync();
 
         var message = label == "malformed"
-                          ? "{'type':'tradeRoutes','contractVersion':3"
+                          ? "{'type':'tradeRoutes','contractVersion':4"
                           : IngestClient.TradeRoutes(Id1).Replace("'MARKERROUTE'", $"'{new string('a', 766)}'", StringComparison.Ordinal);
 
         // Act
@@ -1513,7 +1538,7 @@ public sealed class IngestSessionTests : IDisposable
         await FinishAsync(secondClient, secondRun);
 
         // Assert
-        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 4);
         Assert.AreSequenceEqual([$"{IngestClient.Profile} {HelloProfileName}"], DescribeProfiles(await _store.ListProfilesAsync(TestContext.CancellationToken), null), "The refused hello should not rename the connected profile");
     }
 
@@ -1543,7 +1568,7 @@ public sealed class IngestSessionTests : IDisposable
         await FinishAsync(versionClient, versionRun);
 
         // Assert
-        AssertHelloRefused(tokenMessages[0], ContractHelloRefusal.TokenRefused, 3);
+        AssertHelloRefused(tokenMessages[0], ContractHelloRefusal.TokenRefused, 4);
         AssertHelloRefused(versionMessages[0], ContractHelloRefusal.UnsupportedVersion, 1);
         Assert.IsEmpty(await _store.ListProfilesAsync(TestContext.CancellationToken), "No refused hello should store a profile");
         Assert.IsEmpty(_state.Profiles, "No refused hello should add a profile to the state");
@@ -1871,7 +1896,7 @@ public sealed class IngestSessionTests : IDisposable
         Assert.AreEqual(WebSocketCloseStatus.InternalServerError, closeStatus, "The connection should be closed with 1011");
         Assert.AreEqual(string.Empty, closeDescription, "The close should carry an empty reason");
         Assert.IsInstanceOfType<ContractHelloAccepted>(secondReply, "A second Companion should be accepted while the failed connection waits for its close");
-        AssertHelloRefused(thirdMessages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(thirdMessages[0], ContractHelloRefusal.CompanionConnected, 4);
         AssertOneStoreFailureLogged();
         Assert.ContainsSingle(message => message == "Companion connected.", LogMessages(), "Only the second Companion should be logged as connected");
         Assert.DoesNotContain(message => message.StartsWith("Companion disconnected", StringComparison.Ordinal), LogMessages(), "The failed hello should log no disconnect line");
@@ -2028,7 +2053,7 @@ public sealed class IngestSessionTests : IDisposable
         await FinishAsync(secondClient, secondRun);
 
         // Assert
-        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 4);
         Assert.AreEqual(DescribeCompanion(true, ContractPipeState.WaitingForGame), DescribeCompanion(_state.CompanionState), "The refused session should leave the connected Companion's state");
     }
 
@@ -2186,7 +2211,7 @@ public sealed class IngestSessionTests : IDisposable
         await FinishAsync(client, run);
 
         // Assert
-        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 3);
+        AssertHelloRefused(messages[0], ContractHelloRefusal.CompanionConnected, 4);
         AssertHostNotCounted("a companionConnected refusal");
     }
 
@@ -2373,7 +2398,7 @@ public sealed class IngestSessionTests : IDisposable
         var png = Encoding.UTF8.GetBytes(content);
         var reference = Convert.ToHexStringLower(SHA256.HashData(png));
 
-        return (reference, $"{{'type':'iconImage','contractVersion':3,'id':'{id}','reference':'{reference}','png':'{Convert.ToBase64String(png)}'}}");
+        return (reference, $"{{'type':'iconImage','contractVersion':4,'id':'{id}','reference':'{reference}','png':'{Convert.ToBase64String(png)}'}}");
     }
 
     /// <summary>
@@ -2441,7 +2466,7 @@ public sealed class IngestSessionTests : IDisposable
     }
 
     /// <summary>
-    /// Asserts that a reply is a refused hello of a reason with the received version and supported versions [3].
+    /// Asserts that a reply is a refused hello of a reason with the received version and supported versions [4].
     /// </summary>
     /// <param name="message">The reply</param>
     /// <param name="reason">The expected reason</param>
@@ -2452,7 +2477,7 @@ public sealed class IngestSessionTests : IDisposable
 
         Assert.AreEqual(reason, refused.Reason, "The refusal should carry its reason");
         Assert.AreEqual(receivedVersion, refused.ReceivedVersion, "The refusal should carry the received version");
-        Assert.AreSequenceEqual(_supportedVersions, [.. refused.SupportedVersions], "The refusal should name version 3 as the only supported one");
+        Assert.AreSequenceEqual(_supportedVersions, [.. refused.SupportedVersions], "The refusal should name version 4 as the only supported one");
     }
 
     /// <summary>

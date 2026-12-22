@@ -1,0 +1,31 @@
+@using System.Globalization
+
+@if (Deliveries.Count == 0)
+{
+    @Texts.NoDeliveringRoute
+}
+else
+{
+    @foreach (var delivery in PageNames.OrderDeliveries(Deliveries, Language).Take(MaxRoutes))
+    {
+        <div>
+            <MudLink Href="@PageAddress.TradeRouteLink(ProfileId, delivery.Route.Id)">@PageNames.TradeRoute(delivery.Route.Name, Language)</MudLink>
+            @if (delivery.Sources.Count > 0)
+            {
+                @(" ")@Texts.DeliverySourcesPrefix@(" ")
+                @for (var index = 0; index < delivery.Sources.Count; index++)
+                {
+                    @if (index > 0)
+                    {
+                        @(", ")
+                    }
+                    @PageNames.Station(delivery.Sources[index], Language)
+                }
+            }
+        </div>
+    }
+    @if (Deliveries.Count > MaxRoutes)
+    {
+        <div>@string.Format(CultureInfo.InvariantCulture, Texts.MoreRoutesFormat, PageFormat.Number(Deliveries.Count - MaxRoutes, Language))</div>
+    }
+}

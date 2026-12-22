@@ -2,7 +2,7 @@
 
 ## Scope
 
-The JSON contract version 3 between the Companion and the server: the thirteen messages, their wire form, the version rule
+The JSON contract version 4 between the Companion and the server: the thirteen messages, their wire form, the version rule
 and the frozen hello, identities, the reader's checks in order, the bounds, the refusal texts and what never crosses.
 The server and the Companion rely on it. The server's endpoint reads and answers these messages ([`ingest.md`](ingest.md));
 a Companion that replays a recording with `--server` sends them ([`replay-sending.md`](replay-sending.md)) and a live Companion does ([`live-sending.md`](live-sending.md)).
@@ -12,7 +12,7 @@ a Companion that replays a recording with `--server` sends them ([`replay-sendin
 ### Wire form
 
 - A message is one UTF-8 JSON object without byte order mark, compact. Its first properties are `type` and
-  `contractVersion` (`3`), then its own properties in the order below. Every property is required and always written; a
+  `contractVersion` (`4`), then its own properties in the order below. Every property is required and always written; a
   value is `null` only where stated. Names are camelCase, enum values camelCase strings.
 - A float is a JSON number in the range of a 32-bit float, written in its shortest form that reads back to the same
   bits (`-0` stays negative zero), or `null` for no value. A number outside that range is never read as a value.
@@ -46,36 +46,40 @@ average productivity), three are int32 (building count, maintenance, profit). Th
 `catalogUnsupportedVersion`, `catalogInvalid`, `catalogTooLarge`.
 
 A route of `routes` is `id`, `name`, `folder`, `majorProblems`, `minorProblems`, `ships`, `lostShips`, `stations`; a station
-is `sessionGuid`, `islandId`, `areaIndex`, the key of an island. The route's `id` and its four counts are
+is `sessionGuid`, `islandId`, `areaIndex` (the key of an island), `loads`, `unloads`. `loads` holds the product GUIDs of
+the goods taken aboard at the station and `unloads` those unloaded there, int32 numbers in pipe order, empty lists
+included; the Companion writes each product once per list, and the reader accepts repeats. The route's `id` and its four counts are
 int32 numbers, `islandId` and `areaIndex` bytes. Routes and stations keep the order of the pipe's message. The message
-holds the routes and their stations' island keys only: a route's goods, a station's flags, owner and session ID byte do
-not cross (*What never crosses*).
+holds of a route's stations the island keys and of their goods the product and the direction only: amounts, a station's
+flags, owner and session ID byte do not cross (*What never crosses*).
 
 Examples with invented values (shortened where marked):
 
 ```json
-{"type":"hello","contractVersion":3,"token":"example-token","companionVersion":"0.3.0","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","profileName":"Alice"}
-{"type":"helloAccepted","contractVersion":3,"serverVersion":"0.3.0","catalogIdentity":null}
-{"type":"helloRefused","contractVersion":3,"reason":"unsupportedVersion","receivedVersion":1,"supportedVersions":[3]}
-{"type":"catalogUpload","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","document":"eyJzY2hlbWFWZXJzaW9uIjox..."}
-{"type":"iconImage","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","reference":"0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543","png":"iVBORw=="}
-{"type":"tick","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:20:30.1234567Z","gameTime":42,"islands":[{"sessionGuid":180023,"islandId":1,"areaIndex":0,"sessionId":2,"name":"Isle","entries":[{"productGuid":1010017,"generation":1.5,"consumption":0.25,"delta":1.25,"perfectGeneration":2,"perfectConsumption":0,"buildingCount":3,"maintenance":-20,"income":null,"profit":7,"summedProductivity":300,"averageProductivity":1,"workforceAmounts":[[1010052,40]],"buildingAmounts":[]}]}]}
-{"type":"tradeRoutes","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:20:30.1234567Z","routes":[{"id":7,"name":"Wood to the capital","folder":"","majorProblems":0,"minorProblems":1,"ships":2,"lostShips":0,"stations":[{"sessionGuid":180023,"islandId":1,"areaIndex":0},{"sessionGuid":180023,"islandId":2,"areaIndex":0}]}]}
-{"type":"profileDeletion","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"}
-{"type":"profileMerge","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","targetProfileId":"bbbbbbbb-cccc-4ddd-8eee-ffffffffffff"}
-{"type":"sessionStart","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:20:30.1234567Z"}
-{"type":"sessionEnd","contractVersion":3,"id":"66666666-7777-4888-9999-000000000001","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:25:00.0000000Z"}
-{"type":"status","contractVersion":3,"pipeState":"receiving"}
-{"type":"acknowledgement","contractVersion":3,"id":"11111111-2222-4333-8444-555555555555","refusal":null,"refusedVersion":null,"missingIcons":["0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543"]}
+{"type":"hello","contractVersion":4,"token":"example-token","companionVersion":"0.3.0","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","profileName":"Alice"}
+{"type":"helloAccepted","contractVersion":4,"serverVersion":"0.3.0","catalogIdentity":null}
+{"type":"helloRefused","contractVersion":4,"reason":"unsupportedVersion","receivedVersion":1,"supportedVersions":[4]}
+{"type":"catalogUpload","contractVersion":4,"id":"11111111-2222-4333-8444-555555555555","document":"eyJzY2hlbWFWZXJzaW9uIjox..."}
+{"type":"iconImage","contractVersion":4,"id":"11111111-2222-4333-8444-555555555555","reference":"0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543","png":"iVBORw=="}
+{"type":"tick","contractVersion":4,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:20:30.1234567Z","gameTime":42,"islands":[{"sessionGuid":180023,"islandId":1,"areaIndex":0,"sessionId":2,"name":"Isle","entries":[{"productGuid":1010017,"generation":1.5,"consumption":0.25,"delta":1.25,"perfectGeneration":2,"perfectConsumption":0,"buildingCount":3,"maintenance":-20,"income":null,"profit":7,"summedProductivity":300,"averageProductivity":1,"workforceAmounts":[[1010052,40]],"buildingAmounts":[]}]}]}
+{"type":"tradeRoutes","contractVersion":4,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:20:30.1234567Z","routes":[{"id":7,"name":"Wood to the capital","folder":"","majorProblems":0,"minorProblems":1,"ships":2,"lostShips":0,"stations":[{"sessionGuid":180023,"islandId":1,"areaIndex":0,"loads":[1010017],"unloads":[]},{"sessionGuid":180023,"islandId":2,"areaIndex":0,"loads":[],"unloads":[1010017]}]}]}
+{"type":"profileDeletion","contractVersion":4,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"}
+{"type":"profileMerge","contractVersion":4,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","targetProfileId":"bbbbbbbb-cccc-4ddd-8eee-ffffffffffff"}
+{"type":"sessionStart","contractVersion":4,"id":"11111111-2222-4333-8444-555555555555","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:20:30.1234567Z"}
+{"type":"sessionEnd","contractVersion":4,"id":"66666666-7777-4888-9999-000000000001","profileId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","receiveTime":"2026-11-12T10:25:00.0000000Z"}
+{"type":"status","contractVersion":4,"pipeState":"receiving"}
+{"type":"acknowledgement","contractVersion":4,"id":"11111111-2222-4333-8444-555555555555","refusal":null,"refusedVersion":null,"missingIcons":["0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543"]}
 ```
 
 ### Versions and the frozen form
 
-- The contract version is an exact integer. A message of any version other than `3`, whatever else it holds, is refused
-  as *unsupported version* with the version found: `Contract version <n> is not supported; supported: 3`. Version 1
+- The contract version is an exact integer. A message of any version other than `4`, whatever else it holds, is refused
+  as *unsupported version* with the version found: `Contract version <n> is not supported; supported: 4`. Version 1
   (release 0.3.0) had no `tradeRoutes` message; a Companion of that release and this server refuse each other with both
   versions named ([record 0096](../decisions/0096-contract-version-2-adds-trade-routes-read-exactly.md)). Version 2 had no
-  `profileDeletion` and `profileMerge` messages, which version 3 adds ([record 0116](../decisions/0116-history-deleted-through-the-ingest-connection-with-the-token.md), [record 0119](../decisions/0119-history-merged-through-the-ingest-connection-in-one-transaction.md)); a Companion and a server of different versions refuse each other the same way.
+  `profileDeletion` and `profileMerge` messages, which version 3 adds ([record 0116](../decisions/0116-history-deleted-through-the-ingest-connection-with-the-token.md), [record 0119](../decisions/0119-history-merged-through-the-ingest-connection-in-one-transaction.md)); a Companion and a server of different versions refuse each other the same way. Version 3 (releases 0.5.0 to 1.1.1) had
+  no goods at a station, which version 4 adds ([record 0135](../decisions/0135-contract-version-4-adds-the-goods-of-a-trade-route-station.md)); its ticks and session events differ from version 4 in the number only,
+  and the Companion raises those left in its buffer ([`live-buffer.md`](live-buffer.md)).
 - `type` and `contractVersion` are root properties in every version. The hello and the refused hello reply keep exactly
   the properties above, the three reasons included, in every later version. A hello of any version is read for its
   version and then refused as above; a refused hello reply of any version whose form is exactly the frozen one is read
@@ -100,12 +104,13 @@ Examples with invented values (shortened where marked):
 - A session event's and a trade-routes message's `receiveTime` is the read stamp of its pipe message. A session result of the pipe carries no time, so
   the caller takes the stamp from the tick assembler's read observer and gives it to the converter; it is never the time
   of conversion or sending (a trade-routes item the same way). A tick's `receiveTime` and `gameTime` are those of the closed pipe tick.
-- A tick for which the Companion's buffer dropped data has no message: silence is the gap (record 0031); the buffer ([`live-sending.md`](live-sending.md), *Buffer*) needs no
+- A tick for which the Companion's buffer dropped data has no message: silence is the gap (record 0031); the buffer ([`live-buffer.md`](live-buffer.md)) needs no
   message for it.
 
 ### What never crosses
 
-- The player figure's name of a session start, pipe errors and version messages and the WebSocket close reason are in
+- Of a station's goods the amounts and the flags other than the direction, the station's owner and session ID byte, the
+  player figure's name of a session start, pipe errors and version messages and the WebSocket close reason are in
   no message. A float that is infinity or NaN crosses as `null`, never as a number.
 - The token, the profile name, the island names and the route and folder names are private: no refusal text, log line or string form of a message
   holds them (the message types are classes with no generated `ToString`).
@@ -132,7 +137,7 @@ catalog error *unsupported version* carries the schema version found, which an a
    at one of the eight float positions that is not a finite 32-bit float (`1e39`, also as an integer) is refused here.
    `contractVersion` must be present once as an int32 integer without fraction or exponent, `type` once as a string. A
    failure is *malformed*, a bound *too large*; the size and count bounds are thus decided before the version.
-3. A `contractVersion` other than `2` is handled as under *Versions and the frozen form*.
+3. A `contractVersion` other than `4` is handled as under *Versions and the frozen form*.
 4. The structure of the type: exact names and case, no unknown, repeated or missing property, the JSON types, integer
    ranges (`byte` 0 to 255), no number written as text, no `null` where none is allowed, no `null` element in a list, a
    map pair of exactly two numbers. An unknown `type` is *malformed*. Base64 is checked before decoding: the raw token
@@ -154,14 +159,16 @@ catalog error *unsupported version* carries the schema version found, which an a
 | Pairs per map | 1,024 | counted in step 2 |
 | Routes per trade-routes message | 1,024 | counted in step 2 |
 | Stations per route / per trade-routes message | 256 / 52,428 | counted in step 2; the per-route count restarts at each `stations` array |
+| Goods per station (`loads` and `unloads` together) / per trade-routes message | 256 / 116,508 | counted in step 2; the per-station count restarts at each station object |
 | `supportedVersions` / `missingIcons` | 16 / 16,384 | counted in step 2 |
 
 The trade-routes bounds follow the pipe's caps and its 1 MiB frame (1,024 routes, 256 stations a route, 52,428 stations at 20
-bytes, names of 255 pipe bytes of which each may decode to U+FFFD: 765 bytes; [`pipe.md`](pipe.md), *Limits and errors*), so every
+bytes, names of 255 pipe bytes of which each may decode to U+FFFD: 765 bytes, 256 goods a station and, at 9 bytes a good in a 1 MiB frame, 116,508 goods; [`pipe.md`](pipe.md), *Limits and errors*), so every
 frame the pipe accepts crosses. A message at every count bound fits the message bound by a wide margin: at most 2,048 names
-of at most 4,590 raw bytes (six times the bound), 52,428 stations of at most 59 bytes and the route properties come to under
-13 MB (arithmetic from the bounds), and the same message with names of 765 ASCII characters is 4,211,573 bytes written
-(measured with `ContractWriter`).
+of at most 4,590 raw bytes (six times the bound), 52,428 stations of at most 59 bytes plus 24 bytes of empty lists,
+116,508 goods of at most 12 bytes and the route properties come to under 16 MB (arithmetic from the bounds), and a
+message at every count bound with names of 765 ASCII characters and every good the longest int32 is 6,930,650 bytes
+written (measured with `ContractWriter`).
 
 The `png` and `document` bound is measured on the raw token. A raw token over the bound is *too large*; an escape in
 these strings is refused in any case, so an escaped token within the bound is *malformed* (step 4). The decoded size is
@@ -171,7 +178,7 @@ taken from the length and padding of the token, so 23,767,724 characters that wo
 ### Value rules (*invalid*)
 
 UUID form (a profile deletion's `id` and `profileId` and a profile merge's `id`, `profileId` and `targetProfileId` are UUIDs, never all zero; a merge's two profile identities differ, else `invalid`); receive time form; a trade-routes message of any number of routes (none included), each with names that are valid UTF-8
-(empty allowed), any int32 counts and any number of stations (none included), repeated route IDs and names allowed; a tick of 1 to 256 islands with distinct keys (session GUID, island ID, area index);
+(empty allowed), no station with a `null` list of goods, any int32 counts and any number of stations (none included), repeated route IDs and names allowed; a tick of 1 to 256 islands with distinct keys (session GUID, island ID, area index);
 strictly ascending map GUIDs, which also excludes a repeated GUID; token `null` or not empty; profile name, Companion
 version and server version not empty; `reference` and `catalogIdentity` 64 lowercase hex; `png` not empty and its
 SHA-256 equal to `reference`; `supportedVersions` 1 to 16 distinct ascending positive values; `refusedVersion` set exactly
@@ -183,8 +190,8 @@ Text that is not the UUID or receive time form is *invalid*, not *malformed*.
 | Kind | Text |
 | ---- | ---- |
 | Malformed | `Contract message is malformed` |
-| Unsupported version | `Contract version <n> is not supported; supported: 3` |
-| Invalid | `Contract message breaks a rule of contract version 3` |
+| Unsupported version | `Contract version <n> is not supported; supported: 4` |
+| Invalid | `Contract message breaks a rule of contract version 4` |
 | Too large | `Contract message exceeds a size bound` |
 | Catalog refused | the catalog's own text (`Catalog document is malformed`, `Catalog schema version <n> is not supported; supported: 1`, `Catalog document breaks a rule of schema version 1`, `Catalog document exceeds a size bound`) |
 
@@ -281,11 +288,12 @@ input.
 - [`decisions/0096`](../decisions/0096-contract-version-2-adds-trade-routes-read-exactly.md) — version 2 adds the trade-routes message and is read exactly.
 - [`decisions/0116`](../decisions/0116-history-deleted-through-the-ingest-connection-with-the-token.md) — version 3 adds the profile deletion message.
 - [`decisions/0119`](../decisions/0119-history-merged-through-the-ingest-connection-in-one-transaction.md) — version 3 also adds the profile merge message.
+- [`decisions/0135`](../decisions/0135-contract-version-4-adds-the-goods-of-a-trade-route-station.md) — version 4 adds the goods a route loads and unloads at a station.
 
 ## Not here
 
 - The server's endpoint and what it answers to each message: [`ingest.md`](ingest.md); its token: [`ingest-token.md`](ingest-token.md).
-- The Companion's sending of a replay: [`replay-sending.md`](replay-sending.md); live sending: [`live-sending.md`](live-sending.md); the persistent buffer ([`live-sending.md`](live-sending.md), *Buffer*); uploading the catalog and the icons ([`live-sending.md`](live-sending.md), *Catalog*).
+- The Companion's sending of a replay: [`replay-sending.md`](replay-sending.md); live sending: [`live-sending.md`](live-sending.md); the persistent buffer ([`live-buffer.md`](live-buffer.md)); uploading the catalog and the icons ([`live-sending.md`](live-sending.md), *Catalog*).
 - The catalog document itself: [`game-catalog-format.md`](game-catalog-format.md).
 - The pipe's frames and ticks: [`pipe.md`](pipe.md).
 - The code: `ContractReader`, `ContractWriter` and the message types in `src/Censio.Contracts`, the conversion of pipe

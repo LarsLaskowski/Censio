@@ -830,7 +830,9 @@ public sealed class PageReaderTests : IDisposable
                                                                            {
                                                                                SessionGuid = 10,
                                                                                IslandId = 1,
-                                                                               AreaIndex = 0
+                                                                               AreaIndex = 0,
+                                                                               Loads = [],
+                                                                               Unloads = []
                                                                            }
                                                                        ]
                                                         }

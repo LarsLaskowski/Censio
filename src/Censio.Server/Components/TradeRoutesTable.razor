@@ -1,0 +1,58 @@
+<MudSimpleTable Dense="true" Hover="true" Class="mt-4">
+    <thead>
+        <tr>
+            <th>@Texts.ColumnRoute</th>
+            <th>@Texts.ColumnFolder</th>
+            <th class="censio-number">@Texts.ColumnShips</th>
+            <th class="censio-number">@Texts.ColumnLostShips</th>
+            <th class="censio-number">@Texts.ColumnMajorProblems</th>
+            <th class="censio-number">@Texts.ColumnMinorProblems</th>
+            <th>@Texts.ColumnStations</th>
+        </tr>
+    </thead>
+    <tbody>
+        @{
+            var ordered = PageNames.OrderTradeRoutes(Routes, Language);
+            var first = ordered.FirstOrDefault(IsHighlighted);
+        }
+        @foreach (var route in ordered)
+        {
+            var isHighlighted = IsHighlighted(route);
+
+            <tr class="@(isHighlighted ? "censio-route-highlight" : null)" aria-current="@(isHighlighted ? "true" : null)" id="@(ReferenceEquals(route, first) ? PageAddress.TradeRouteTarget(route.Id) : null)">
+                <td>
+                    @if (LinkProfile is { } profile)
+                    {
+                        <MudLink Href="@PageAddress.TradeRouteLink(profile, route.Id)">@PageNames.TradeRoute(route.Name, Language)</MudLink>
+                    }
+                    else
+                    {
+                        @PageNames.TradeRoute(route.Name, Language)
+                    }
+                </td>
+                <td>@PageNames.Folder(route.Folder)</td>
+                <td class="censio-number">@PageFormat.Count(route.Ships)</td>
+                <td class="censio-number">@Count(route.LostShips)</td>
+                <td class="censio-number">@Count(route.MajorProblems)</td>
+                <td class="censio-number">@Count(route.MinorProblems)</td>
+                <td>
+                    @if (route.Stations.Count == 0)
+                    {
+                        @("–")
+                    }
+                    else
+                    {
+                        @for (var index = 0; index < route.Stations.Count; index++)
+                        {
+                            @if (index > 0)
+                            {
+                                @(" → ")
+                            }
+                            @PageNames.Station(route.Stations[index], Language)
+                        }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</MudSimpleTable>

@@ -128,6 +128,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     protected virtual bool ReadsTradeRoutes => false;
 
     /// <summary>
+    /// Gets a value that indicates whether the page follows the notices of new trade routes.
+    /// </summary>
+    protected virtual bool FollowsTradeRoutes => ReadsTradeRoutes;
+
+    /// <summary>
     /// Gets the region page the page reads, or <see langword="null"/> when the page reads none.
     /// </summary>
     protected virtual RegionPageRequest? RegionRequest => null;
@@ -431,7 +436,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <param name="arguments">The notice</param>
     private void OnStateChanged(object? sender, ServerStateChangedEventArgs arguments)
     {
-        if (_isDisposed || arguments.Kind == ServerStateChangeKind.Companion || (arguments.Kind == ServerStateChangeKind.TradeRoutes && ReadsTradeRoutes == false))
+        if (_isDisposed || arguments.Kind == ServerStateChangeKind.Companion || (arguments.Kind == ServerStateChangeKind.TradeRoutes && FollowsTradeRoutes == false))
         {
             return;
         }
@@ -458,7 +463,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
 
         if (concerns)
         {
-            await LoadAsync(arguments.Kind != ServerStateChangeKind.Icons).ConfigureAwait(true);
+            await LoadAsync(arguments.Kind is not (ServerStateChangeKind.Icons or ServerStateChangeKind.TradeRoutes)).ConfigureAwait(true);
         }
     }
 

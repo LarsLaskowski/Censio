@@ -176,6 +176,16 @@ public static class PageFormat
     }
 
     /// <summary>
+    /// Tells whether a delta means a deficit: rounded to two decimals, it is below 0.
+    /// </summary>
+    /// <param name="delta">The delta, or <see langword="null"/> for no value</param>
+    /// <returns><see langword="true"/> for a deficit</returns>
+    internal static bool IsDeficit(float? delta)
+    {
+        return delta is { } value && Round(value) < 0;
+    }
+
+    /// <summary>
     /// Rounds a percentage to a whole number, midpoints away from zero; a rounded negative zero is zero.
     /// </summary>
     /// <param name="value">The value</param>

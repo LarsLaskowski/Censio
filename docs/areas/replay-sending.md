@@ -5,7 +5,7 @@
 Sending a replayed recording to a server: the Companion's switches `--server` and `--token-file`, the token file, the
 connection and its rules, the hello and the profile a run creates, what is sent and in which order, one message in
 flight, the keep-alive, the timeouts, the status texts and counts, the log lines, and what never leaves the machine.
-A tester who runs the server without the game relies on it. In local mode a replay without `--server` sends to the server the Companion hosts (*Local mode*). It is no live sending ([`live-sending.md`](live-sending.md)); the persistent buffer is part of live sending ([`live-sending.md`](live-sending.md), *Buffer*) and so is the upload of the catalog and icons (*Catalog*). The messages themselves are in [`contract.md`](contract.md),
+A tester who runs the server without the game relies on it. In local mode a replay without `--server` sends to the server the Companion hosts (*Local mode*). It is no live sending ([`live-sending.md`](live-sending.md)); the persistent buffer is part of live sending ([`live-buffer.md`](live-buffer.md)) and so is the upload of the catalog and icons (*Catalog*). The messages themselves are in [`contract.md`](contract.md),
 what the server does with them in [`ingest.md`](ingest.md).
 
 ## Behavior
@@ -78,12 +78,12 @@ what the server does with them in [`ingest.md`](ingest.md).
   skip them, and a certificate the system does not trust is `server unreachable`. Over `ws://` the token and the data
   cross the network unencrypted ([`SECURITY.md`](../../SECURITY.md), record 0006).
 - The WebSocket upgrade must complete within 30 seconds.
-- It needs a server with the contract version 3 ingest; the image `0.2.0` has none and answers an HTTP page, and a server
+- It needs a server with the contract version 4 ingest; the image `0.2.0` has none and answers an HTTP page, and a server
   of release 0.3.0 reads version 1 and refuses the hello (*Limits and errors*).
 
 ### Hello and profile
 
-- The Companion sends one hello per run with the contract version 3, the Companion's version, the token of the file
+- The Companion sends one hello per run with the contract version 4, the Companion's version, the token of the file
   (none without `--token-file`), a new profile identity and the profile name `Replay <yyyy-MM-dd HH:mm:ss>`, the local
   time at which the run began, in the invariant culture. A second run creates a second profile; the first stays
   ([`server-state.md`](server-state.md)). No figure name is sent (record 0041).
@@ -163,7 +163,7 @@ below are done by the Companion at once.
 | server unreachable | No WebSocket at the address: unknown host, closed port, an HTTP answer instead of an upgrade, a redirect, a TLS failure, no upgrade within 30 seconds |
 | token refused | The server answered `helloRefused` `tokenRefused` |
 | another Companion is connected | `helloRefused` `companionConnected` |
-| server does not support contract version 3 | `helloRefused` `unsupportedVersion`, a server of release 0.3.0 that reads version 1 among them |
+| server does not support contract version 4 | `helloRefused` `unsupportedVersion`, a server of release 0.3.0 that reads version 1 among them |
 | server does not answer | No `helloAccepted` or `helloRefused` within 30 seconds of the start of the hello (also a hello the server does not take), a message the server does not take within 30 seconds, or no acknowledgement within 30 seconds of a message |
 | server connection lost | The connection ends after the hello (a close frame, a failed send or receive, a server that stops) |
 | local server not running | Local mode only: the hosted server did not start (its port is in use, it failed, or the settings are invalid) |
@@ -242,5 +242,5 @@ shell's encoding is confirmed. Not tried: `docker cp` for the token file, a toke
 - The messages, their reader and writer and the refusal texts: [`contract.md`](contract.md).
 - The server's endpoint and answers: [`ingest.md`](ingest.md); token rules: [`ingest-token.md`](ingest-token.md); what it keeps: [`server-state.md`](server-state.md).
 - The recording file and the replay's pacing: [`pipe-recording.md`](pipe-recording.md); the tray and the command line: [`companion.md`](companion.md); the hosted server: [`local-mode.md`](local-mode.md).
-- Live sending, which shares this connection's rules: [`live-sending.md`](live-sending.md); the persistent buffer ([`live-sending.md`](live-sending.md), *Buffer*); the catalog and the icons ([`live-sending.md`](live-sending.md), *Catalog*).
+- Live sending, which shares this connection's rules: [`live-sending.md`](live-sending.md); the persistent buffer ([`live-buffer.md`](live-buffer.md)); the catalog and the icons ([`live-sending.md`](live-sending.md), *Catalog*).
 - The code: `ReplaySender`, `ClientWebSocketConnector`, `ReplayTokenFile` and `PipeReplayRunner` in `src/Censio.Companion.Core`.

@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Censio.Contracts;
 using Censio.Pipe;
+using Censio.Pipe.Tests;
 
 namespace Censio.Companion.Core.Tests;
 
@@ -30,7 +31,25 @@ public sealed class ContractMessageConverterTests
 
     #endregion // Fields
 
+    #region Constructors
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ContractMessageConverterTests" /> class.
+    /// </summary>
+    /// <param name="testContext">The test context</param>
+    public ContractMessageConverterTests(TestContext testContext)
+    {
+        TestContext = testContext;
+    }
+
+    #endregion // Constructors
+
     #region Properties
+
+    /// <summary>
+    /// Gets the test context.
+    /// </summary>
+    public TestContext TestContext { get; }
 
     /// <summary>
     /// Gets the non-finite cases: the index of the float field (generation, consumption, delta, perfect generation, perfect
@@ -277,6 +296,61 @@ public sealed class ContractMessageConverterTests
 
         Assert.AreNotEqual(expected, WrittenText(message), $"The original should name its profile, or the comparison proves nothing: {kind}");
         Assert.AreEqual(expected, WrittenText(result), $"Only the profile should change, the message identity and every value stay: {kind}");
+    }
+
+    /// <summary>
+    /// A station of the contract carries each good once per direction, in pipe order, and nothing else of the good: a good
+    /// repeated per ship slot, or in both directions, stands once in each list.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public void ContractMessageConverterTradeRoutesCarryDistinctGoodsByDirection()
+    {
+        // Arrange
+        var station = CreateGoodsStation((1010017, true), (1010019, false), (1010017, true), (1010017, false), (1010021, true), (1010019, false));
+        var message = new TradeRoutesMessage
+                      {
+                          Routes = [CreateRoute(7, "Via", "North", [0, 0, 1, 0], station, CreateGoodsStation())]
+                      };
+
+        // Act
+        var converted = ContractMessageConverter.ToTradeRoutes(message, _profile, _time);
+
+        // Assert
+        var written = WrittenText(converted);
+
+        Assert.Contains("""{"sessionGuid":180023,"islandId":2,"areaIndex":0,"loads":[1010017,1010021],"unloads":[1010019,1010017]}""", written, "Each good should cross once per direction, in pipe order, with nothing else");
+        Assert.Contains("""{"sessionGuid":180023,"islandId":2,"areaIndex":0,"loads":[],"unloads":[]}""", written, "A station without goods should carry empty lists");
+    }
+
+    /// <summary>
+    /// The largest trade-routes frames the pipe reader accepts, and a real one, are converted, written and read: a frame
+    /// full of stations, a frame full of stations of 256 goods, and the last trade routes of a recording.
+    /// </summary>
+    /// <param name="frame">The frame: stations, goods or fixture</param>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow("stations", DisplayName = "As many stations as 1 MiB holds")]
+    [DataRow("goods", DisplayName = "256 goods a station until 1 MiB is full")]
+    [DataRow("fixture", DisplayName = "A frame of the recording")]
+    public async Task ContractMessageConverterLargestFramesCrossTheContract(string frame)
+    {
+        // Arrange
+        var message = await LargestTradeRoutesAsync(frame, TestContext.CancellationToken);
+        var stations = message.Routes.SelectMany(route => route.Stations).ToList();
+        var expected = stations.Sum(station => station.Goods.Where(good => good.Loading).Select(good => good.ProductGuid).Distinct().Count()
+                                               + station.Goods.Where(good => good.Loading == false).Select(good => good.ProductGuid).Distinct().Count());
+
+        // Act
+        var converted = ContractMessageConverter.ToTradeRoutes(message, _profile, _time);
+
+        // Assert
+        var read = RoundTrip<ContractTradeRoutes>(converted, frame);
+        var readStations = read.Routes.SelectMany(route => route.Stations).ToList();
+
+        Assert.HasCount(stations.Count, readStations, $"Every station should cross: {frame}");
+        Assert.AreEqual(expected, readStations.Sum(station => station.Loads.Count + station.Unloads.Count), $"Every good of every station should cross once per direction: {frame}");
     }
 
     /// <summary>
@@ -536,6 +610,125 @@ public sealed class ContractMessageConverterTests
                                }
                            ]
                };
+    }
+
+    /// <summary>
+    /// Creates a pipe station with goods.
+    /// </summary>
+    /// <param name="goods">The product GUID and the loading flag of each good</param>
+    /// <returns>The station</returns>
+    private static TradeRouteStation CreateGoodsStation(params (int ProductGuid, bool Loading)[] goods)
+    {
+        return new TradeRouteStation
+               {
+                   Id = 9,
+                   SessionId = 4,
+                   IslandId = 2,
+                   AreaIndex = 0,
+                   SessionGuid = 180023,
+                   Owner = 41,
+                   ThrowOverboard = true,
+                   WaitUntilFull = true,
+                   WaitUntilEmpty = false,
+                   Goods = [
+                               .. goods.Select(good => new TradeRouteGood
+                                                       {
+                                                           ProductGuid = good.ProductGuid,
+                                                           Amount = 50,
+                                                           Loading = good.Loading
+                                                       })
+                           ]
+               };
+    }
+
+    /// <summary>
+    /// Parses a trade-routes frame of routes of 256 stations, after checking that the frame reader accepts its length and
+    /// that it is full.
+    /// </summary>
+    /// <param name="stations">The stations</param>
+    /// <returns>The pipe message</returns>
+    private static TradeRoutesMessage ParseFullFrame(IReadOnlyList<TradeRouteStation> stations)
+    {
+        var routes = stations.Chunk(256).Select(chunk => CreateRoute(7, string.Empty, string.Empty, [0, 0, 1, 0], chunk)).ToList();
+        var frame = new PipeFrameBuilder().Byte((byte)PipeMessageType.TradeRoutes).TradeRoutes(routes).Build();
+
+        Assert.IsLessThanOrEqualTo(PipeProtocol.MaxFrameLength, frame.Length, "The frame should be one the pipe reader accepts");
+        Assert.IsGreaterThan(PipeProtocol.MaxFrameLength - 2400, frame.Length, "The frame should be full, or it proves no bound");
+
+        return Assert.IsInstanceOfType<TradeRoutesMessage>(PipeMessageParser.Parse(frame).Message, "The frame should parse");
+    }
+
+    /// <summary>
+    /// Builds the stations of a frame full of stations without goods: a station takes 20 bytes, a route without name and
+    /// folder 32.
+    /// </summary>
+    /// <returns>The stations</returns>
+    private static List<TradeRouteStation> StationsFillingAFrame()
+    {
+        const int stationBytes = 20;
+        const int routeBytes = 32;
+        var room = PipeProtocol.MaxFrameLength - 5;
+        var routes = (room / (256 * stationBytes)) + 1;
+
+        return [.. Enumerable.Repeat(CreateGoodsStation(), (room - (routes * routeBytes)) / stationBytes)];
+    }
+
+    /// <summary>
+    /// Builds the stations of a frame full of stations of 256 distinct goods in two routes, the last one with as many as
+    /// still fit: a good takes 9 bytes.
+    /// </summary>
+    /// <returns>The stations</returns>
+    private static List<TradeRouteStation> StationsFillingAFrameWithGoods()
+    {
+        const int stationBytes = 20;
+        const int fullBytes = stationBytes + (256 * 9);
+        const int routeBytes = 32;
+        var goods = Enumerable.Range(1, 256).Select(guid => (guid, guid % 2 == 0)).ToArray();
+        var room = PipeProtocol.MaxFrameLength - 5 - (2 * routeBytes);
+        var count = room / fullBytes;
+        var rest = Math.Max((room - (count * fullBytes) - stationBytes) / 9, 0);
+
+        return [.. Enumerable.Repeat(CreateGoodsStation(goods), count), CreateGoodsStation([.. goods.Take(rest)])];
+    }
+
+    /// <summary>
+    /// Gets the trade routes of a case of the largest frames.
+    /// </summary>
+    /// <param name="frame">The frame: stations, goods or fixture</param>
+    /// <param name="cancellationToken">A token to cancel the reading</param>
+    /// <returns>The pipe message</returns>
+    private static async Task<TradeRoutesMessage> LargestTradeRoutesAsync(string frame, CancellationToken cancellationToken)
+    {
+        return frame switch
+               {
+                   "stations" => ParseFullFrame(StationsFillingAFrame()),
+                   "goods" => ParseFullFrame(StationsFillingAFrameWithGoods()),
+                   _ => await ReadLastFixtureTradeRoutesAsync(cancellationToken)
+               };
+    }
+
+    /// <summary>
+    /// Reads the last trade routes of the recording with trade routes.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the reading</param>
+    /// <returns>The pipe message</returns>
+    private static async Task<TradeRoutesMessage> ReadLastFixtureTradeRoutesAsync(CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Pipe", "protocol-3-trade-routes.jsonl");
+
+        using var replay = new PipeReplayStream(File.OpenRead(path), PipeReplaySpeed.Maximum, new PipeReplayClock(DateTimeOffset.UnixEpoch), TimeProvider.System);
+
+        var reader = new PipeMessageReader(replay);
+        TradeRoutesMessage? last = null;
+        var result = await reader.ReadAsync(cancellationToken);
+
+        while (result.Kind != PipeReadResultKind.EndOfStream)
+        {
+            last = result.Message as TradeRoutesMessage ?? last;
+            result = await reader.ReadAsync(cancellationToken);
+        }
+
+        return last ?? throw new InvalidOperationException("The recording holds no trade routes");
     }
 
     /// <summary>

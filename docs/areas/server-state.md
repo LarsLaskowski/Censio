@@ -180,15 +180,15 @@ The restore lines are in *Restore at start*; the line of a message that could no
 
   Retained, a worst tick built in code is about 41.8 MiB; read by the contract reader it retains 43.3 MiB ([`contract.md`](contract.md), *Memory of a read*). The peak includes what the write path allocates and the garbage collector has not collected yet, and a single run went higher (250.9 and 325.0 MiB in one of seven later runs); it is an order of magnitude, not a guarantee.
 - A held state also holds the latest trade routes of its profile, one set, so two held profiles hold two sets. A set is bounded by
-  the contract (1,024 routes, 256 stations a route, 52,428 stations, route and folder names of 765 bytes;
-  [`contract.md`](contract.md)). Measured with a set at every count bound and 765 ASCII characters in each of its 2,048 route
-  and folder names (written by `ContractWriter`: 4,211,573 bytes), read back by `ContractReader` and stored through the real
-  state over an in-memory database, .NET 11, Release, retained managed memory by `GC.GetTotalMemory(true)` after forced
-  collections, a throwaway test outside the repository, two runs: the set retains 4.90 and 4.92 MiB, so two held profiles
-  hold about 9.8 MiB; the store call peaked 41.4 MiB above the heap before it (one run, peak sampled every millisecond,
-  the heap holding the message, which includes what the write allocates and the collector has not collected yet). The estimate of the plan was about
-  4.5 MB for a set. A profile that is not held reads its set once per page read through the one reader of
-  [`web-pages.md`](web-pages.md), *Reads and memory*, and drops it after building its view.
+  the contract (1,024 routes, 256 stations a route, 52,428 stations, 116,508 goods, route and folder names of 765 bytes;
+  [`contract.md`](contract.md)). Measured with a set at every count bound (2 or 3 goods a station) and 765 ASCII characters
+  in each of its 2,048 route and folder names (written by `ContractWriter`: 5,969,912 bytes), read back by `ContractReader`
+  and stored through the real state over an in-memory database, .NET 11, Release, retained managed memory by
+  `GC.GetTotalMemory(true)` after forced collections, a throwaway test outside the repository, three runs: the set retains
+  12.86 MiB, so two held profiles hold about 25.7 MiB; the store call took 0.27 to 0.31 s and peaked 51.0 to 53.9 MiB above
+  the heap before it (peak sampled every millisecond, the heap holding the message, which includes what the write
+  allocates and the collector has not collected yet). A profile that is not held reads its set once per page read through
+  the one reader of [`web-pages.md`](web-pages.md), *Reads and memory*, and drops it after building its view.
 - Reads on demand are not limited in number; each holds the state it reads until its caller drops it. The data pages
   keep only what they show ([`web-pages.md`](web-pages.md)); an icon read holds its bytes until the response is written.
 

@@ -246,14 +246,18 @@ public static class PageNames
     /// <returns>The ordered routes</returns>
     public static IReadOnlyList<TradeRouteView> OrderTradeRoutes(IReadOnlyList<TradeRouteView> routes, UiLanguage language)
     {
-        return [
-                   .. routes.OrderByDescending(route => route.MajorProblems)
-                            .ThenByDescending(route => route.MinorProblems)
-                            .ThenByDescending(route => route.LostShips)
-                            .ThenBy(route => TradeRoute(route.Name, language), StringComparer.OrdinalIgnoreCase)
-                            .ThenBy(route => route.Folder, StringComparer.Ordinal)
-                            .ThenBy(route => route.Id)
-               ];
+        return OrderByRoute(routes, route => route, language);
+    }
+
+    /// <summary>
+    /// Orders the delivering routes of a good as the trade routes page orders its routes.
+    /// </summary>
+    /// <param name="deliveries">The deliveries</param>
+    /// <param name="language">The language</param>
+    /// <returns>The ordered deliveries</returns>
+    public static IReadOnlyList<RouteDelivery> OrderDeliveries(IReadOnlyList<RouteDelivery> deliveries, UiLanguage language)
+    {
+        return OrderByRoute(deliveries, delivery => delivery.Route, language);
     }
 
     /// <summary>
@@ -309,6 +313,26 @@ public static class PageNames
                    English = english ?? german!,
                    German = german ?? english!
                };
+    }
+
+    /// <summary>
+    /// Orders items by their trade route, in the order of the trade routes page.
+    /// </summary>
+    /// <typeparam name="T">The type of the items</typeparam>
+    /// <param name="items">The items</param>
+    /// <param name="route">The route of an item</param>
+    /// <param name="language">The language</param>
+    /// <returns>The ordered items</returns>
+    private static IReadOnlyList<T> OrderByRoute<T>(IEnumerable<T> items, Func<T, TradeRouteView> route, UiLanguage language)
+    {
+        return [
+                   .. items.OrderByDescending(item => route(item).MajorProblems)
+                           .ThenByDescending(item => route(item).MinorProblems)
+                           .ThenByDescending(item => route(item).LostShips)
+                           .ThenBy(item => TradeRoute(route(item).Name, language), StringComparer.OrdinalIgnoreCase)
+                           .ThenBy(item => route(item).Folder, StringComparer.Ordinal)
+                           .ThenBy(item => route(item).Id)
+               ];
     }
 
     #endregion // Methods

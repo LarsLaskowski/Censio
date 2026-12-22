@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Components;
+
+namespace Censio.Server.Components;
+
+/// <summary>
+/// The cell of the delivering routes of a good in deficit.
+/// </summary>
+public partial class DeliveryCell
+{
+    #region Constants
+
+    /// <summary>
+    /// The most routes the cell names.
+    /// </summary>
+    private const int MaxRoutes = 3;
+
+    #endregion // Constants
+
+    #region Properties
+
+    /// <summary>
+    /// Gets or sets the profile identity.
+    /// </summary>
+    [Parameter]
+    public Guid ProfileId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delivering routes.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<RouteDelivery> Deliveries { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the language shown.
+    /// </summary>
+    [Parameter]
+    public UiLanguage Language { get; set; }
+
+    /// <summary>
+    /// Gets or sets the texts of the language shown.
+    /// </summary>
+    [Parameter]
+    public UiTexts Texts { get; set; } = UiTexts.For(UiLanguage.English);
+
+    #endregion // Properties
+}

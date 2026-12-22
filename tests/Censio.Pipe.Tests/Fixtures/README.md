@@ -70,6 +70,22 @@ its facts below and a `DataRow` in both tests.
   no negative goods amount; the 11 trade-route frames, byte-identical in the original, differ here because every frame
   draws its amounts afresh.
 
+`protocol-3-trade-routes.jsonl`, direction of the loading flag (`PipeMessageReaderFixtureConfirmsLoadingDirection`, in
+`PipeMessageReaderTests`): the last trade-route frame against the latest island frame of each island, the delta rounded
+to two decimals.
+
+- Of the 76 distinct pairs of island and good that a route unloads, 70 have a negative delta there, 2 a positive one,
+  2 zero and 2 no entry.
+- Of the 69 pairs that a route loads, 3 are negative, 55 positive, 10 zero and 1 has no entry.
+- Every good unloaded at a station is loaded at another station of the same route.
+
+`protocol-3-trade-routes.jsonl`, deliveries of goods in deficit (`ProfileViewBuilderFixtureDeliveriesMatchFacts`, in
+`Censio.Server.Tests`): the last trade-route frame against the islands of the last tick.
+
+- Of the 165 goods in deficit (island and good), 95 are delivered by no route, 66 by one and 4 by two; a route delivers a
+  good to an island when it unloads it at a station there.
+- Every delivering route loads the good at another island.
+
 `long-session.jsonl` is also linked into `Censio.Server.Tests` (as `Fixtures/Pipe/long-session.jsonl`). The
 `PageReaderFixture…` tests (in `PageReaderTests`) replay it through `PipeReplayStream`, `PipeTickAssembler` and
 `ContractMessageConverter.ToTick` into a real `ServerState` and assert, without a catalog and up to the last tick with

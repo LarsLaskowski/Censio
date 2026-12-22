@@ -22,5 +22,10 @@ public sealed class IslandView
     /// </summary>
     public required KeyFigures? Figures { get; init; }
 
+    /// <summary>
+    /// Gets the number of trade routes that stop at the island, or <see langword="null"/> without trade routes.
+    /// </summary>
+    public int? TradeRouteCount { get; init; }
+
     #endregion // Properties
 }

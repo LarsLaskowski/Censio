@@ -4,7 +4,7 @@
 @ChildContent
 @if (Read is null)
 {
-    <p>@Texts.Loading</p>
+    <p class="censio-chart-loading">@Texts.Loading</p>
 }
 else if (Read.IsFailed)
 {
@@ -16,7 +16,7 @@ else if (_hasNoValues)
 }
 else if (_drawn is not { } drawn)
 {
-    <p>@Texts.Loading</p>
+    <p class="censio-chart-loading">@Texts.Loading</p>
 }
 else
 {

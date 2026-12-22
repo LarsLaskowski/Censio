@@ -2853,7 +2853,9 @@ public sealed class HistoryStoreTests
                                                    {
                                                        SessionGuid = IslandKey,
                                                        IslandId = IslandKey,
-                                                       AreaIndex = 0
+                                                       AreaIndex = 0,
+                                                       Loads = [],
+                                                       Unloads = []
                                                    }
                                                ]
                                 }

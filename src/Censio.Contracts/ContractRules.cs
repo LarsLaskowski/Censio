@@ -66,13 +66,13 @@ internal sealed class ContractRules
     /// Checks a message of the reader for a <c>null</c> element in a list the deserialization lets through.
     /// </summary>
     /// <param name="message">The message</param>
-    /// <returns><c>true</c> when the message holds a <c>null</c> island, entry, route or station</returns>
+    /// <returns><c>true</c> when the message holds a <c>null</c> island, entry, route, station or list of station goods</returns>
     internal static bool ContainsNull(ContractMessage message)
     {
         return message switch
                {
                    ContractTick tick => tick.Islands.Any(island => island is null || island.Entries.Any(entry => entry is null)),
-                   ContractTradeRoutes tradeRoutes => tradeRoutes.Routes.Any(route => route is null || route.Stations.Any(station => station is null)),
+                   ContractTradeRoutes tradeRoutes => tradeRoutes.Routes.Any(route => route is null || route.Stations.Any(station => station is null || station.Loads is null || station.Unloads is null)),
                    _ => false
                };
     }
@@ -416,7 +416,7 @@ internal sealed class ContractRules
     }
 
     /// <summary>
-    /// Checks a trade-routes message: its identities and time, the bounds of its routes and stations and the names of its routes.
+    /// Checks a trade-routes message: its identities and time, the bounds of its routes, stations and station goods and the names of its routes.
     /// </summary>
     /// <param name="tradeRoutes">The trade-routes message</param>
     private void CheckTradeRoutes(ContractTradeRoutes tradeRoutes)
@@ -435,6 +435,7 @@ internal sealed class ContractRules
         _tooLarge |= tradeRoutes.Routes.Count > ContractReader.MaxTradeRoutes;
 
         long stations = 0;
+        long goods = 0;
 
         foreach (var route in tradeRoutes.Routes)
         {
@@ -449,10 +450,37 @@ internal sealed class ContractRules
             CheckText(route.Folder, ContractReader.MaxRouteNameBytes, false);
             _tooLarge |= route.Stations.Count > ContractReader.MaxStationsPerRoute;
             stations += route.Stations.Count;
-            _invalid |= route.Stations.Any(station => station is null);
+            goods += CheckStations(route.Stations);
         }
 
-        _tooLarge |= stations > ContractReader.MaxStations;
+        _tooLarge |= stations > ContractReader.MaxStations || goods > ContractReader.MaxRouteGoods;
+    }
+
+    /// <summary>
+    /// Checks the stations of a route: none is <c>null</c>, each has both lists of goods and no more goods than the bound.
+    /// </summary>
+    /// <param name="stations">The stations</param>
+    /// <returns>The number of goods of the stations</returns>
+    private long CheckStations(IReadOnlyList<ContractTradeRouteStation> stations)
+    {
+        long goods = 0;
+
+        foreach (var station in stations)
+        {
+            if (station is null || station.Loads is null || station.Unloads is null)
+            {
+                _invalid = true;
+
+                continue;
+            }
+
+            var count = (long)station.Loads.Count + station.Unloads.Count;
+
+            _tooLarge |= count > ContractReader.MaxGoodsPerStation;
+            goods += count;
+        }
+
+        return goods;
     }
 
     /// <summary>

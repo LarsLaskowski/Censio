@@ -132,6 +132,35 @@ public sealed partial class TrendChartTests
     }
 
     /// <summary>
+    /// While the chart shows its loading text, before the read or before the browser's offset, the text reserves the
+    /// chart's height, so that a target below the chart stays where the page scrolled to it.
+    /// </summary>
+    /// <param name="hasRead">Whether the chart has a read and waits for the browser's offset</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task TrendChartLoadingTextReservesChartHeight(bool hasRead)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        SetupOffsetFor(host, _asOf);
+
+        var style = RepositoryDocument.Read("src/Censio.Server/wwwroot/css/censio.css");
+
+        // Act
+        var chart = RenderChart(host, UiLanguage.English, TrendKind.Good, hasRead ? CreateRead(TickView(3, 3)) : null, _asOf, 1);
+
+        // Assert
+        var loading = chart.Find("p.censio-chart-loading");
+
+        Assert.AreEqual(UiTexts.For(UiLanguage.English).Loading, loading.TextContent.Trim(), "The reserved element should be the loading text");
+        Assert.MatchesRegex(@"\.censio-chart-loading\s*\{[^{}]*min-height\s*:\s*300px", style, "The loading text should reserve the chart's height");
+    }
+
+    /// <summary>
     /// A new read of the chart keeps the drawn chart while the browser's answer about the new instant is outstanding, then
     /// draws the new read.
     /// </summary>
