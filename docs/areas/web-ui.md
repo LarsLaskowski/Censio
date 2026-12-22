@@ -119,6 +119,8 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 - A control that takes the keyboard focus shows a 2 px outline with a 2 px offset in the primary colour, in the app
   bar in the app bar text colour. It replaces MudBlazor's own focus tint, which reaches only 1.05:1 on the app bar.
   It is defined in `wwwroot/css/censio.css` for everything inside the frame.
+- The search field of the goods search ([`web-goods.md`](web-goods.md), *Layout*) is the exception: MudBlazor removes the
+  outline from its input, and the field's own frame turns 2 px wide in the primary colour instead.
 
 ### Motion
 
