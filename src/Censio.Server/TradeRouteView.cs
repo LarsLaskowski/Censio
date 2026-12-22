@@ -48,6 +48,11 @@ public sealed class TradeRouteView
     public required IReadOnlyList<TradeRouteStop> Stations { get; init; }
 
     /// <summary>
+    /// Gets the distinct product GUIDs the stations load or unload.
+    /// </summary>
+    public IReadOnlyList<int> Goods { get; init; } = [];
+
+    /// <summary>
     /// Gets a value indicating whether a problem count or the lost ships are above 0.
     /// </summary>
     public bool HasProblem => MajorProblems > 0 || MinorProblems > 0 || LostShips > 0;

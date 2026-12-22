@@ -142,7 +142,17 @@ public sealed class UiTexts
                                                    NoDeliveringRoute = "No route",
                                                    DeliverySourcesPrefix = "from",
                                                    MoreRoutesFormat = "and {0} more",
-                                                   NoIslandTradeRoutes = "No trade route stops at this island."
+                                                   NoIslandTradeRoutes = "No trade route stops at this island.",
+                                                   ResetFilters = "Reset filters",
+                                                   RemoveFilterFormat = "Remove {0}",
+                                                   NoRouteMatches = "No trade route matches the filters.",
+                                                   ShowingOptionsFormat = "Showing {0} of {1}.",
+                                                   NoOptionMatches = "No matches.",
+                                                   FilteredFigureFormat = "{0} of {1}",
+                                                   FilteredRoutesFormat = "{0} of {1} trade routes",
+                                                   FilteredRoutesOneFormat = "{0} of {1} trade route",
+                                                   FilteredSummaryFormat = "{0} of {1} trade routes, {2} with problems or lost ships.",
+                                                   FilteredSummaryOneFormat = "{0} of {1} trade route, {2} with problems or lost ships."
                                                };
 
     /// <summary>
@@ -280,7 +290,17 @@ public sealed class UiTexts
                                                   NoDeliveringRoute = "Keine Route",
                                                   DeliverySourcesPrefix = "von",
                                                   MoreRoutesFormat = "und {0} weitere",
-                                                  NoIslandTradeRoutes = "Keine Handelsroute hält auf dieser Insel."
+                                                  NoIslandTradeRoutes = "Keine Handelsroute hält auf dieser Insel.",
+                                                  ResetFilters = "Filter zurücksetzen",
+                                                  RemoveFilterFormat = "{0} entfernen",
+                                                  NoRouteMatches = "Keine Handelsroute passt zu den Filtern.",
+                                                  ShowingOptionsFormat = "{0} von {1} angezeigt.",
+                                                  NoOptionMatches = "Keine Treffer.",
+                                                  FilteredFigureFormat = "{0} von {1}",
+                                                  FilteredRoutesFormat = "{0} von {1} Handelsrouten",
+                                                  FilteredRoutesOneFormat = "{0} von {1} Handelsroute",
+                                                  FilteredSummaryFormat = "{0} von {1} Handelsrouten, {2} mit Problemen oder verlorenen Schiffen.",
+                                                  FilteredSummaryOneFormat = "{0} von {1} Handelsroute, {2} mit Problemen oder verlorenen Schiffen."
                                               };
 
     #endregion // Fields
@@ -941,6 +961,56 @@ public sealed class UiTexts
     /// Gets the text when no trade route stops at the island.
     /// </summary>
     public required string NoIslandTradeRoutes { get; init; }
+
+    /// <summary>
+    /// Gets the text of the button that clears the filters.
+    /// </summary>
+    public required string ResetFilters { get; init; }
+
+    /// <summary>
+    /// Gets the format of the name of the button that removes a chosen value.
+    /// </summary>
+    public required string RemoveFilterFormat { get; init; }
+
+    /// <summary>
+    /// Gets the text when no trade route meets the filters.
+    /// </summary>
+    public required string NoRouteMatches { get; init; }
+
+    /// <summary>
+    /// Gets the format of the line when not all matching options are shown.
+    /// </summary>
+    public required string ShowingOptionsFormat { get; init; }
+
+    /// <summary>
+    /// Gets the text when no option matches the typed text.
+    /// </summary>
+    public required string NoOptionMatches { get; init; }
+
+    /// <summary>
+    /// Gets the format of the route figure while a filter is set.
+    /// </summary>
+    public required string FilteredFigureFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the number of listed routes.
+    /// </summary>
+    public required string FilteredRoutesFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the number of listed routes of a set with one route.
+    /// </summary>
+    public required string FilteredRoutesOneFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the summary sentence while a filter is set.
+    /// </summary>
+    public required string FilteredSummaryFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the summary sentence while a filter is set on a set with one route.
+    /// </summary>
+    public required string FilteredSummaryOneFormat { get; init; }
 
     #endregion // Properties
 

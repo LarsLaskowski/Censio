@@ -287,6 +287,34 @@ public static class PageNames
                };
     }
 
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gives the summary of the trade routes while a filter is set.
+    /// </summary>
+    /// <param name="listed">The routes listed</param>
+    /// <param name="total">The number of all routes</param>
+    /// <param name="language">The language</param>
+    /// <returns>The summary</returns>
+    public static TradeRoutesSummaryView FilteredTradeRoutesSummary(IReadOnlyList<TradeRouteView> listed, int total, UiLanguage language)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gets the text of the number of listed routes while a filter is set.
+    /// </summary>
+    /// <param name="listed">The number of listed routes</param>
+    /// <param name="total">The number of all routes</param>
+    /// <param name="language">The language</param>
+    /// <returns>The text</returns>
+    public static string FilteredTradeRoutesCount(int listed, int total, UiLanguage language)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
     /// <summary>
     /// Takes the names of a catalog entry, the other language's for a language the entry lacks, or the fallbacks.
     /// </summary>
