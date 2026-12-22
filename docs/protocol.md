@@ -106,6 +106,12 @@ One island per frame; the frames of one tick follow each other. *Confirmed*: 789
   negative at any level, and the problem counts, ship counts and goods amounts are never negative, the lost ships never
   above the ships. The 11 trade-route frames are byte-identical; the 12 item-offer frames are 9 distinct ones.
   Some route names contain `_`.
+- The flags byte of a good: the direction is *confirmed* (the anonymised fixture `protocol-3-trade-routes.jsonl`, the
+  last trade-route frame against the latest entries of each island): "loading" means taken aboard at the station. Of the
+  76 distinct pairs of island and good that a route unloads, 70 have a negative delta there (2 positive, 2 zero, 2 without
+  an entry); of the 69 it loads, 3 are negative, 55 positive, 10 zero and 1 without an entry. Every unloaded good is loaded
+  at another station of the same route. A test over the fixture reproduces these counts. What the amount means stays
+  *assumed*; it is not used.
 - The reader decodes both types with caps far above these counts ([`areas/pipe.md`](areas/pipe.md), *Limits and
   errors*).
 

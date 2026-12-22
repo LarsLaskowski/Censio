@@ -140,7 +140,7 @@ The name in the dialog `Rename profile` takes the rules of the new profile name 
 The banner at the top of the window shows, one line each and in this order, only what applies when the window opens:
 the file problem (*Errors from the file*), `The profiles file could not be read. Saving a profile replaces it.`
 ([`companion-profiles.md`](companion-profiles.md)), `Saving ends the running replay.`, `Saving ends the running
-recording.` and, while the live buffer is memory only ([`live-sending.md`](live-sending.md), *Buffer*), `Messages that
+recording.` and, while the live buffer is memory only ([`live-buffer.md`](live-buffer.md), *A buffer that cannot be written*), `Messages that
 could not be saved to disk are lost.` The last three are true for a save that restarts the Companion: the restarted
 Companion neither records nor replays, and a memory-only buffer is lost.
 

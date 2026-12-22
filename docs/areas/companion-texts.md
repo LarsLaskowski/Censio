@@ -98,7 +98,7 @@ wording; the Product Manager reads them in the manual test of the release.
 | `server unreachable` | `Server nicht erreichbar` |
 | `token refused` | `Token abgelehnt` |
 | `another Companion is connected` | `anderer Companion verbunden` |
-| `server does not support contract version 3` | `Server unterstützt Vertragsversion 3 nicht` |
+| `server does not support contract version 4` | `Server unterstützt Vertragsversion 4 nicht` |
 | `server does not answer` | `Server antwortet nicht` |
 | `server connection lost` | `Serververbindung verloren` |
 | `invalid server reply` | `ungültige Serverantwort` |
@@ -124,7 +124,7 @@ The pattern `{0} (profile {1})` ends every `Server:` line of a live run: `{0}` i
 | `Server: another Companion is connected, retrying` | `Server: anderer Companion verbunden, neuer Versuch` |
 | `Server: not connected` | `Server: nicht verbunden` |
 | `Server: token refused` | `Server: Token abgelehnt` |
-| `Server: does not support contract version 3` | `Server: unterstützt Vertragsversion 3 nicht` |
+| `Server: does not support contract version 4` | `Server: unterstützt Vertragsversion 4 nicht` |
 | `{0} (profile {1})` | `{0} (Profil {1})` |
 | `Buffer: {0} waiting` | `Puffer: {0} wartend` |
 | `, {0} dropped` | `, {0} verworfen` |

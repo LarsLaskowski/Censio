@@ -192,7 +192,7 @@ three runs unless a row says otherwise. The limit is 10 seconds a step at the bo
 | A store queued 0.3 s into a fold step at the bounds | acknowledged 3.56 to 3.63 s later, about 10 ms after the step ended and before the next fold step queued behind it, in all three runs |
 | The series read over 7 days of ticks (5,040 points) | 146, 82 and 82 ms |
 | The series read over a year of hourly points (8,714 points) | 163, 152 and 126 ms |
-| By a throwaway test outside the repository through the real `ServerStore`: a full replace of a profile's trade routes at the contract's bounds (1,024 routes, 52,428 stations, names of 765 ASCII characters), twice on a new file in each of three runs | 0.498, 0.301 and 0.245 s; 0.360, 0.245 and 0.238 s |
+| By a throwaway test outside the repository through the real `ServerStore`: a full replace of a profile's trade routes at the contract's bounds (1,024 routes, 52,428 stations, 116,508 goods, names of 765 ASCII characters), twice on a new file in each of three runs | 0.299 and 0.205 s; 0.395 and 0.187 s; 0.239 and 0.200 s |
 
 The rows above were measured before the index of the tick entries by good (record 0087). A second scratch program measured
 the steps again with and without it (the index dropped from a copy of the schema, the same ticks at the bounds, three

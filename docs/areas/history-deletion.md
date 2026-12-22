@@ -108,7 +108,7 @@ before the index of the tick entries by good (record 0087).
 | A store queued 33 ms into a removal step of the tick at the bounds | acknowledged 8 to 10 ms after the step ended (0.41 to 0.43 s after the step began), in all three runs |
 | The deletion's first transaction, 7 days of fixture ticks (5,040 ticks) | 12, 11 and 17 ms |
 | The deletion's first transaction, a year of hourly points (8,684, built from the 167 real hours of the 7-day run) and 20,190 unfolded ticks | 1,133, 1,130 and 1,134 ms |
-| By a throwaway test outside the repository through the real `ServerStore`: the deletion's first transaction for a profile with a full set of trade routes at the contract's bounds (53,453 rows) and no ticks | 94, 46 and 58 ms |
+| By a throwaway test outside the repository through the real `ServerStore`: the deletion's first transaction for a profile with a full set of trade routes at the contract's bounds without goods (53,453 rows) and no ticks | 94, 46 and 58 ms |
 
 Merges, through the real `ServerStore` over a database file, three runs each (the merge's own measurement, after the index
 of the tick entries by good):
@@ -118,7 +118,7 @@ of the tick entries by good):
 | (a) A source with a year of hourly points (8,684) and 20,190 unfolded ticks, into a target holding none of those hours | 1.66 to 1.90 s |
 | (b) Two profiles each with 7 days of fixture ticks, folded, 168 shared hours | 1.42 to 1.50 s |
 | (c) Two profiles holding the same year of hourly points built from the fixture hours, every hour shared | 54.2 to 54.8 s |
-| (d) Both profiles with a full set of trade routes at the contract's bounds, the source's later | 55 to 68 ms |
+| (d) Both profiles with a full set of trade routes at the contract's bounds without goods, the source's later | 55 to 68 ms |
 
 A shared hour costs about 6.3 ms, so a merge takes at most 3 s up to about 450 shared hours. One Companion writes one profile
 at a time, so two profiles share only the hours in which the player switched, far fewer than that. Beyond it the time grows

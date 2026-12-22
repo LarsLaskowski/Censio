@@ -138,7 +138,7 @@ described in the other sections.
 - The menu does not wait for the disk or for Explorer. If a folder cannot be created or opened, or is not a full path
   (local app data unresolved), a warning is logged and nothing else changes.
 - In local mode the hosted server's data folder is `%LOCALAPPDATA%\Censio\Server` ([`local-mode.md`](local-mode.md), *Hosted server and its data*): fixed, without a menu entry, created by the server at its first start, private like the recordings folder, and kept when the Companion is removed.
-- The live buffer lies in `%LOCALAPPDATA%\Censio\Buffer` ([`live-sending.md`](live-sending.md), *Buffer*): fixed, without a menu entry, created when live sending starts, private like the recordings folder, and kept when the Companion is removed.
+- The live buffer lies in `%LOCALAPPDATA%\Censio\Buffer` ([`live-buffer.md`](live-buffer.md)): fixed, without a menu entry, created when live sending starts, private like the recordings folder, and kept when the Companion is removed.
 - The profiles and the links of figures to them lie in `%LOCALAPPDATA%\Censio\profiles.json`
   ([`companion-profiles.md`](companion-profiles.md)): fixed, without a menu entry, written in the background after a
   change, private like the recordings folder, and kept when the Companion is removed.

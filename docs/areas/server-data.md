@@ -87,7 +87,9 @@ The schema has these tables; the server's store is the only code that reads or w
 - **Trade route sets, trade routes and trade route stations:** a profile's latest trade-routes message ([`contract.md`](contract.md)),
   at most one set per profile. The set row holds the profile (its key), the identity and the receive time (UTC ticks) of the
   message; a route row the profile, its position, the route's ID, name, folder and four counts; a station row its route,
-  its position and the island key (session GUID, island ID, area index). Positions keep the order of the message, so a set
+  its position, the island key (session GUID, island ID, area index) and the columns `Loads` and `Unloads`: the product
+  GUIDs of the goods loaded and unloaded there, packed as little-endian 32-bit integers, empty without goods. A row stored
+  by an earlier release holds `NULL` in both, which reads as no goods (record 0138). Positions keep the order of the message, so a set
   reads back as it was sent; route IDs and names may repeat. Route and folder names are private like island names.
 - **Catalog:** one row, the catalog identity (the SHA-256 of the document's bytes, as the hello reply names it) and the
   document's bytes.
@@ -193,6 +195,7 @@ the bounds; the retention job folds ticks 7 days old or older into hourly points
 - [`decisions/0067-ticks-stored-as-rows-with-float-bit-patterns.md`](../decisions/0067-ticks-stored-as-rows-with-float-bit-patterns.md) — ticks as rows written by prepared commands, floats as 32-bit patterns.
 - [`decisions/0084-profile-deleted-in-steps-and-cleared-from-the-file.md`](../decisions/0084-profile-deleted-in-steps-and-cleared-from-the-file.md) — secure delete on the server's connection, a deleted profile's rows behind a tombstone.
 - [`decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md`](../decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md) — the latest trade routes per profile as rows, replaced whole.
+- [`decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md`](../decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md) — a station's goods as two packed columns of its row.
 
 ## Not here
 
