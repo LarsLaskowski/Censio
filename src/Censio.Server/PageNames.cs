@@ -41,6 +41,21 @@ public static class PageNames
     }
 
     /// <summary>
+    /// Gets the text of the number of listed goods.
+    /// </summary>
+    /// <param name="count">The number of goods</param>
+    /// <param name="language">The language</param>
+    /// <returns>The text</returns>
+    public static string GoodsCount(int count, UiLanguage language)
+    {
+        var texts = UiTexts.For(language);
+
+        return string.Format(CultureInfo.InvariantCulture,
+                             count == 1 ? texts.GoodsCountOneFormat : texts.GoodsCountFormat,
+                             PageFormat.Number(count, language));
+    }
+
+    /// <summary>
     /// Gets the name of a workforce.
     /// </summary>
     /// <param name="workforceGuid">The workforce GUID</param>

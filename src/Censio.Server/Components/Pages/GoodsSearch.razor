@@ -22,36 +22,47 @@
 }
 else if (View is { Goods: { } goods } shown)
 {
-    <MudTextField @bind-Value="_searchText" Label="@Texts.SearchGoods" Immediate="true" DebounceInterval="300" MaxLength="@GoodsMatcher.MaxTextLength" Variant="Variant.Outlined" Class="mt-4" />
-    @if (IsListShown(goods))
-    {
-        var match = GetMatch(goods);
+    var match = IsListShown(goods) ? GetMatch(goods) : null;
+    var count = match is { Count: > 0 } ? PageNames.GoodsCount(match.Count, Language) : null;
+    var announcement = count ?? (match is not null && goods.Goods.Count > 0 ? Texts.NoGoodMatches : string.Empty);
 
+    <div class="censio-goods-search mt-4">
+        <GoodsSearchField @ref="_field" @bind-Value="_searchText" />
+        @if (count is not null)
+        {
+            <span class="mud-typography mud-typography-body1" aria-hidden="true">@count</span>
+        }
+        <div class="censio-visually-hidden" role="status">@announcement</div>
+    </div>
+    @if (match is not null)
+    {
         @if (goods.Goods.Count == 0)
         {
-            <p>@Texts.NoGoodsInTick</p>
+            <p class="mt-4">@Texts.NoGoodsInTick</p>
         }
         else if (match.Count == 0)
         {
-            <p>@Texts.NoGoodMatches</p>
+            <p class="mt-4" aria-hidden="true">@Texts.NoGoodMatches</p>
         }
         else
         {
-            <ul>
+            <ul class="censio-tiles mt-4" @onmousedown="() => _field!.DropPendingText()">
                 @foreach (var item in match.Shown)
                 {
                     <li>
-                        @if (item.IconReference is { } listIcon)
-                        {
-                            <img src="@IslandDetail.IconAddress(listIcon)" alt="" width="24" height="24" />
-                        }
-                        <MudLink Href="@PageAddress.GoodsResultLink(shown.ProfileId, item.ProductGuid)" OnClick="@(() => _searchText = string.Empty)">@item.Name.For(Language)</MudLink>
+                        <a class="censio-tile mud-paper" href="@PageAddress.GoodsResultLink(shown.ProfileId, item.ProductGuid)" @onclick="EmptySearch">
+                            @if (item.IconReference is { } listIcon)
+                            {
+                                <img src="@IslandDetail.IconAddress(listIcon)" alt="" width="24" height="24" />
+                            }
+                            <span class="censio-tile-name">@item.Name.For(Language)</span>
+                        </a>
                     </li>
                 }
             </ul>
             @if (match.Count > match.Shown.Count)
             {
-                <p>@string.Format(CultureInfo.InvariantCulture, Texts.ShowingGoodsFormat, match.Shown.Count, match.Count)</p>
+                <p class="mt-4">@string.Format(CultureInfo.InvariantCulture, Texts.ShowingGoodsFormat, match.Shown.Count, match.Count)</p>
             }
         }
     }

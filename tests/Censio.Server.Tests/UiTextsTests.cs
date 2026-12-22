@@ -344,6 +344,9 @@ public sealed class UiTextsTests
     [DataRow(nameof(UiTexts.RowSum), "Sum", "Summe")]
     [DataRow(nameof(UiTexts.RowTotal), "Total", "Gesamt")]
     [DataRow(nameof(UiTexts.ChartsLink), "Charts", "Diagramme")]
+    [DataRow(nameof(UiTexts.GoodsCountFormat), "{0} goods", "{0} Waren")]
+    [DataRow(nameof(UiTexts.GoodsCountOneFormat), "{0} good", "{0} Ware")]
+    [DataRow(nameof(UiTexts.ClearSearch), "Clear search", "Suche leeren")]
     public void UiTextsGoodsTextsMatchSpec(string textName, string english, string german)
     {
         // Act

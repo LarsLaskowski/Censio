@@ -10,15 +10,19 @@ using Bunit.TestDoubles;
 using Censio.Contracts;
 using Censio.Pipe.Tests;
 using Censio.Server.Components;
+using Censio.Server.Components.Layout;
 using Censio.Server.Components.Pages;
 using Censio.Server.Data;
 using Censio.Server.Data.Tests;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+
+using MudBlazor;
 
 using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
 
@@ -131,6 +135,41 @@ public sealed class GoodsSearchTests
     /// The selector of the search field.
     /// </summary>
     private const string FieldSelector = "input";
+
+    /// <summary>
+    /// The selector of the clear button of the search field.
+    /// </summary>
+    private const string ClearSelector = "button.censio-clear-button";
+
+    /// <summary>
+    /// The selector of the block of the search field, its count and its status message.
+    /// </summary>
+    private const string SearchBlockSelector = ".censio-goods-search";
+
+    /// <summary>
+    /// The selector of the visible count beside the search field.
+    /// </summary>
+    private const string CountSelector = ".censio-goods-search > span";
+
+    /// <summary>
+    /// The selector of the status message of the search.
+    /// </summary>
+    private const string StatusSelector = ".censio-goods-search [role='status']";
+
+    /// <summary>
+    /// The selector of the tiles.
+    /// </summary>
+    private const string TileSelector = "a.censio-tile";
+
+    /// <summary>
+    /// The text of no matching good in English.
+    /// </summary>
+    private const string NoMatchText = "No good matches the search.";
+
+    /// <summary>
+    /// The text of a latest tick without goods in English.
+    /// </summary>
+    private const string NoGoodsText = "No goods in the latest tick.";
 
     /// <summary>
     /// The number of figure cells a result row describes: island, production, consumption, delta and buildings.
@@ -258,6 +297,7 @@ public sealed class GoodsSearchTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC8")]
     [TestCategory("AC1")]
     public async Task GoodsSearchResultElementsCarrySpacingClass()
     {
@@ -381,6 +421,7 @@ public sealed class GoodsSearchTests
     /// <param name="expected">The text of E1</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC5")]
     [TestCategory("AC2")]
     [DataRow(UiLanguage.English, "No good matches the search.")]
     [DataRow(UiLanguage.German, "Keine Ware passt zur Suche.")]
@@ -414,6 +455,7 @@ public sealed class GoodsSearchTests
     /// <param name="expected">The text of E3</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC5")]
     [TestCategory("AC2")]
     [DataRow(UiLanguage.English, "No goods in the latest tick.")]
     [DataRow(UiLanguage.German, "Keine Waren im letzten Tick.")]
@@ -483,6 +525,7 @@ public sealed class GoodsSearchTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC5")]
     [TestCategory("AC4")]
     public async Task GoodsSearchTickOfProfileUpdatesListResultAndAsOf()
     {
@@ -520,6 +563,7 @@ public sealed class GoodsSearchTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC5")]
     [TestCategory("AC4")]
     public async Task GoodsSearchCatalogNoticeShowsNewNames()
     {
@@ -721,14 +765,15 @@ public sealed class GoodsSearchTests
     }
 
     /// <summary>
-    /// Typing into the field narrows the list, without a button, to the goods whose English or German name contains the
-    /// trimmed text with letter case ignored, fallback names included.
+    /// Typing into the field narrows the list, with the clear button as the only button, to the goods whose English or German
+    /// name contains the trimmed text with letter case ignored, fallback names included.
     /// </summary>
     /// <param name="language">The language shown</param>
     /// <param name="typed">The text typed</param>
     /// <param name="expected">The shown goods, joined by <c>|</c></param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC5")]
     [TestCategory("AC6")]
     [DataRow(UiLanguage.English, "HOLZ", "Wood", DisplayName = "German name, English shown")]
     [DataRow(UiLanguage.German, "wOOd", "Holz", DisplayName = "English name, German shown")]
@@ -755,7 +800,7 @@ public sealed class GoodsSearchTests
         // Assert
         await page.WaitForAssertionAsync(() => Assert.AreEqual(expected, string.Join('|', ListNames(page)), "The list should show the goods whose English or German name contains the trimmed text"), PageTestHost.WaitBound);
 
-        Assert.IsEmpty(page.FindAll("button"), "The search should need no button");
+        Assert.AreSequenceEqual(PageTestHost.Expect(UiTexts.For(language).ClearSearch), [.. page.FindAll("button").Select(button => button.GetAttribute("aria-label") ?? string.Empty)], "The clear button should be the only button of the search");
         Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "The search should not navigate or reload");
     }
 
@@ -766,6 +811,7 @@ public sealed class GoodsSearchTests
     /// <param name="expected">The line of E9</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC5")]
     [TestCategory("AC6")]
     [DataRow(UiLanguage.English, "Showing 500 of 501 goods.")]
     [DataRow(UiLanguage.German, "500 von 501 Waren angezeigt.")]
@@ -1038,6 +1084,7 @@ public sealed class GoodsSearchTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC3")]
     [TestCategory("AC7")]
     public async Task GoodsSearchSelectingGoodClearsField()
     {
@@ -1071,6 +1118,7 @@ public sealed class GoodsSearchTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC5")]
     [TestCategory("AC7")]
     public async Task GoodsSearchTypingOverResultShowsListThenResult()
     {
@@ -1229,6 +1277,7 @@ public sealed class GoodsSearchTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC9")]
     [TestCategory("AC8")]
     public async Task GoodsSearchTypingReadsNothing()
     {
@@ -1263,6 +1312,7 @@ public sealed class GoodsSearchTests
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
+    [TestCategory("AC11")]
     [TestCategory("AC8")]
     public async Task GoodsSearchSearchTextInNoLinkOrLog()
     {
@@ -1300,6 +1350,613 @@ public sealed class GoodsSearchTests
         Assert.DoesNotContain("%2A", navigation.Uri, "The address should not carry the search text");
         Assert.IsEmpty(navigation.History, "The search should not navigate");
         Assert.IsEmpty(logs.Logger.Entries, "The page should log nothing");
+    }
+
+    /// <summary>
+    /// Clearing the field by its button shows what an empty field shows: all goods, or the result when a good is addressed.
+    /// </summary>
+    /// <param name="good">The good segment of the address, or <see langword="null" /> for the list</param>
+    /// <param name="expected">The goods or result rows shown after the field is cleared, joined by <c>;</c></param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(null, "Clay;Wood", DisplayName = "List")]
+    [DataRow(WoodText, "Alpha|1.00|1.00|+1.00|1;Sum|1.00|1.00|+1.00|1", DisplayName = "Result")]
+    public async Task GoodsSearchClearShowsListOrResult(string? good, string expected)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, good);
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(FieldSelector), "The page should show the field"), PageTestHost.WaitBound);
+        await TypeAsync(page, clock, "LEH");
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Clay"), ListNames(page), "The typed text should narrow the list first"), PageTestHost.WaitBound);
+
+        // Act
+        await page.Find(ClearSelector).ClickAsync(new MouseEventArgs());
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual(expected, Shown(page), "Clearing the field should show all goods, or the result of the addressed good"), PageTestHost.WaitBound);
+
+        Assert.AreEqual(string.Empty, FieldText(page), "The field should be empty");
+    }
+
+    /// <summary>
+    /// Using the clear button before a typed text took effect empties the field, and the typed text never takes effect, also
+    /// when the input loses the focus before the click, as a mouse press does.
+    /// </summary>
+    /// <param name="blur">Whether the input loses the focus before the click</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(false, DisplayName = "Without a blur")]
+    [DataRow(true, DisplayName = "After a blur")]
+    public async Task GoodsSearchClearDropsPendingText(bool blur)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+
+        await WaitForListAsync(page, 2);
+        await InputPendingAsync(page, clock, "zzz");
+        await BlurFieldAsync(page, blur);
+
+        // Act
+        await page.Find(ClearSelector).ClickAsync(new MouseEventArgs());
+
+        // Assert
+        await PassDebounceAsync(page, clock);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Clay", "Wood"), ListNames(page), "The list should show all goods once the delay has passed");
+        Assert.AreEqual(string.Empty, FieldText(page), "The field should be empty");
+    }
+
+    /// <summary>
+    /// A field holding only white space shows what an empty one shows, with and without a good addressed, and offers the
+    /// clear button.
+    /// </summary>
+    /// <param name="good">The good segment of the address, or <see langword="null" /> for the list</param>
+    /// <param name="expected">The shown goods or result rows, joined by <c>;</c></param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(null, "Clay;Wood", DisplayName = "List")]
+    [DataRow(WoodText, "Alpha|1.00|1.00|+1.00|1;Sum|1.00|1.00|+1.00|1", DisplayName = "Result")]
+    public async Task GoodsSearchBlankTextShowsListOrResult(string? good, string expected)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, good);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual(expected, Shown(page), "The page should show its figures first"), PageTestHost.WaitBound);
+
+        // Act
+        await TypeAsync(page, clock, "   ");
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(ClearSelector), "White space should offer the clear button"), PageTestHost.WaitBound);
+
+        Assert.AreEqual(expected, Shown(page), "White space should show what an empty field shows");
+    }
+
+    /// <summary>
+    /// Each good is one tile of one list: a single link to the good's result address that holds the icon, when there is one,
+    /// and the shown name.
+    /// </summary>
+    /// <param name="withIcon">Whether the good has an icon</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(true, DisplayName = "With icon")]
+    [DataRow(false, DisplayName = "Without icon")]
+    public async Task GoodsSearchTileIsSingleLinkWithIconAndName(bool withIcon)
+    {
+        // Arrange
+        var clock = CreateClock();
+        var icon = withIcon ? IconReference(Wood) : null;
+
+        await using var host = await CreateHostAsync(clock);
+
+        await host.StoreCatalogAsync(PageTestHost.GoodEntry(Wood, "Wood", "Holz", icon));
+        await host.StoreIconAsync(IconReference(Wood));
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile, 0, PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(Wood, 1f, 1f, 1f, 1, 100f))));
+
+        // Act
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll("ul.censio-tiles > li"), "The good should be the one item of the list of tiles"), PageTestHost.WaitBound);
+
+        var item = page.Find("ul.censio-tiles > li");
+        var link = page.Find(TileSelector);
+
+        Assert.HasCount(1, page.FindAll("ul"), "The tiles should be the items of one list");
+        Assert.AreEqual("A", string.Join('|', item.Children.Select(child => child.TagName)), "The whole tile should be a single link");
+        Assert.AreEqual(PageAddress.GoodsResultLink(_profile, Wood), link.GetAttribute("href"), "The tile should link to the good's result address");
+        Assert.IsTrue(link.ClassList.Contains("mud-paper"), "The tile should be a paper");
+        Assert.AreEqual("Wood", link.QuerySelector("span.censio-tile-name")?.TextContent.Trim(), "The tile should show the good's name");
+        Assert.AreEqual(withIcon ? $"/icons/{IconReference(Wood)}" : string.Empty, link.QuerySelector("img")?.GetAttribute("src") ?? string.Empty, "The tile should show the good's icon when there is one");
+        Assert.AreEqual(withIcon ? "IMG|SPAN" : "SPAN", string.Join('|', link.Children.Select(child => child.TagName)), "A good without an icon should need no element for its place");
+    }
+
+    /// <summary>
+    /// A mouse press on a tile drops a typed text that has not taken effect: the list stays as it was through the blur the
+    /// press causes, and after the click the pressed good's result shows with an empty field and stays.
+    /// </summary>
+    /// <param name="applied">The text that took effect before, empty for none</param>
+    /// <param name="shownGoods">The goods listed under the applied text, joined by <c>;</c></param>
+    /// <param name="count">The count under the applied text</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow("", "Clay;Wood", "2 goods", DisplayName = "No applied text")]
+    [DataRow("o", "Wood", "1 good", DisplayName = "Applied text")]
+    public async Task GoodsSearchPressingTileDropsPendingText(string applied, string shownGoods, string count)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+        var tile = $"{TileSelector}[href='{PageAddress.GoodsResultLink(_profile, Wood)}']";
+
+        await WaitForListAsync(page, 2);
+        await ApplyAsync(page, clock, applied);
+        await page.WaitForAssertionAsync(() => Assert.AreEqual(shownGoods, Shown(page), "The applied text should filter the list first"), PageTestHost.WaitBound);
+        await InputPendingAsync(page, clock, "lehm");
+
+        // Act
+        await page.Find(tile).MouseDownAsync(new MouseEventArgs());
+        await page.Find(FieldSelector).BlurAsync(new FocusEventArgs());
+
+        var listedAfterBlur = Shown(page);
+        var countAfterBlur = page.Find(CountSelector).TextContent.Trim();
+        var fieldAfterBlur = FieldText(page);
+
+        await page.Find(tile).ClickAsync(new MouseEventArgs());
+        page.Render(parameters => parameters.Add(search => search.Good, WoodText));
+
+        // Assert
+        await PassDebounceAsync(page, clock);
+
+        Assert.AreEqual(shownGoods, listedAfterBlur, "The list should be unchanged after the press and the blur");
+        Assert.AreEqual(count, countAfterBlur, "The count should be unchanged after the press and the blur");
+        Assert.AreEqual(applied, fieldAfterBlur, "The field should hold the applied text after the press and the blur");
+        Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result of the pressed good should show and stay");
+        Assert.AreEqual(string.Empty, FieldText(page), "The field should be empty");
+        Assert.IsEmpty(page.FindAll(ListSelector), "The typed text should never take effect");
+    }
+
+    /// <summary>
+    /// Selecting a tile by a click without a press, as assistive technology sends it, drops a typed text that has not taken
+    /// effect.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task GoodsSearchSelectingTileDropsPendingText()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+
+        await WaitForListAsync(page, 2);
+        await InputPendingAsync(page, clock, "lehm");
+
+        // Act
+        await page.Find($"{TileSelector}[href='{PageAddress.GoodsResultLink(_profile, Wood)}']").ClickAsync(new MouseEventArgs());
+        page.Render(parameters => parameters.Add(search => search.Good, WoodText));
+
+        // Assert
+        await PassDebounceAsync(page, clock);
+
+        Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result of the selected good should show and stay");
+        Assert.AreEqual(string.Empty, FieldText(page), "The field should be empty");
+        Assert.IsEmpty(page.FindAll(ListSelector), "The typed text should never take effect");
+    }
+
+    /// <summary>
+    /// Leaving the field makes a typed text take effect at once.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task GoodsSearchLeavingFieldAppliesText()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+
+        await WaitForListAsync(page, 2);
+        await InputPendingAsync(page, clock, "lehm");
+
+        // Act
+        await page.Find(FieldSelector).BlurAsync(new FocusEventArgs());
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Clay"), ListNames(page), "The typed text should take effect without the clock being advanced"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// A change of the good in the address drops a typed text that has not taken effect: the result of the new address stays.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task GoodsSearchAddressChangeDropsPendingText()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+
+        await WaitForListAsync(page, 2);
+        await InputPendingAsync(page, clock, "lehm");
+
+        // Act
+        page.Render(parameters => parameters.Add(search => search.Good, WoodText));
+
+        // Assert
+        await PassDebounceAsync(page, clock);
+
+        Assert.AreEqual("Wood", page.Find("h2").TextContent.Trim(), "The result of the new address should show and stay");
+        Assert.AreEqual(string.Empty, FieldText(page), "The field should be empty");
+        Assert.IsEmpty(page.FindAll(ListSelector), "The typed text should never take effect");
+    }
+
+    /// <summary>
+    /// The count beside the field gives all matches, in both languages, singular and plural, and not only the shown tiles.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="goods">The number of goods of the latest tick</param>
+    /// <param name="typed">The text typed, white space for none</param>
+    /// <param name="expected">The expected count</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(UiLanguage.English, 2, " ", "2 goods")]
+    [DataRow(UiLanguage.German, 2, " ", "2 Waren")]
+    [DataRow(UiLanguage.English, 2, "good 2", "1 good")]
+    [DataRow(UiLanguage.English, 501, " ", "501 goods")]
+    [DataRow(UiLanguage.English, 501, "50", "7 goods")]
+    public async Task GoodsSearchCountShowsMatches(UiLanguage language, int goods, string typed, string expected)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile, 0, PageTestHost.Island(Session, 1, Alpha, [.. Enumerable.Range(1, goods).Select(guid => PageTestHost.Entry(guid, 1f, 1f, 1f, 1, 100f))])));
+
+        var page = Render(host, language, ProfileText, null);
+
+        await page.WaitForAssertionAsync(() => Assert.IsNotEmpty(page.FindAll(ListSelector), "The page should list the goods first"), PageTestHost.WaitBound);
+
+        // Act
+        await TypeAsync(page, clock, typed);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual(expected, CountText(page), "The count should give all matching goods"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// No count stands beside the field without a tile: without a match, without goods and over a result.
+    /// </summary>
+    /// <param name="good">The good segment of the address, or <see langword="null" /> for the list</param>
+    /// <param name="hasEntries">Whether the latest tick carries goods</param>
+    /// <param name="typed">The text typed, white space for none</param>
+    /// <param name="shown">A text the page shows in that state</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(null, true, "zzz", NoMatchText, DisplayName = "No match")]
+    [DataRow(null, false, " ", NoGoodsText, DisplayName = "No goods")]
+    [DataRow(WoodText, true, " ", Alpha, DisplayName = "Result")]
+    public async Task GoodsSearchCountAbsentWithoutTiles(string? good, bool hasEntries, string typed, string shown)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(StateTick(hasEntries));
+
+        var page = Render(host, UiLanguage.English, ProfileText, good);
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(FieldSelector), "The page should show the field"), PageTestHost.WaitBound);
+
+        // Act
+        await TypeAsync(page, clock, typed);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains(shown, PageTestHost.Text(page), "The page should show the state"), PageTestHost.WaitBound);
+
+        Assert.HasCount(1, page.FindAll(SearchBlockSelector), "The page should show the search block");
+        Assert.IsEmpty(page.FindAll(CountSelector), "No count should show without a tile");
+    }
+
+    /// <summary>
+    /// The search block and the element below it each carry MudBlazor's spacing class.
+    /// </summary>
+    /// <param name="goods">The number of goods of the latest tick</param>
+    /// <param name="typed">The text typed, white space for none</param>
+    /// <param name="selector">The selector of the elements among which the one below the block is</param>
+    /// <param name="text">The text of that element, or <see langword="null" /> for the only element of the selector</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC8")]
+    [DataRow(2, " ", "ul.censio-tiles", null, DisplayName = "List")]
+    [DataRow(501, " ", "p", "Showing 500 of 501 goods.", DisplayName = "Line of the cap")]
+    [DataRow(2, "zzz", "p", NoMatchText, DisplayName = "No match")]
+    [DataRow(0, " ", "p", NoGoodsText, DisplayName = "No goods")]
+    public async Task GoodsSearchListElementsCarrySpacingClass(int goods, string typed, string selector, string? text)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile, 0, PageTestHost.Island(Session, 1, Alpha, [.. Enumerable.Range(1, goods).Select(guid => PageTestHost.Entry(guid, 1f, 1f, 1f, 1, 100f))])));
+
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(FieldSelector), "The page should show the field"), PageTestHost.WaitBound);
+
+        // Act
+        await TypeAsync(page, clock, typed);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, Matching(page, selector, text), "The element below the search block should show"), PageTestHost.WaitBound);
+
+        Assert.IsTrue(page.Find(SearchBlockSelector).ClassList.Contains(SpacingClass), "The search block should carry the spacing class");
+        Assert.IsTrue(Matching(page, selector, text)[0].ClassList.Contains(SpacingClass), "The element below the search block should carry the spacing class");
+    }
+
+    /// <summary>
+    /// One change of the trimmed text causes one match, the one the list and the count share.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task GoodsSearchTextChangeMatchesOnce()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = host.Render<GoodsSearchProbe>(UiLanguage.English, parameters => parameters.Add(search => search.Profile, ProfileText));
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(2, page.FindAll(ListSelector), "The page should list the goods first"), PageTestHost.WaitBound);
+
+        var matches = page.Instance.Matches;
+
+        // Act
+        await TypeAsync(page, clock, "woo");
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("1 good", page.Find(CountSelector).TextContent.Trim(), "The count should follow the text"), PageTestHost.WaitBound);
+
+        Assert.AreEqual(matches + 1, page.Instance.Matches, "One change of the text should cause one match");
+    }
+
+    /// <summary>
+    /// One switch of the language causes one match.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task GoodsSearchLanguageSwitchMatchesOnce()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var layout = RenderInFrame(host);
+        var page = layout.FindComponent<GoodsSearchProbe>();
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("2 goods", page.Find(CountSelector).TextContent.Trim(), "The page should count the goods first"), PageTestHost.WaitBound);
+
+        var matches = page.Instance.Matches;
+
+        // Act
+        await layout.Find("button[aria-label='Language']").ClickAsync(new MouseEventArgs());
+        await layout.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == "Deutsch").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("2 Waren", page.Find(CountSelector).TextContent.Trim(), "The count should follow the language"), PageTestHost.WaitBound);
+
+        Assert.AreEqual(matches + 1, page.Instance.Matches, "One switch of the language should cause one match");
+    }
+
+    /// <summary>
+    /// A switch of the theme and a further render match nothing.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task GoodsSearchThemeSwitchAndRenderMatchNothing()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var layout = RenderInFrame(host);
+        var page = layout.FindComponent<GoodsSearchProbe>();
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("2 goods", page.Find(CountSelector).TextContent.Trim(), "The page should count the goods first"), PageTestHost.WaitBound);
+
+        var matches = page.Instance.Matches;
+
+        // Act
+        await layout.Find("button[aria-label='Switch to the dark theme']").ClickAsync(new MouseEventArgs());
+        page.Render();
+
+        // Assert
+        await layout.WaitForAssertionAsync(() => Assert.HasCount(1, layout.FindAll("button[aria-label='Switch to the light theme']"), "The theme should have switched"), PageTestHost.WaitBound);
+
+        Assert.AreEqual(matches, page.Instance.Matches, "A theme switch and a render should match nothing");
+        Assert.AreEqual("2 goods", page.Find(CountSelector).TextContent.Trim(), "The count should stay");
+    }
+
+    /// <summary>
+    /// A list of 500 goods is rendered completely as plain markup: each tile has at most four elements and none is a link
+    /// component.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public async Task GoodsSearchFullListRendersPlainTiles()
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await host.StoreCatalogAsync([.. Enumerable.Range(1, 500).Select(guid => PageTestHost.GoodEntry(guid, $"Good {guid}", $"Ware {guid}", IconReference(1)))]);
+        await host.StoreIconAsync(IconReference(1));
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile, 0, PageTestHost.Island(Session, 1, Alpha, [.. Enumerable.Range(1, 500).Select(guid => PageTestHost.Entry(guid, 1f, 1f, 1f, 1, 100f))])));
+
+        // Act
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.HasCount(500, page.FindAll("ul.censio-tiles > li"), "All 500 tiles should be rendered"), PageTestHost.WaitBound);
+
+        var items = page.FindAll("ul.censio-tiles > li");
+
+        Assert.IsEmpty(items.Where(item => item.QuerySelectorAll("*").Length + 1 > 4).ToList(), "A tile should have at most four elements: the item, the link, the icon and the name");
+        Assert.IsEmpty(items.Where(item => item.QuerySelector("img") is null).ToList(), "Every tile should show its icon, so the bound covers the icon");
+        Assert.IsEmpty(page.FindComponents<MudLink>(), "No tile should be a link component");
+    }
+
+    /// <summary>
+    /// The status message holds the count with tiles, the no-match text without a match and nothing over a result or without
+    /// goods, and it is there before and after the text is typed.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="good">The good segment of the address, or <see langword="null" /> for the list</param>
+    /// <param name="hasEntries">Whether the latest tick carries goods</param>
+    /// <param name="typed">The text typed, white space for none</param>
+    /// <param name="expected">The expected text of the status message</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    [DataRow(UiLanguage.English, null, true, "woo", "1 good", DisplayName = "Count, English")]
+    [DataRow(UiLanguage.German, null, true, "hol", "1 Ware", DisplayName = "Count, German")]
+    [DataRow(UiLanguage.English, null, true, "zzz", NoMatchText, DisplayName = "No match, English")]
+    [DataRow(UiLanguage.German, null, true, "zzz", "Keine Ware passt zur Suche.", DisplayName = "No match, German")]
+    [DataRow(UiLanguage.English, WoodText, true, " ", "", DisplayName = "Result")]
+    [DataRow(UiLanguage.English, null, false, " ", "", DisplayName = "No goods")]
+    public async Task GoodsSearchStatusHoldsCountOrNoMatchText(UiLanguage language, string? good, bool hasEntries, string typed, string expected)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(StateTick(hasEntries));
+
+        var page = Render(host, language, ProfileText, good);
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(StatusSelector), "The status message should be there before typing"), PageTestHost.WaitBound);
+
+        // Act
+        await TypeAsync(page, clock, typed);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual(expected, page.Find(StatusSelector).TextContent.Trim(), "The status message should hold the count, the no-match text or nothing"), PageTestHost.WaitBound);
+
+        Assert.HasCount(1, page.FindAll("[role='status']"), "The page should have one status message");
+        Assert.IsTrue(page.Find(StatusSelector).ClassList.Contains("censio-visually-hidden"), "The status message should be hidden from sight only");
+        Assert.IsNull(page.Find(StatusSelector).GetAttribute("aria-hidden"), "The status message should reach assistive technology");
+    }
+
+    /// <summary>
+    /// The visible count and the visible no-match text are hidden from assistive technology, which hears them in the status
+    /// message.
+    /// </summary>
+    /// <param name="typed">The text typed, white space for none</param>
+    /// <param name="selector">The selector of the elements among which the visible one is</param>
+    /// <param name="text">The text of the visible element</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    [DataRow(" ", CountSelector, "2 goods", DisplayName = "Count")]
+    [DataRow("zzz", "p", NoMatchText, DisplayName = "No match")]
+    public async Task GoodsSearchVisibleCountAndNoMatchHiddenFromAssistiveTechnology(string typed, string selector, string text)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        await using var host = await CreateHostAsync(clock);
+
+        await StoreGoodsCatalogAsync(host);
+        await host.StoreTicksAsync(WoodAndClayTick(_profile, 0));
+
+        var page = Render(host, UiLanguage.English, ProfileText, null);
+
+        await WaitForListAsync(page, 2);
+
+        // Act
+        await TypeAsync(page, clock, typed);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, Matching(page, selector, text), "The visible text should show"), PageTestHost.WaitBound);
+
+        Assert.AreEqual("true", Matching(page, selector, text)[0].GetAttribute("aria-hidden"), "The visible text should be hidden from assistive technology");
     }
 
     /// <summary>
@@ -1608,13 +2265,93 @@ public sealed class GoodsSearchTests
     }
 
     /// <summary>
-    /// Types a text into the search field and advances the clock past the debounce interval once the field's timer runs.
+    /// Creates the tick of a state of the list: with <c>Wood</c> and <c>Clay</c>, or with an island without goods.
+    /// </summary>
+    /// <param name="hasEntries">Whether the island carries goods</param>
+    /// <returns>The tick</returns>
+    private static ContractTick StateTick(bool hasEntries)
+    {
+        return hasEntries ? WoodAndClayTick(_profile, 0) : PageTestHost.Tick(_profile, 0, PageTestHost.Island(Session, 1, Alpha));
+    }
+
+    /// <summary>
+    /// Gives the elements of a selector whose trimmed text is a text.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <param name="selector">The selector</param>
+    /// <param name="text">The text, or <see langword="null" /> for every element of the selector</param>
+    /// <returns>The elements</returns>
+    private static List<IElement> Matching(IRenderedComponent<GoodsSearch> page, string selector, string? text)
+    {
+        return [.. page.FindAll(selector).Where(element => text is null || Normalize(element.TextContent) == text)];
+    }
+
+    /// <summary>
+    /// Gives the text of the visible count, empty when there is none.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The text</returns>
+    private static string CountText(IRenderedComponent<GoodsSearch> page)
+    {
+        return string.Join('|', page.FindAll(CountSelector).Select(count => Normalize(count.TextContent)));
+    }
+
+    /// <summary>
+    /// Takes the focus from the search field when asked to.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <param name="blur">Whether to take the focus</param>
+    /// <returns>A task that completes when the field has been handled</returns>
+    private static Task BlurFieldAsync(IRenderedComponent<GoodsSearch> page, bool blur)
+    {
+        return blur ? page.Find(FieldSelector).BlurAsync(new FocusEventArgs()) : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Renders the goods search of the test profile as the body of the frame, in the light theme and English.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <returns>The rendered frame</returns>
+    private static IRenderedComponent<MainLayout> RenderInFrame(PageTestHost host)
+    {
+        return host.Context.Render<MainLayout>(parameters => parameters.AddCascadingValue(UiTheme.Light)
+                                                                       .AddCascadingValue(UiLanguage.English)
+                                                                       .Add(frame => frame.Body, RenderProbeBody));
+    }
+
+    /// <summary>
+    /// Renders the goods search probe of the test profile.
+    /// </summary>
+    /// <param name="builder">The render tree builder</param>
+    private static void RenderProbeBody(RenderTreeBuilder builder)
+    {
+        builder.OpenComponent<GoodsSearchProbe>(0);
+        builder.AddComponentParameter(1, nameof(GoodsSearch.Profile), ProfileText);
+        builder.CloseComponent();
+    }
+
+    /// <summary>
+    /// Makes a text take effect, or nothing for an empty one.
     /// </summary>
     /// <param name="page">The rendered page</param>
     /// <param name="clock">The clock of the field</param>
+    /// <param name="text">The text</param>
+    /// <returns>A task that completes when the text has taken effect</returns>
+    private Task ApplyAsync(IRenderedComponent<GoodsSearch> page, RecordingTimeProvider clock, string text)
+    {
+        return text.Length == 0 ? Task.CompletedTask : TypeAsync(page, clock, text);
+    }
+
+    /// <summary>
+    /// Types a text into the search field and waits until the field's timer runs, without advancing the clock.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <param name="clock">The clock of the field</param>
     /// <param name="text">The text, the field's whole value</param>
-    /// <returns>A task that completes when the debounce interval has passed</returns>
-    private async Task TypeAsync(IRenderedComponent<GoodsSearch> page, RecordingTimeProvider clock, string text)
+    /// <returns>A task that completes when the timer runs</returns>
+    private async Task InputPendingAsync<TPage>(IRenderedComponent<TPage> page, RecordingTimeProvider clock, string text)
+        where TPage : IComponent
     {
         var timers = clock.Delays.Count(delay => delay == _debounce);
 
@@ -1623,6 +2360,33 @@ public sealed class GoodsSearchTests
                                                       Value = text
                                                   });
         await clock.WaitForDelaysAsync(_debounce, timers + 1, TestContext.CancellationToken).WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+    }
+
+    /// <summary>
+    /// Advances the clock past the debounce interval and waits long enough that a text still pending would have taken effect.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <param name="clock">The clock of the field</param>
+    /// <returns>A task that completes after the wait</returns>
+    private async Task PassDebounceAsync(IRenderedComponent<GoodsSearch> page, RecordingTimeProvider clock)
+    {
+        clock.Advance(_pastDebounce);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+        await page.InvokeAsync(() => Task.CompletedTask);
+    }
+
+    /// <summary>
+    /// Types a text into the search field and advances the clock past the debounce interval once the field's timer runs.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <param name="clock">The clock of the field</param>
+    /// <param name="text">The text, the field's whole value</param>
+    /// <returns>A task that completes when the debounce interval has passed</returns>
+    private async Task TypeAsync<TPage>(IRenderedComponent<TPage> page, RecordingTimeProvider clock, string text)
+        where TPage : IComponent
+    {
+        await InputPendingAsync(page, clock, text);
 
         clock.Advance(_pastDebounce);
     }
