@@ -81,12 +81,12 @@ one good are found only by reading every row. Today's page is described in
   routes with an empty folder (S3, E3).
 - AC3: The `Stations` field offers every island that is a station of a route once, by the name of the stations column, with
   the key `(<session GUID>/<island ID>/<area index>)` appended to names that are equal ignoring letter case, ordered by
-  that name (ordinal, letter case ignored) and then by key, each with its number of distinct routes (S2, E5).
+  the name without that addition (ordinal, letter case ignored) and then by the numbers of the key, each with its number of distinct routes (S2, E5).
 - AC4: With one or more islands chosen, exactly the routes that have a station on every chosen island are listed, whatever
   the position, each once; removing an island widens the list accordingly (S4).
 - AC5: The `Goods` field offers every good loaded or unloaded at a station once (product GUID 0 is none), with the name,
   fallback and icon of the goods page, the GUID appended as `(<GUID>)` to names that are equal ignoring letter case,
-  ordered by the shown name (ordinal, letter case ignored) and then by GUID, each with its number of distinct routes. With one or more goods chosen, exactly the routes that carry every chosen good at any of
+  ordered by the shown name without that addition (ordinal, letter case ignored) and then by GUID, each with its number of distinct routes. With one or more goods chosen, exactly the routes that carry every chosen good at any of
   their stations are listed (S2, S5, E4).
 - AC6: A set without any good shows no `Goods` field and no error, unless a good is still chosen (E6).
 - AC7: Filters of different fields combine with and; the listed rows keep the columns, formats, colours and relative order
