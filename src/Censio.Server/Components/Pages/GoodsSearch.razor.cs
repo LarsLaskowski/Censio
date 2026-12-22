@@ -15,9 +15,14 @@ public partial class GoodsSearch
     private string? _shownGood;
 
     /// <summary>
-    /// The text of the search field.
+    /// The applied text of the search field.
     /// </summary>
     private string _searchText = string.Empty;
+
+    /// <summary>
+    /// The search field, once rendered.
+    /// </summary>
+    private GoodsSearchField? _field;
 
     /// <summary>
     /// The match of the last search, held only while the list is shown.
@@ -73,6 +78,15 @@ public partial class GoodsSearch
     protected virtual GoodsMatch FindMatch(GoodsView goods, string text)
     {
         return GoodsMatcher.Find(goods.Goods, text, Language);
+    }
+
+    /// <summary>
+    /// Empties the applied text and the field, so that a text not yet applied never takes effect.
+    /// </summary>
+    private void EmptySearch()
+    {
+        _searchText = string.Empty;
+        _field?.Empty();
     }
 
     /// <summary>
@@ -143,7 +157,7 @@ public partial class GoodsSearch
         if (Good != _shownGood)
         {
             _shownGood = Good;
-            _searchText = string.Empty;
+            EmptySearch();
         }
     }
 

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components;
 
+using MudBlazor;
+
 namespace Censio.Server.Components;
 
 /// <summary>
@@ -7,6 +9,20 @@ namespace Censio.Server.Components;
 /// </summary>
 public sealed partial class GoodsSearchField
 {
+    #region Fields
+
+    /// <summary>
+    /// The text field.
+    /// </summary>
+    private MudTextField<string>? _input;
+
+    /// <summary>
+    /// The text in the field, applied or not.
+    /// </summary>
+    private string? _text;
+
+    #endregion // Fields
+
     #region Properties
 
     /// <summary>
@@ -32,25 +48,45 @@ public sealed partial class GoodsSearchField
 
     #region Methods
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Empties the text in the field.
     /// </summary>
     public void Empty()
     {
-        throw new NotImplementedException();
+        _text = string.Empty;
+        StateHasChanged();
     }
-#pragma warning restore S2325, RH2003
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Sets the text in the field back to the applied text, so that a text not yet applied is dropped.
     /// </summary>
     public void DropPendingText()
     {
-        throw new NotImplementedException();
+        _text = Value;
+        StateHasChanged();
     }
-#pragma warning restore S2325, RH2003
+
+    /// <summary>
+    /// Empties the field, hands the empty text on and puts the focus into the field.
+    /// </summary>
+    /// <returns>A task that completes when the field has the focus</returns>
+    private async Task ClearAsync()
+    {
+        _text = string.Empty;
+
+        await ValueChanged.InvokeAsync(string.Empty).ConfigureAwait(true);
+        await _input!.FocusAsync().ConfigureAwait(true);
+    }
 
     #endregion // Methods
+
+    #region ComponentBase
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _text = Value;
+    }
+
+    #endregion // ComponentBase
 }

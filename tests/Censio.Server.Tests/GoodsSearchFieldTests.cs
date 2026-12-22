@@ -137,6 +137,7 @@ public sealed class GoodsSearchFieldTests
         await using var host = await CreateHostAsync();
 
         var field = Render(host, UiLanguage.English, "wo", applied);
+        var reference = field.Find(FieldSelector).GetAttribute("blazor:elementReference");
 
         // Act
         await field.Find(ClearSelector).ClickAsync(new MouseEventArgs());
@@ -147,7 +148,10 @@ public sealed class GoodsSearchFieldTests
         Assert.IsNotEmpty(applied, "The empty text should take effect");
         Assert.IsEmpty(applied.Where(text => text.Length > 0).ToList(), "Only the empty text should take effect");
         Assert.IsEmpty(field.FindAll(ClearSelector), "An empty field should offer no clear button");
-        host.Context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(field.Find(FieldSelector));
+
+        var focused = (ElementReference?)host.Context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0];
+
+        Assert.AreEqual(reference, focused?.Id, "The focus should be put into the field");
     }
 
     /// <summary>

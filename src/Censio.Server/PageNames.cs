@@ -40,7 +40,6 @@ public static class PageNames
                     string.Format(CultureInfo.InvariantCulture, UiTexts.For(UiLanguage.German).GoodFallbackFormat, productGuid));
     }
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gets the text of the number of listed goods.
     /// </summary>
@@ -49,9 +48,12 @@ public static class PageNames
     /// <returns>The text</returns>
     public static string GoodsCount(int count, UiLanguage language)
     {
-        throw new NotImplementedException();
+        var texts = UiTexts.For(language);
+
+        return string.Format(CultureInfo.InvariantCulture,
+                             count == 1 ? texts.GoodsCountOneFormat : texts.GoodsCountFormat,
+                             PageFormat.Number(count, language));
     }
-#pragma warning restore RH2003
 
     /// <summary>
     /// Gets the name of a workforce.

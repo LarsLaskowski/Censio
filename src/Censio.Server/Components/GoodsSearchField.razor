@@ -1,1 +1,7 @@
-<div class="censio-search-field"></div>
+<div class="censio-search-field">
+    <MudTextField @ref="_input" T="string" @bind-Text="_text" Value="@Value" ValueChanged="ValueChanged" Label="@Texts.SearchGoods" Immediate="true" DebounceInterval="300" MaxLength="@GoodsMatcher.MaxTextLength" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+    @if (string.IsNullOrEmpty(_text) == false)
+    {
+        <MudIconButton Icon="@Icons.Material.Filled.Clear" Size="Size.Small" Class="censio-clear-button" OnClick="ClearAsync" aria-label="@Texts.ClearSearch" />
+    }
+</div>
