@@ -1,6 +1,6 @@
 # 0135: Contract version 4 adds the goods a trade route loads and unloads at a station
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Area:** contract
 - **Source:** Issue #319

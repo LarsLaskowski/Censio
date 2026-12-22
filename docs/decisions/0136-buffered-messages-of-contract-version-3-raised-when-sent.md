@@ -1,6 +1,6 @@
 # 0136: Buffered messages of contract version 3 are raised to version 4 when they are sent
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Area:** live-sending
 - **Source:** Issue #319

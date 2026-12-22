@@ -1,6 +1,6 @@
 # 0138: The goods of a trade route station are stored as two packed columns of its row
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Area:** server-data
 - **Source:** Issue #319

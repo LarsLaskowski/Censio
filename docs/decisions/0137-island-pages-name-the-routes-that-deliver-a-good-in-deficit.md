@@ -1,6 +1,6 @@
 # 0137: The island list and the island page show the trade routes, a good in deficit names those that deliver it
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Area:** web-trade-routes
 - **Source:** Issue #319
