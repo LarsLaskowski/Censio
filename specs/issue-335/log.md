@@ -6,3 +6,4 @@ are quoted in full.
 | Date | Step | Member | Result |
 | ---- | ---- | ------ | ------ |
 | 2026-12-23 11:35 | 1 Intake | Orchestrator | Bug (label bug; the user asked for the squad on issue 335). Open, no comments, author OWNER, milestone v1.2.0 - UI improvements, no Intake line. Branch claude/lucid-lovelace-ihk3ea (session-prescribed) at origin/main 75a8296. Reported environment: one failure in a full test run with coverage; no version or host named. |
+| 2026-12-23 11:38 | 2 Plan | Lead | RESULT: DONE — plan.md written, tier standard, security area Outbound calls; plan challenge due (Options considered names an alternative). Fix: remove _sendLock.Dispose() with a CA2213 suppression; Tester adds a forced-order test. (opus/medium · 108,854 tokens · 24 tool uses · 265 s · 18 in · 14,542 out · 584,878 cache read · 107,831 cache write · 473,521 weighted) |
