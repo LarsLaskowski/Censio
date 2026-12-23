@@ -95,6 +95,7 @@ Colours are fixed by the theme; values not listed keep MudBlazor's defaults.
 | Action default | `#5A4F45` | `#C2B5A6` |
 | Lines and inputs | `#8A7D70` | `#8F8274` |
 | Error (a negative delta, a chart line) | `#A4161A` | `#FF8A80` |
+| Warning (the Companion banner) | `#8A4B00` | `#FFB74D` |
 | Success (a positive delta, a chart line) | `#1B6B2F` | `#7FD08E` |
 
 ### Contrast
@@ -110,8 +111,8 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 - The lines of the charts take error, success and secondary colours ([`web-charts.md`](web-charts.md), *Colours*), so they
   reuse the pairs above on surface (4.5:1) and meet the 3:1 of the *Lines* level; a unit test checks each line colour at 3:1
   in both themes.
-- The Companion banner of the data pages and the start page keeps MudBlazor's warning colours, which no test covers
-  ([issue 326](https://github.com/LarsLaskowski/Censio/issues/326)).
+- The Companion banner of the data pages and the start page: its text (the darkened warning colour) 4.5:1 and its icon
+  3:1 on the banner's tinted background over the page background.
 - The profile switch takes the app bar text colour while it is disabled too (`wwwroot/css/censio.css`), instead of MudBlazor's disabled colour, so its label meets the text level.
 
 ### Focus ring
