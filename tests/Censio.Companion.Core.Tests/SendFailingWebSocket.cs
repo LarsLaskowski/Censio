@@ -21,7 +21,8 @@ public sealed class SendFailingWebSocket : WebSocket
     private readonly TaskCompletionSource _failedSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
-    /// Completed when the first send passed to the inner socket after <see cref="TrackPassedSends" /> completed successfully.
+    /// Completed when the first send passed to the inner socket after <see cref="TrackPassedSends" /> or
+    /// <see cref="HoldPassedSends" /> completed successfully.
     /// </summary>
     private readonly TaskCompletionSource _passedSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -31,7 +32,7 @@ public sealed class SendFailingWebSocket : WebSocket
     private readonly TaskCompletionSource _heldSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
-    /// Completed when the held sends are released.
+    /// Completed when the held sends, failing or passed, are released.
     /// </summary>
     private readonly TaskCompletionSource _releasedSends = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -49,6 +50,11 @@ public sealed class SendFailingWebSocket : WebSocket
     /// Whether completed sends are recorded in <see cref="PassedSend" />.
     /// </summary>
     private volatile bool _isTrackingPassedSends;
+
+    /// <summary>
+    /// Whether a send passed to the inner socket is held after its write until <see cref="ReleaseSends" />.
+    /// </summary>
+    private volatile bool _isHoldingPassedSends;
 
     /// <summary>
     /// Whether sends fail.
@@ -119,8 +125,8 @@ public sealed class SendFailingWebSocket : WebSocket
     public Task FailedSend => _failedSend.Task;
 
     /// <summary>
-    /// Gets a task that completes when the first send passed to the inner socket after <see cref="TrackPassedSends" />
-    /// completed successfully.
+    /// Gets a task that completes when the first send passed to the inner socket after <see cref="TrackPassedSends" /> or
+    /// <see cref="HoldPassedSends" /> completed successfully.
     /// </summary>
     public Task PassedSend => _passedSend.Task;
 
@@ -150,6 +156,18 @@ public sealed class SendFailingWebSocket : WebSocket
     public void TrackPassedSends()
     {
         _isTrackingPassedSends = true;
+    }
+
+    /// <summary>
+    /// Makes every following message send pass to the inner socket, complete <see cref="PassedSend" /> once the inner
+    /// write completed, and then wait until <see cref="ReleaseSends" /> before it returns successfully. The wait ignores
+    /// the send's token and <see cref="Abort" />, as the write is already done. A held status send therefore blocks the
+    /// client's disposal until <see cref="ReleaseSends" />.
+    /// </summary>
+    public void HoldPassedSends()
+    {
+        _isTrackingPassedSends = true;
+        _isHoldingPassedSends = true;
     }
 
     /// <summary>
@@ -217,7 +235,7 @@ public sealed class SendFailingWebSocket : WebSocket
     }
 
     /// <summary>
-    /// Lets the held sends fail.
+    /// Ends the held sends: those of <see cref="HoldPassedSends" /> return successfully, all others fail.
     /// </summary>
     public void ReleaseSends()
     {
@@ -261,20 +279,29 @@ public sealed class SendFailingWebSocket : WebSocket
     }
 
     /// <summary>
-    /// Passes a send to the inner socket and records that it completed.
+    /// Passes a send to the inner socket, records that it completed, and holds it if <see cref="HoldPassedSends" /> was
+    /// called before it.
     /// </summary>
     /// <param name="buffer">The message</param>
     /// <param name="messageType">The type of the message</param>
     /// <param name="endOfMessage">Whether the message ends here</param>
     /// <param name="cancellationToken">The token of the send</param>
-    /// <returns>A task that completes when the inner send completed</returns>
+    /// <returns>A task that completes when the inner send completed and a hold of it was released</returns>
     private async ValueTask PassSendAsync(ReadOnlyMemory<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
     {
+        var isHeld = _isHoldingPassedSends;
+
         await _inner.SendAsync(buffer, messageType, endOfMessage, cancellationToken).ConfigureAwait(false);
 
         if (_isTrackingPassedSends)
         {
             _passedSend.TrySetResult();
+        }
+
+        if (isHeld)
+        {
+            // Neither the token nor an abort ends this wait: the write is done and must not turn into a failure.
+            await _releasedSends.Task.ConfigureAwait(false);
         }
     }
 
