@@ -299,6 +299,49 @@ public sealed class IngestClientTests
     }
 
     /// <summary>
+    /// A send whose write completed and that continues only after the client is disposed records no failure, and the
+    /// caller's cancellation after that disposal is rethrown.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [TestCategory("AC2")]
+    [TestCategory("AC3")]
+    public async Task IngestClientDisposeBeforeSendContinuesRecordsNoFailure()
+    {
+        // Arrange
+        SendFailingWebSocket? socket = null;
+
+        var (client, server) = await OpenAsync(null, inner => socket = new SendFailingWebSocket(inner));
+
+        var id = Guid.NewGuid();
+        var raised = new List<ReplaySendProblemKind>();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        client.Failed += (_, kind) => raised.Add(kind);
+        socket!.HoldPassedSends();
+
+        var sending = client.SendAsync(CreateUpload(id), id, cancellation.Token);
+
+        await server.ReceiveAsync(TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+        await socket.PassedSend.WaitAsync(_guard, TestContext.CancellationToken);
+        await client.DisposeAsync().AsTask().WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Act
+        socket.ReleaseSends();
+        await cancellation.CancelAsync();
+
+        Task ended = sending.WaitAsync(_guard, TestContext.CancellationToken);
+
+        await ended.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        // Assert
+        Assert.IsNull(client.Failure, "The send that continues after the disposal should record no failure");
+        Assert.IsEmpty(raised, "The send that continues after the disposal should raise no Failed");
+        await Assert.ThrowsAsync<OperationCanceledException>(() => ended, "The caller's cancellation should be rethrown");
+    }
+
+    /// <summary>
     /// The caller's cancellation while a write is pending, on a socket that aborts itself when the write's token is
     /// cancelled, is rethrown and records no failure: <c>Failure</c> stays <c>null</c> and <c>Failed</c> is never raised,
     /// also after the client is disposed.
