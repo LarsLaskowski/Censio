@@ -296,6 +296,27 @@ public sealed class DataStatusTests
     }
 
     /// <summary>
+    /// The Companion banner is MudBlazor's warning alert in the text variant, whose colours the theme's contrast test
+    /// computes.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task DataStatusBannerUsesWarningTextVariant()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        // Act
+        var status = Render(host, UiLanguage.English);
+
+        // Assert
+        var banner = status.Find(".mud-alert");
+
+        Assert.Contains("mud-alert-text-warning", banner.ClassList, "The banner should be a warning alert in the text variant");
+    }
+
+    /// <summary>
     /// A profile notice does not render the banner again; only a Companion notice does.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>

@@ -66,6 +66,7 @@ public static class CensioTheme
                    ActionDefault = "#5A4F45",
                    LinesInputs = "#8A7D70",
                    Error = "#A4161A",
+                   Warning = "#8A4B00",
                    Success = "#1B6B2F"
                };
     }
@@ -94,6 +95,7 @@ public static class CensioTheme
                    ActionDefault = "#C2B5A6",
                    LinesInputs = "#8F8274",
                    Error = "#FF8A80",
+                   Warning = "#FFB74D",
                    Success = "#7FD08E"
                };
     }

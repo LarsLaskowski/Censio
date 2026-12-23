@@ -29,6 +29,11 @@ public sealed class CensioThemeTests
     /// </summary>
     private const double ChannelMaximum = 255.0;
 
+    /// <summary>
+    /// The opacity of an alert's icon, set by <c>.mud-alert-icon</c> in MudBlazor's stylesheet.
+    /// </summary>
+    private const double AlertIconOpacity = 0.9;
+
     #endregion // Constants
 
     #region Methods
@@ -136,6 +141,39 @@ public sealed class CensioThemeTests
     }
 
     /// <summary>
+    /// The text and the icon of the Companion's warning banner reach the contrast of WCAG 2.1 AA in both themes against the
+    /// banner's tinted background, the warning colour at the hover opacity over the page background.
+    /// </summary>
+    /// <param name="theme">The theme whose palette is checked</param>
+    /// <param name="expectedColor">The warning colour the plan sets, as <c>#RRGGBB</c></param>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [TestCategory("AC2")]
+    [DataRow(UiTheme.Light, "#8A4B00")]
+    [DataRow(UiTheme.Dark, "#FFB74D")]
+    public void CensioThemeWarningBannerMeetsContrast(UiTheme theme, string expectedColor)
+    {
+        // Act
+        var palette = SelectPalette(CensioTheme.Create(), theme);
+
+        // Assert
+        var warning = palette.Warning;
+        var text = new MudColor(palette.WarningDarken);
+        var page = palette.Background;
+
+        Assert.AreEqual(expectedColor, string.Create(CultureInfo.InvariantCulture, $"#{warning.R:X2}{warning.G:X2}{warning.B:X2}"), $"Warning of the {theme} palette should be the plan's colour");
+        Assert.AreEqual(byte.MaxValue, warning.A, $"Warning of the {theme} palette should be opaque");
+        Assert.AreEqual(byte.MaxValue, text.A, $"WarningDarken of the {theme} palette should be opaque");
+        Assert.AreEqual(byte.MaxValue, page.A, $"Background of the {theme} palette should be opaque");
+
+        var banner = Compose(warning, palette.HoverOpacity, page);
+        var icon = Compose(warning, AlertIconOpacity, banner);
+
+        Assert.IsGreaterThanOrEqualTo(TextContrast, ContrastRatio(text, banner), $"The banner's text of the {theme} palette should reach {TextContrast}:1");
+        Assert.IsGreaterThanOrEqualTo(LineContrast, ContrastRatio(icon, banner), $"The banner's icon of the {theme} palette should reach {LineContrast}:1");
+    }
+
+    /// <summary>
     /// The highlighted route row has the drawer background and a bar in the primary colour, and its text and problem counts
     /// reach the text contrast of WCAG 2.1 AA on that background in both themes.
     /// </summary>
@@ -180,6 +218,30 @@ public sealed class CensioThemeTests
     private static MudColor ReadColor(Palette palette, string colorName)
     {
         return (MudColor)typeof(Palette).GetProperty(colorName)!.GetValue(palette)!;
+    }
+
+    /// <summary>
+    /// Composes a translucent colour over an opaque background.
+    /// </summary>
+    /// <param name="source">The colour on top</param>
+    /// <param name="opacity">The opacity of the colour on top, from 0 to 1</param>
+    /// <param name="background">The opaque colour below</param>
+    /// <returns>The opaque colour shown, each channel rounded to a byte</returns>
+    private static MudColor Compose(MudColor source, double opacity, MudColor background)
+    {
+        return new MudColor(Blend(source.R, opacity, background.R), Blend(source.G, opacity, background.G), Blend(source.B, opacity, background.B), byte.MaxValue);
+    }
+
+    /// <summary>
+    /// Blends one colour channel over another.
+    /// </summary>
+    /// <param name="source">The channel on top</param>
+    /// <param name="opacity">The opacity of the channel on top, from 0 to 1</param>
+    /// <param name="background">The channel below</param>
+    /// <returns>The blended channel</returns>
+    private static byte Blend(byte source, double opacity, byte background)
+    {
+        return (byte)Math.Round((source * opacity) + (background * (1 - opacity)));
     }
 
     /// <summary>

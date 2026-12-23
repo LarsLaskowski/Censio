@@ -45,7 +45,7 @@ on GitHub. The content and states are in [`server.md`](../areas/server.md), the 
   as record 0006 says. Accepted: `/regions` shows the same, and access stays the deployment's decision (records 0006 and 0085).
 - The guide link is the first link of the web UI to another site. It names the branch `main`, so an older server links to a newer
   guide, and the guide's two headings `Companion` must keep their number and order; a test pins them.
-- The Companion banner is the data pages' own, with warning colours no contrast test covers; a follow-up issue checks them.
+- The Companion banner is the data pages' own; its warning colours are in [`web-ui.md`](../areas/web-ui.md), *Contrast*.
 - A profile can be named like the version line, so on `/` a text from outside never stands in a bare paragraph: its element
   carries a class, which the release check's expression does not match.
 - Restyling the version line needs a change of the release check first.
