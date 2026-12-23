@@ -128,6 +128,39 @@ None: a local fix that follows an existing pattern and touches no guarantee.
 
 ## Out of scope / follow-ups
 
-- A disposal **during** a write still ends that send with `ConnectionLost`, and a send whose caller never cancels
-  after the disposal still ends with `NoAnswer` after 30 seconds. Both exist today, differ from the issue's case and
+- A disposal **before or during** a write (before: `_lifetime.Token` throws `ObjectDisposedException` once the
+  lifetime is disposed) still ends that send with `ConnectionLost`, and a send whose caller never cancels
+  after the disposal still ends with `NoAnswer` after 30 seconds. All exist today, differ from the issue's case and
   are not reached by today's callers (fact 6); no follow-up issue.
+
+## Challenge notes
+
+The plan holds up: root cause, fix and the forced-order test are right. There are three minor objections and no major ones.
+
+**What I ran**
+- I built the planned test and `HoldPassedSends` in a scratch copy of HEAD (since deleted), with analyzers off, and ran it 5 times each way, together with the existing test.
+- Unfixed code: the new test failed 5 of 5. The existing test passed each time.
+- With only `_sendLock.Dispose()` removed: both tests passed 5 of 5.
+- I did not re-run the analyzer gate, so fact 8 is taken from the plan.
+
+**What I checked by reading**
+- **Fact 6 holds.** `LiveSender.SendLoopAsync` awaits every client send directly. The `WhenAny` at `LiveSender.cs:1676` does not include a send. `AttemptAsync` disposes in its `finally`, and so does `PipeReplayRunner.RunSendingAsync`.
+- **Fact 5 holds.** After the release only the caller's token, the time provider and local sources are used, and `EndLifetime` catches `ObjectDisposedException`.
+- **No sibling defect found in the server's `IngestSession`.** `EndAsync` awaits `_timeoutClose` and `_stoppingClose` before the session's `using` in `IngestEndpoint.cs:142` disposes its lock.
+
+**Objections**
+
+1. **minor (Tester): the red run does not show `ConnectionLost`.**
+   - Evidence: the plan expects `OperationCanceledException` first and asserts `Failure` and `Failed` afterwards. On the unfixed code all 5 failures read only "Expected exception of type OperationCanceledException (or derived) but no exception was thrown". The AC1 assertions were never reached, so the quoted message does not confirm fact 2 (`ConnectionLost`).
+   - Instruction: in `IngestClientDisposeBeforeSendContinuesRecordsNoFailure`, let the send end first and keep its outcome. Then assert that `Failure` is `null` and `Failed` was not raised, before asserting that the caller's cancellation was rethrown. The step 5 failure message must name the recorded `ConnectionLost`.
+   - Why minor: the test already fails and passes in the right places; only the evidence is weaker than the plan says.
+
+2. **minor (Tester): `HoldPassedSends` can hang the disposal if a status send is held.**
+   - Evidence: the plan holds "every following message send" and ignores the token and `Abort`. Status sends go through the same `socket.SendAsync` (`SendStatusAsync`), and `DisposeAsync` awaits `_statusSend`. A held status send would therefore block the disposal until `ReleaseSends`.
+   - Instruction: say in the XML documentation of `HoldPassedSends` that a held status send blocks the client's disposal until `ReleaseSends`. Do not call `NotifyState` in the new test after the hold starts.
+   - Why minor: the planned test sends no status, so it only affects later users of the mode.
+
+3. **minor (Lead's document, exact edit): *Out of scope* omits a third order with the same symptom.**
+   - Evidence: `SendCoreAsync` yields (`await Task.Yield()`) before it reads `_lifetime.Token` at `IngestClient.cs:629`. If the disposal finishes in between, `_lifetime` is disposed, the read throws `ObjectDisposedException`, and the general `catch` records `ConnectionLost`. A caller's cancellation is lost there too. The fix does not change this. I found it by reading, not by running it.
+   - Instruction: in `plan.md`, *Out of scope / follow-ups*, replace "A disposal **during** a write still ends that send with `ConnectionLost`" with "A disposal **before or during** a write (before: `_lifetime.Token` throws `ObjectDisposedException` once the lifetime is disposed) still ends that send with `ConnectionLost`". Also replace "Both exist today, differ" with "All exist today, differ".
+   - Why minor: the issue covers only a send that finishes its write, and no caller today reaches this order.
