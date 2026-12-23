@@ -48,6 +48,7 @@ public sealed class IngestClient : IAsyncDisposable
     /// <summary>
     /// The lock that lets one message at a time be written to the socket.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213", Justification = "The semaphore is never waited on through its handle, so it holds nothing to dispose; a send may release it after the disposal")]
     private readonly SemaphoreSlim _sendLock = new(1, 1);
 
     /// <summary>
@@ -863,7 +864,6 @@ public sealed class IngestClient : IAsyncDisposable
 
         socket?.Dispose();
         _lifetime.Dispose();
-        _sendLock.Dispose();
     }
 
     #endregion // IAsyncDisposable
