@@ -230,10 +230,8 @@ release.
 
 To release, an administrator of the repository (only administrators can create `v*` tags, see below):
 
-1. Check the pull requests merged since the last release: each carries its label (*Submitting a pull request* above and the list at the end of this section); before the
-   release `v1.0.0`, give every documentation-only pull request merged since `v0.5.0` the label `documentation`. Check
-   that the entry "Updating from <version>" of the user guide's *Recreate and update* (and the German
-   *Neu erstellen und aktualisieren*) still matches `main`.
+1. Check the pull requests merged since the last release: each carries its label (*Submitting a pull request* above and the list at the end of this section). Check
+   that the user guide's *Recreate and update* (and the German *Neu erstellen und aktualisieren*) still matches `main`.
 2. On GitHub, *Releases*, *Draft a new release*; create the new tag `vX.Y.Z` on the target `main`.
 3. Choose *Generate release notes* and read the text; the categories are those of `.github/release.yml`.
 4. Under *Release label* choose *Pre-release* (not *Latest*), and publish.
@@ -339,9 +337,8 @@ Limits and rules:
   re-run leaves one block with that run's values. Releasing a lower version is not supported while a higher
   `v*` tag exists: its run is refused. A failed release cannot be completed after a higher tag was created.
 - The run uses the commit's `Release` workflow, so it can run for real only after it is merged; the first release was
-  `v0.1.0`. The job `notes` and the step `Check the attached ZIP` run for real first at the release `v1.0.0`; until
-  then only `release-check-test.sh` has run their commands (not yet tried: that GitHub sets the asset digest right
-  after the upload, which the 5 reads are meant to absorb).
+  `v0.1.0`. The job `notes` and the step `Check the attached ZIP` first ran for real at the release `v1.0.0`, and both
+  passed: GitHub had set the asset digest within the 5 reads.
 - The website rebuild (`notify-website.yml`) starts when the release is published, before the run has written the block.
 
 Every assembly of the solution gets its version from the build property `Version` (`-p:Version=<v>`, default
