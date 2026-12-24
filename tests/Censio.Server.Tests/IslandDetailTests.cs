@@ -1619,7 +1619,7 @@ public sealed class IslandDetailTests
 
         Assert.AreEqual(text, page.Find("h2#trade-routes").NextElementSibling?.TextContent.Trim(), "The section should say that no route stops here");
         Assert.HasCount(1, page.FindAll("table"), "Only the goods table should be shown");
-        Assert.AreEqual(cell, PageTestHost.Rows(page).Single()[^1], "The good in deficit should show that no route delivers it");
+        Assert.AreEqual(cell, PageTestHost.Rows(page).Single()[^2], "The good in deficit should show that no route delivers it");
     }
 
     /// <summary>
@@ -1648,7 +1648,7 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
-    /// The goods table's last column names deliveries of goods in deficit only: the cell of a good with a surplus, a delta
+    /// The goods table's column of deliveries, the one before the last, names deliveries of goods in deficit only: the cell of a good with a surplus, a delta
     /// that rounds to zero or no delta is empty, and no route shows in the text colour.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
@@ -1674,9 +1674,9 @@ public sealed class IslandDetailTests
 
         var goods = page.FindAll("table")[0];
 
-        Assert.AreEqual("Delivered by", goods.QuerySelectorAll("th")[^1].TextContent.Trim(), "The deliveries should be the last column");
-        Assert.AreSequenceEqual(PageTestHost.Expect("No route", string.Empty, string.Empty, string.Empty), [.. goods.QuerySelectorAll("tbody tr").Select(row => row.QuerySelectorAll("td")[^1].TextContent.Trim())], "Only the good in deficit should have a text");
-        Assert.AreEqual("none", PageTestHost.Colour(goods.QuerySelector("tbody tr td:last-child")!), "No route should show in the text colour");
+        Assert.AreEqual("Delivered by", goods.QuerySelectorAll("th")[^2].TextContent.Trim(), "The deliveries should be the column before the last");
+        Assert.AreSequenceEqual(PageTestHost.Expect("No route", string.Empty, string.Empty, string.Empty), [.. goods.QuerySelectorAll("tbody tr").Select(row => row.QuerySelectorAll("td")[^2].TextContent.Trim())], "Only the good in deficit should have a text");
+        Assert.AreEqual("none", PageTestHost.Colour(goods.QuerySelector("tbody tr td:nth-last-child(2)")!), "No route should show in the text colour");
     }
 
     /// <summary>
@@ -1839,7 +1839,156 @@ public sealed class IslandDetailTests
         // Assert
         await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(PageTestHost.Expect($"Far north|{PageTestHost.IslandAddress(_profile, Session, 2)}"), PageTestHost.Links(page.FindAll("table")[0].QuerySelectorAll("tbody td:last-child a[href*='/islands/']")), "The source should link to its island's page");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"Far north|{PageTestHost.IslandAddress(_profile, Session, 2)}"), PageTestHost.Links(page.FindAll("table")[0].QuerySelectorAll("tbody td:nth-last-child(2) a[href*='/islands/']")), "The source should link to its island's page");
+    }
+
+    /// <summary>
+    /// With trade routes that carry goods, and with a set without a route, the goods table ends with the column of the
+    /// deliveries and then the one of the destinations.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="hasRoutes">Whether the latest set holds a route with goods</param>
+    /// <param name="headers">The last two headers</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(UiLanguage.English, true, "Delivered by|Delivered to")]
+    [DataRow(UiLanguage.German, true, "Geliefert von|Geliefert an")]
+    [DataRow(UiLanguage.English, false, "Delivered by|Delivered to")]
+    [DataRow(UiLanguage.German, false, "Geliefert von|Geliefert an")]
+    public async Task IslandDetailDeliveredToIsLastColumn(UiLanguage language, bool hasRoutes, string headers)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), hasRoutes ? [CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [1001], []), CreateStation(Session, 2, [], [1001]))] : []);
+
+        // Act
+        var page = RenderIsland(host, language);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("h2#trade-routes").Count == 1, PageTestHost.WaitBound);
+
+        Assert.AreEqual(headers, string.Join('|', page.FindAll("table")[0].QuerySelectorAll("th").TakeLast(2).Select(cell => cell.TextContent.Trim())), "The destinations should follow the deliveries as the last column");
+    }
+
+    /// <summary>
+    /// A good a route loads here names the route in the column of the destinations whatever its balance; the column of the
+    /// deliveries keeps its content.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task IslandDetailDeliveredToFilledForEveryBalance()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host,
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1002, 3f, 1f, 2f, 1, 100f),
+                                   PageTestHost.Entry(1003, 1f, 1f, -0.001f, 1, 100f),
+                                   PageTestHost.Entry(1004, 1f, 1f, null, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [1001, 1002, 1003, 1004], []), CreateStation(Session, 2, [], [1001, 1002, 1003, 1004])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Calm to Far north", "Calm to Far north", "Calm to Far north", "Calm to Far north"), GoodsColumn(page, 1), "Every good loaded here should name the route");
+        Assert.AreSequenceEqual(PageTestHost.Expect("No route", string.Empty, string.Empty, string.Empty), GoodsColumn(page, 2), "The column of the deliveries should keep its content");
+    }
+
+    /// <summary>
+    /// A good listed twice shows the routes that take it away in its first row only, while the deliveries stay in both.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task IslandDetailDeliveredToOnlyInFirstRowOfGood()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f), PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile,
+                                    _latestTick.AddSeconds(10),
+                                    CreateRoute(1, "Brings", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])),
+                                    CreateRoute(2, "Takes", 0, CreateStation(Session, 1, [1001], []), CreateStation(OtherSession, 1, [], [1001])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Takes to Far", string.Empty), GoodsColumn(page, 1), "Only the first row of the good should name the taking route");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Brings from Far north", "Brings from Far north"), GoodsColumn(page, 2), "Both rows should name the delivering route");
+    }
+
+    /// <summary>
+    /// The column of the destinations follows a new set of trade routes and a language switch without a reload.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC8")]
+    public async Task IslandDetailDeliveredToFollowsMessageAndLanguage()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, 1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "First", 0, CreateStation(Session, 1, [1001], []), CreateStation(Session, 2, [], [1001])));
+
+        var layout = RenderIslandInFrame(host);
+
+        await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("First to Far north"), GoodsColumn(layout, 1), "The first set should be shown"), PageTestHost.WaitBound);
+
+        // Act
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(20), CreateRoute(2, "Second", 0, CreateStation(Session, 1, [1001], []), CreateStation(Session, 2, [], [1001])));
+        await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Second to Far north"), GoodsColumn(layout, 1), "The new set should be shown"), PageTestHost.WaitBound);
+        await layout.Find("button[aria-label='Language']").ClickAsync(new MouseEventArgs());
+        await layout.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == "Deutsch").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Second nach Far north"), GoodsColumn(layout, 1), "The column should follow the language"), PageTestHost.WaitBound);
+
+        Assert.AreEqual("Geliefert an", layout.FindAll("table")[0].QuerySelectorAll("th")[^1].TextContent.Trim(), "The heading should follow the language");
+    }
+
+    /// <summary>
+    /// An unloading island the server learns with a later tick becomes a link without a reload.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC8")]
+    public async Task IslandDetailDeliveredToIslandBecomesLinkWithTick()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, 1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [1001], []), CreateStation(Session, 2, [], [1001]), CreateStation(Session, 9, [], [1001])));
+
+        var known = $"Far north|{PageTestHost.IslandAddress(_profile, Session, 2)}";
+        var learned = $"South cape|{PageTestHost.IslandAddress(_profile, Session, 9)}";
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(known), OutgoingIslandLinks(page), "Only the known island should be a link"), PageTestHost.WaitBound);
+
+        // Act
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                     20,
+                                                     PageTestHost.Island(Session, 1, "Isle A", PageTestHost.Entry(1001, 1f, 2f, 1f, 1, 100f)),
+                                                     PageTestHost.Island(Session, 2, "Far north", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f)),
+                                                     PageTestHost.Island(Session, 9, "South cape", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f))));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(known, learned), OutgoingIslandLinks(page), "The island should become a link with the tick"), PageTestHost.WaitBound);
+        Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "The update should not navigate or reload");
     }
 
     /// <summary>
@@ -1922,9 +2071,9 @@ public sealed class IslandDetailTests
         var tables = page.FindAll("table");
 
         Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Far north → Island 3245/9/0 → Isle A|Good 1001"), DescribeTable(tables[1]), "The unknown station should show its fallback name");
-        Assert.Contains("Island 3245/9/0", tables[0].QuerySelector("tbody td:last-child")!.TextContent, "The unknown source should show its fallback name");
+        Assert.Contains("Island 3245/9/0", tables[0].QuerySelector("tbody td:nth-last-child(2)")!.TextContent, "The unknown source should show its fallback name");
         Assert.AreSequenceEqual(PageTestHost.Expect(address), PageTestHost.Links(tables[1].QuerySelectorAll("tbody td:nth-child(7) a")), "Only the known station should be a link");
-        Assert.AreSequenceEqual(PageTestHost.Expect(address), PageTestHost.Links(tables[0].QuerySelectorAll("tbody td:last-child a[href*='/islands/']")), "Only the known source should be a link");
+        Assert.AreSequenceEqual(PageTestHost.Expect(address), PageTestHost.Links(tables[0].QuerySelectorAll("tbody td:nth-last-child(2) a[href*='/islands/']")), "Only the known source should be a link");
     }
 
     /// <summary>
@@ -2474,7 +2623,30 @@ public sealed class IslandDetailTests
     /// <returns>The links</returns>
     private static List<string> DeliveryIslandLinks(IRenderedComponent<IslandDetail> page)
     {
+        return PageTestHost.Links(page.FindAll("table")[0].QuerySelectorAll("tbody td:nth-last-child(2) a[href*='/islands/']"));
+    }
+
+    /// <summary>
+    /// Describes the island links of the cells of the routes that take a good away, the last column of the goods table.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The links</returns>
+    private static List<string> OutgoingIslandLinks(IRenderedComponent<IslandDetail> page)
+    {
         return PageTestHost.Links(page.FindAll("table")[0].QuerySelectorAll("tbody td:last-child a[href*='/islands/']"));
+    }
+
+    /// <summary>
+    /// Gives the texts of a column of the goods table, counted from the end, white space collapsed.
+    /// </summary>
+    /// <typeparam name="TComponent">The type of the rendered component</typeparam>
+    /// <param name="component">The rendered component</param>
+    /// <param name="fromEnd">The position of the column from the end, 1 for the last</param>
+    /// <returns>The texts</returns>
+    private static List<string> GoodsColumn<TComponent>(IRenderedComponent<TComponent> component, int fromEnd)
+        where TComponent : IComponent
+    {
+        return [.. component.FindAll("table")[0].QuerySelectorAll($"tbody td:nth-last-child({fromEnd})").Select(cell => string.Join(' ', cell.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))];
     }
 
     /// <summary>

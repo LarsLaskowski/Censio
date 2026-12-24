@@ -783,6 +783,150 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// A route that loads a good at the shown island takes it away whatever the balance of the good: in deficit, with a delta
+    /// of zero, in surplus and without a delta.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public void ProfileViewBuilderOutgoingDeliveryIgnoresBalance()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Shown", Entry(1001, 1, -1f), Entry(1002, 1, 0f), Entry(1003, 1, 1f), Entry(1004, 1, null)), TickIsland(10, 2, "A", Entry(1, 1, 1f))));
+        var withRoutes = WithRoutes(state, TradeRoute(1, "R", 0, 0, GoodsStation(10, 1, [1001, 1002, 1003, 1004], []), GoodsStation(10, 2, [], [1001, 1002, 1003, 1004])));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("1 to 10/2/0", "1 to 10/2/0", "1 to 10/2/0", "1 to 10/2/0"), [.. Enumerable.Range(1001, 4).SelectMany(product => DescribeDestinations(view, product))], "Each good should be taken away by the route, whatever its balance");
+    }
+
+    /// <summary>
+    /// A route that loads a good at the shown island is named once, with each other island that unloads it once in station
+    /// order: the shown island is no destination, and a route no other island unloads the good for has no destination.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public void ProfileViewBuilderOutgoingDeliveryNamesIslandsOnce()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Shown", Entry(1001, 1, 1f)), TickIsland(10, 2, "A", Entry(1, 1, 1f)), TickIsland(10, 3, "B", Entry(1, 1, 1f))));
+        var withRoutes = WithRoutes(state,
+                                    TradeRoute(1,
+                                               "Takes",
+                                               0,
+                                               0,
+                                               GoodsStation(10, 3, [], [1001, 1001]),
+                                               GoodsStation(10, 1, [1001, 1001], [1001]),
+                                               GoodsStation(10, 2, [], [1001]),
+                                               GoodsStation(10, 3, [], [1001]),
+                                               GoodsStation(10, 1, [1001], [])),
+                                    TradeRoute(2, "Nowhere", 0, 0, GoodsStation(10, 1, [1001], [1001])));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("1 to 10/3/0,10/2/0", "2 to "), DescribeDestinations(view, 1001), "Each taking route should be named once with its other unloading islands once in station order");
+    }
+
+    /// <summary>
+    /// Only a route that loads the good at the shown island takes it away, not one that only unloads it there.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public void ProfileViewBuilderOutgoingDeliveryNeedsLoadHere()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Shown", Entry(1001, 1, 1f)), TickIsland(10, 2, "A", Entry(1, 1, 1f))));
+        var withRoutes = WithRoutes(state,
+                                    TradeRoute(1, "Only unloads", 0, 0, GoodsStation(10, 2, [1001], [1001]), GoodsStation(10, 1, [], [1001])),
+                                    TradeRoute(2, "Loads", 0, 0, GoodsStation(10, 1, [1001], []), GoodsStation(10, 2, [], [1001])));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("2 to 10/2/0"), DescribeDestinations(view, 1001), "Only the route that loads the good here should take it away");
+    }
+
+    /// <summary>
+    /// A good loaded here that has no row (the tick lacks it, or it is past the shown rows) has no destination, and the rows
+    /// stay as they are.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public void ProfileViewBuilderOutgoingDeliveryOnlyForShownRows()
+    {
+        // Arrange
+        var entries = Enumerable.Range(1, ProfileView.MaxRows + 1).Select(product => Entry(product, 1, 1f)).ToArray();
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Shown", entries), TickIsland(10, 2, "A", Entry(1, 1, 1f))));
+        int[] loaded = [1, ProfileView.MaxRows + 1, 9999];
+        var withRoutes = WithRoutes(state, TradeRoute(1, "R", 0, 0, GoodsStation(10, 1, loaded, []), GoodsStation(10, 2, [], loaded)));
+
+        List<int> expected = [1];
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        Assert.AreSequenceEqual(expected, [.. view.TradeRoutes?.OutgoingDeliveries?.Keys ?? []], "Only the shown good should have a destination");
+        Assert.HasCount(ProfileView.MaxRows, view.Rows, "No row should be added for a good loaded here");
+    }
+
+    /// <summary>
+    /// A destination of a good taken away is the stop of its route's own stations, under the island name string of the state,
+    /// and the route is the view's own.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public void ProfileViewBuilderOutgoingDeliverySharesStopsAndNames()
+    {
+        // Arrange
+        var name = string.Concat("Sep", "at");
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Shown", Entry(1001, 1, 1f))), ListedIsland(10, 2, name));
+        var withRoutes = WithRoutes(state, TradeRoute(1, "R", 0, 0, GoodsStation(10, 1, [1001], []), GoodsStation(10, 2, [], [1001])));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        var delivery = view.TradeRoutes?.OutgoingDeliveries?[1001].Single();
+
+        Assert.IsNotNull(delivery, "The good should be taken away, or the test would prove less");
+        Assert.AreSame(view.TradeRoutes!.Routes.Single(), delivery.Route, "The destination should hold the route of the view");
+        Assert.AreSame(delivery.Route.Stations[1], delivery.Islands.Single(), "The destination should be the stop of the route's own stations");
+        Assert.AreSame(name, delivery.Islands.Single().Name, "The destination should be named by the state's string, not a copy");
+    }
+
+    /// <summary>
+    /// The routes and islands of both columns together are at most the goods the set loads and unloads, station by station,
+    /// also with every good repeated at its station; in this set each is named by one of the columns.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public void ProfileViewBuilderDeliveriesStayWithinGoodsOfSet()
+    {
+        // Arrange
+        int[] repeated = [1001, 1001, 1002, 1002];
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Shown", Entry(1001, 1, -1f), Entry(1002, 1, -1f)), TickIsland(10, 2, "A", Entry(1, 1, 1f))));
+        var withRoutes = WithRoutes(state,
+                                    TradeRoute(1, "A", 0, 0, GoodsStation(10, 1, repeated, repeated), GoodsStation(10, 2, repeated, repeated)),
+                                    TradeRoute(2, "B", 0, 0, GoodsStation(10, 1, repeated, repeated), GoodsStation(10, 2, repeated, repeated)));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        var incoming = view.TradeRoutes?.Deliveries?.Values.AsEnumerable() ?? [];
+        var outgoing = view.TradeRoutes?.OutgoingDeliveries?.Values.AsEnumerable() ?? [];
+        var named = incoming.Concat(outgoing).SelectMany(deliveries => deliveries).Sum(delivery => 1 + delivery.Islands.Count);
+
+        // 2 routes x 2 stations x (2 distinct loads + 2 distinct unloads)
+        Assert.AreEqual(16, named, "Each route and island named should stand for a different good of a station");
+    }
+
+    /// <summary>
     /// On the trade routes page's view, each route holds the distinct product GUIDs its stations load or unload in station
     /// order without GUID 0, and the set holds one good per distinct GUID with its name, fallback and stored icon.
     /// </summary>
@@ -1376,9 +1520,29 @@ public sealed class ProfileViewBuilderTests
     /// <returns>The lines</returns>
     private static List<string> DescribeDeliveries(ProfileView view, int productGuid)
     {
-        var deliveries = view.TradeRoutes?.Deliveries?.GetValueOrDefault(productGuid) ?? [];
+        return DescribeRouteIslands(view.TradeRoutes?.Deliveries?.GetValueOrDefault(productGuid), "from");
+    }
 
-        return [.. deliveries.OrderBy(delivery => delivery.Route.Id).Select(delivery => $"{delivery.Route.Id} from {string.Join(',', delivery.Islands.Select(source => DescribeKey(source.Island)))}")];
+    /// <summary>
+    /// Describes the routes that take a good away, ordered by route ID, each with its destinations in their order.
+    /// </summary>
+    /// <param name="view">The view</param>
+    /// <param name="productGuid">The product GUID</param>
+    /// <returns>The lines</returns>
+    private static List<string> DescribeDestinations(ProfileView view, int productGuid)
+    {
+        return DescribeRouteIslands(view.TradeRoutes?.OutgoingDeliveries?.GetValueOrDefault(productGuid), "to");
+    }
+
+    /// <summary>
+    /// Describes routes of a good, ordered by route ID, each with its islands in their order.
+    /// </summary>
+    /// <param name="deliveries">The routes, or <see langword="null" /></param>
+    /// <param name="word">The word between the route and its islands</param>
+    /// <returns>The lines</returns>
+    private static List<string> DescribeRouteIslands(IReadOnlyList<RouteDelivery>? deliveries, string word)
+    {
+        return [.. (deliveries ?? []).OrderBy(delivery => delivery.Route.Id).Select(delivery => $"{delivery.Route.Id} {word} {string.Join(',', delivery.Islands.Select(stop => DescribeKey(stop.Island)))}")];
     }
 
     /// <summary>

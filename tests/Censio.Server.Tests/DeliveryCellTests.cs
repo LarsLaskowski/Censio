@@ -304,6 +304,133 @@ public sealed class DeliveryCellTests
     }
 
     /// <summary>
+    /// A route that takes the good away is named with the islands it unloads it at after <c>to</c> or <c>nach</c>, and no link
+    /// holds a separator or that word.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="line">The line of the route</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(UiLanguage.English, "A to Sepat, Latium")]
+    [DataRow(UiLanguage.German, "A nach Sepat, Latium")]
+    public async Task DeliveryCellOutgoingNamesRouteThenIslands(UiLanguage language, string line)
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+
+        // Act
+        var cell = RenderOutgoing(context, language, Delivery(1, "A", 0, 0, PageTestHost.Stop(1, "Sepat"), PageTestHost.Stop(2, "Latium")));
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect(line), RouteBlocks(cell), "The route should be followed by the islands it unloads at");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Sepat", "Latium"), [.. cell.FindAll(IslandLinkSelector).Select(link => link.TextContent)], "Each link should hold one island name and no separator or prefix");
+    }
+
+    /// <summary>
+    /// Without a route that takes the good away the cell is empty, without the text of a good nothing delivers.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(UiLanguage.English)]
+    [DataRow(UiLanguage.German)]
+    public async Task DeliveryCellOutgoingWithoutRouteIsEmpty(UiLanguage language)
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+
+        // Act
+        var cell = RenderOutgoing(context, language);
+
+        // Assert
+        Assert.AreEqual(string.Empty, Normalize(string.Concat(cell.Nodes.Select(node => node.TextContent))), "The cell should have no text");
+        Assert.IsEmpty(cell.FindAll("*"), "The cell should have no element");
+    }
+
+    /// <summary>
+    /// Of more than three routes that take the good away the first three of the trade routes page's order are named, each with
+    /// the islands it unloads at, then the number of the others.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="zulu">The first block</param>
+    /// <param name="echo">The second block</param>
+    /// <param name="beta">The third block</param>
+    /// <param name="more">The text of the others</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow(UiLanguage.English, "Zulu to Sepat", "Echo to Island 20/3/0, Sepat", "Beta to Sepat", "and 2 more")]
+    [DataRow(UiLanguage.German, "Zulu nach Sepat", "Echo nach Insel 20/3/0, Sepat", "Beta nach Sepat", "und 2 weitere")]
+    public async Task DeliveryCellOutgoingShowsThreeRoutesThenCount(UiLanguage language, string zulu, string echo, string beta, string more)
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        var sepat = PageTestHost.Stop(1, "Sepat");
+        RouteDelivery[] deliveries = [
+                                         Delivery(1, "Calm", 0, 0, sepat),
+                                         Delivery(2, "Zulu", 1, 0, sepat),
+                                         Delivery(3, "Beta", 0, 0, sepat),
+                                         Delivery(4, "Delta", 0, 0, sepat),
+                                         Delivery(5, "Echo", 0, 1, PageTestHost.Stop(3, null), sepat)
+                                     ];
+
+        // Act
+        var cell = RenderOutgoing(context, language, deliveries);
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect(zulu, echo, beta, more), RouteBlocks(cell), "The first three routes in page order should be named, then the others counted");
+    }
+
+    /// <summary>
+    /// An island the server knows is a link and an unknown one plain text, a route without a name shows the fallback, and
+    /// names that look like markup are text.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="first">The line of the unnamed route</param>
+    /// <param name="second">The line of the route with a markup name</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(UiLanguage.English, "Unnamed route to <img src=x>, Island 20/3/0", "<b>R</b> to Sepat")]
+    [DataRow(UiLanguage.German, "Unbenannte Route nach <img src=x>, Insel 20/3/0", "<b>R</b> nach Sepat")]
+    public async Task DeliveryCellOutgoingKnownIslandLinksUnknownIsPlainText(UiLanguage language, string first, string second)
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        RouteDelivery[] deliveries = [
+                                         Delivery(1, string.Empty, 1, 0, PageTestHost.Stop(1, "<img src=x>"), PageTestHost.Stop(3, null)),
+                                         Delivery(2, "<b>R</b>", 0, 0, PageTestHost.Stop(2, "Sepat"))
+                                     ];
+
+        // Act
+        var cell = RenderOutgoing(context, language, deliveries);
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect(first, second), RouteBlocks(cell), "The names and fallbacks should appear as text");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"<img src=x>|{PageTestHost.IslandAddress(_profile, 20, 1)}", $"Sepat|{PageTestHost.IslandAddress(_profile, 20, 2)}"), PageTestHost.Links(cell.FindAll(IslandLinkSelector)), "Only the known islands should be links");
+        Assert.IsEmpty(cell.FindAll("b, img"), "No name should become markup");
+    }
+
+    /// <summary>
+    /// Renders the cell of the routes that take a good away.
+    /// </summary>
+    /// <param name="context">The context</param>
+    /// <param name="language">The language shown</param>
+    /// <param name="deliveries">The deliveries</param>
+    /// <returns>The rendered cell</returns>
+    private static IRenderedComponent<DeliveryCell> RenderOutgoing(BunitContext context, UiLanguage language, params RouteDelivery[] deliveries)
+    {
+        return context.Render<DeliveryCell>(parameters => parameters.Add(cell => cell.ProfileId, _profile)
+                                                                    .Add(cell => cell.IsOutgoing, true)
+                                                                    .Add(cell => cell.Deliveries, deliveries)
+                                                                    .Add(cell => cell.Addresses, new IslandAddresses(_profile, null))
+                                                                    .Add(cell => cell.Language, language)
+                                                                    .Add(cell => cell.Texts, UiTexts.For(language)));
+    }
+
+    /// <summary>
     /// Renders the cell with the addresses of the profile.
     /// </summary>
     /// <param name="context">The context</param>
