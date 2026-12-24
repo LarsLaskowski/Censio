@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 
 using Censio.Server.Components;
 
@@ -112,6 +112,180 @@ public sealed class TradeRoutesTableTests
     }
 
     /// <summary>
+    /// The goods column is last, headed in the language shown, and a route's cell lists its goods by name, separated by
+    /// commas.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="header">The header of the column</param>
+    /// <param name="cell">The text of the route's cell</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(UiLanguage.English, "Goods", "Clay, Wood")]
+    [DataRow(UiLanguage.German, "Waren", "Holz, Lehm")]
+    public async Task TradeRoutesTableGoodsColumnIsLastAndListsEachGoodOnce(UiLanguage language, string header, string cell)
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        TradeRouteView[] routes = [RouteWithGoods(1, 7, 9)];
+
+        // Act
+        var table = RenderWithGoods(context, routes, language, PageTestHost.Item(7, "Wood", "Holz"), PageTestHost.Item(9, "Clay", "Lehm"));
+
+        // Assert
+        Assert.AreEqual(header, table.FindAll("thead th")[^1].TextContent.Trim(), "The goods column should be the last one");
+        Assert.HasCount(8, table.FindAll("tbody td"), "The row should hold one cell for the goods after the stations");
+        Assert.AreEqual(cell, table.FindAll("tbody td")[^1].TextContent.Trim(), "The cell should list each good once");
+    }
+
+    /// <summary>
+    /// The goods are plain links that hold one name each and no separator, in a cell that carries the class of the station
+    /// links.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task TradeRoutesTableGoodLinksHoldNoSeparatorAndCarryStyleClass()
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        TradeRouteView[] routes = [RouteWithGoods(1, 7, 9)];
+
+        // Act
+        var table = RenderWithGoods(context, routes, UiLanguage.English, PageTestHost.Item(7, "Wood", "Holz"), PageTestHost.Item(9, "Clay", "Lehm"));
+
+        // Assert
+        var cell = table.Find("tbody td:nth-child(8)");
+        var links = cell.QuerySelectorAll("a").ToList();
+
+        Assert.AreSequenceEqual(PageTestHost.Expect($"Clay|{PageTestHost.GoodAddress(_profile, 9)}", $"Wood|{PageTestHost.GoodAddress(_profile, 7)}"), PageTestHost.Links(links), "Each link should hold one good's name and address");
+        Assert.AreSequenceEqual(PageTestHost.Expect("href", "href"), [.. links.SelectMany(link => link.Attributes.Select(attribute => attribute.Name))], "Each link should be a plain anchor");
+        Assert.AreEqual("Clay, Wood", cell.TextContent.Trim(), "The separator should lie between the links");
+        Assert.Contains("censio-island-links", cell.ClassList, "The goods cell should carry the class of the station links");
+    }
+
+    /// <summary>
+    /// All links of a good hold the same address instance.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task TradeRoutesTableSharesOneAddressPerGood()
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        await using var renderer = new FrameRenderer(context.Services);
+        TradeRouteView[] routes = [RouteWithGoods(1, 7), RouteWithGoods(2, 7)];
+        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+                                                      {
+                                                          [nameof(TradeRoutesTable.Routes)] = routes,
+                                                          [nameof(TradeRoutesTable.GoodLinks)] = PageTestHost.GoodLinks(_profile, routes, UiLanguage.English, PageTestHost.Item(7, "Wood", "Holz"))
+                                                      });
+
+        // Act
+        var strings = await renderer.RenderStringsAsync<TradeRoutesTable>(parameters);
+
+        // Assert
+        var links = strings.Where(text => text.Contains("/goods/", StringComparison.Ordinal)).ToList();
+
+        Assert.HasCount(2, links, "Each route should hold one link of the good");
+        Assert.AreSame(links[0], links[1], "Both links of the good should hold one address instance");
+    }
+
+    /// <summary>
+    /// A route without goods in a set with goods shows a dash.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC8")]
+    public async Task TradeRoutesTableRouteWithoutGoodsShowsDash()
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        TradeRouteView[] routes = [RouteWithGoods(1, 7), RouteWithGoods(2)];
+
+        // Act
+        var table = RenderWithGoods(context, routes, UiLanguage.English, PageTestHost.Item(7, "Wood", "Holz"));
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("Wood", "–"), [.. table.FindAll("tbody td:nth-child(8)").Select(cell => cell.TextContent.Trim())], "The route without goods should show a dash");
+    }
+
+    /// <summary>
+    /// A name that looks like markup is text, and two goods of one name are two links.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task TradeRoutesTableGoodNamesAreTextAndEqualNamesTwoLinks()
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        TradeRouteView[] routes = [RouteWithGoods(1, 7, 8, 9)];
+
+        // Act
+        var table = RenderWithGoods(context, routes, UiLanguage.English, PageTestHost.Item(7, "<b>Wood</b>", "Holz"), PageTestHost.Item(8, "Wood", "Holz"), PageTestHost.Item(9, "Wood", "Holz"));
+
+        // Assert
+        string[] expected = [
+                                $"<b>Wood</b>|{PageTestHost.GoodAddress(_profile, 7)}",
+                                $"Wood|{PageTestHost.GoodAddress(_profile, 8)}",
+                                $"Wood|{PageTestHost.GoodAddress(_profile, 9)}"
+                            ];
+
+        Assert.AreSequenceEqual(expected, PageTestHost.Links(table.FindAll("tbody td:nth-child(8) a")), "Each good should be a link with its characters as text");
+        Assert.IsEmpty(table.FindAll("tbody b"), "No name should be rendered as markup");
+    }
+
+    /// <summary>
+    /// A route of 256 stations and 512 goods shows every good.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public async Task TradeRoutesTableShowsEveryGoodOfLargeRoute()
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        var goods = Enumerable.Range(1000, 512).ToArray();
+        TradeRouteStop[] stations = [.. Enumerable.Range(0, 256).Select(index => PageTestHost.Stop((byte)index, "Sepat"))];
+        TradeRouteView[] routes = [PageTestHost.RouteView(1, "A", stations, goods)];
+
+        // Act
+        var table = RenderWithGoods(context, routes, UiLanguage.English, [.. goods.Select(good => PageTestHost.Item(good, $"Good {good}", $"Ware {good}"))]);
+
+        // Assert
+        Assert.AreSequenceEqual([.. goods.Select(good => $"Good {good}")], [.. table.FindAll("tbody td:nth-child(8) a").Select(link => link.TextContent)], "Every good of the route should be shown");
+    }
+
+    /// <summary>
+    /// Renders the table with the goods column of the test profile.
+    /// </summary>
+    /// <param name="context">The context</param>
+    /// <param name="routes">The routes</param>
+    /// <param name="language">The language shown</param>
+    /// <param name="goods">The goods of the view</param>
+    /// <returns>The rendered table</returns>
+    private static IRenderedComponent<TradeRoutesTable> RenderWithGoods(BunitContext context, IReadOnlyList<TradeRouteView> routes, UiLanguage language, params GoodsItem[] goods)
+    {
+        return context.Render<TradeRoutesTable>(parameters => parameters.Add(table => table.Routes, routes)
+                                                                        .Add(table => table.GoodLinks, PageTestHost.GoodLinks(_profile, routes, language, goods))
+                                                                        .Add(table => table.Language, language)
+                                                                        .Add(table => table.Texts, UiTexts.For(language)));
+    }
+
+    /// <summary>
+    /// Creates a route without stations that carries goods.
+    /// </summary>
+    /// <param name="id">The route ID</param>
+    /// <param name="goods">The product GUIDs</param>
+    /// <returns>The route</returns>
+    private static TradeRouteView RouteWithGoods(int id, params int[] goods)
+    {
+        return PageTestHost.RouteView(id, $"R{id}", [], goods);
+    }
+
+    /// <summary>
     /// Renders the table.
     /// </summary>
     /// <param name="context">The context</param>
@@ -146,17 +320,7 @@ public sealed class TradeRoutesTableTests
     /// <returns>The route</returns>
     private static TradeRouteView Route(int id, string name, params TradeRouteStop[] stations)
     {
-        return new TradeRouteView
-               {
-                   Id = id,
-                   Name = name,
-                   Folder = "F",
-                   MajorProblems = 0,
-                   MinorProblems = 0,
-                   Ships = 1,
-                   LostShips = 0,
-                   Stations = stations
-               };
+        return PageTestHost.RouteView(id, name, stations, []);
     }
 
     #endregion // Methods

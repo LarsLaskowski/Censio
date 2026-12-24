@@ -1757,7 +1757,7 @@ public sealed class IslandDetailTests
         await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(20), CreateRoute(2, "Second", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
 
         // Assert
-        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Second|F|1|0|0|0|Far north → Isle A"), DescribeTable(page.FindAll("table")[1]), "The section should show the new set"), PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect("Second|F|1|0|0|0|Far north → Isle A|Good 1001"), DescribeTable(page.FindAll("table")[1]), "The section should show the new set"), PageTestHost.WaitBound);
         await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
 
         Assert.Contains("Second", page.FindAll("table")[0].TextContent, "The delivery should name the new route");
@@ -1921,9 +1921,9 @@ public sealed class IslandDetailTests
 
         var tables = page.FindAll("table");
 
-        Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Far north → Island 3245/9/0 → Isle A"), DescribeTable(tables[1]), "The unknown station should show its fallback name");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Far north → Island 3245/9/0 → Isle A|Good 1001"), DescribeTable(tables[1]), "The unknown station should show its fallback name");
         Assert.Contains("Island 3245/9/0", tables[0].QuerySelector("tbody td:last-child")!.TextContent, "The unknown source should show its fallback name");
-        Assert.AreSequenceEqual(PageTestHost.Expect(address), PageTestHost.Links(tables[1].QuerySelectorAll("tbody td:last-child a")), "Only the known station should be a link");
+        Assert.AreSequenceEqual(PageTestHost.Expect(address), PageTestHost.Links(tables[1].QuerySelectorAll("tbody td:nth-child(7) a")), "Only the known station should be a link");
         Assert.AreSequenceEqual(PageTestHost.Expect(address), PageTestHost.Links(tables[0].QuerySelectorAll("tbody td:last-child a[href*='/islands/']")), "Only the known source should be a link");
     }
 
@@ -1964,10 +1964,119 @@ public sealed class IslandDetailTests
                                          {
                                              Assert.AreSequenceEqual(PageTestHost.Expect(known, learned), SectionStationLinks(page), "The station should become a link with the tick");
                                              Assert.AreSequenceEqual(PageTestHost.Expect(known, learned), DeliveryIslandLinks(page), "The source should become a link with the tick");
-                                             Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Far north → South cape → Isle A"), DescribeTable(page.FindAll("table")[1]), "The shown island should stay in the route as plain text");
+                                             Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Far north → South cape → Isle A|Good 1001"), DescribeTable(page.FindAll("table")[1]), "The shown island should stay in the route as plain text");
                                          },
                                          PageTestHost.WaitBound);
         Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "The update should not navigate or reload");
+    }
+
+    /// <summary>
+    /// The section lists all goods of a route, also those handled only at other islands.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task IslandDetailSectionListsAllGoodsOfRoute()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreCatalogAsync(PageTestHost.GoodEntry(1001, "Wood", "Holz", null), PageTestHost.GoodEntry(1002, "Clay", "Lehm", null));
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [1001]), CreateStation(Session, 2, [1001, 1002], [])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        var table = page.FindAll("table")[1];
+
+        Assert.AreEqual("Goods", table.QuerySelectorAll("th")[^1].TextContent.Trim(), "The goods should be the last column");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Isle A → Far north|Clay, Wood"), DescribeTable(table), "The cell should hold all goods of the route");
+    }
+
+    /// <summary>
+    /// Each good of the section is a link to its result in the goods search.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task IslandDetailSectionGoodsLinkToGoodsResult()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [1001], []), CreateStation(Session, 2, [], [1002])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect($"Good 1001|{PageTestHost.GoodAddress(_profile, 1001)}", $"Good 1002|{PageTestHost.GoodAddress(_profile, 1002)}"), SectionGoodLinks(page), "Each good should link to its result of the profile");
+    }
+
+    /// <summary>
+    /// An open island page shows the goods of a new trade-routes message and the names of a new catalog without a reload.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task IslandDetailMessageAndCatalogUpdateGoods()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreCatalogAsync(PageTestHost.GoodEntry(1001, "Wood", "Holz", null));
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [1001], [])));
+
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Wood", SectionGoodsCell(page), "The page should first show the good"), PageTestHost.WaitBound);
+
+        // Act
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(20), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [1001, 1002], [])));
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Good 1002, Wood", SectionGoodsCell(page), "The page should show the goods of the new message"), PageTestHost.WaitBound);
+        await host.StoreCatalogAsync(PageTestHost.GoodEntry(1001, "Timber", "Holz", null), PageTestHost.GoodEntry(1002, "Clay", "Lehm", null));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Clay, Timber", SectionGoodsCell(page), "The page should show the names of the new catalog"), PageTestHost.WaitBound);
+        Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "The update should not navigate or reload");
+    }
+
+    /// <summary>
+    /// The section's goods column is decided by the whole set: none when the set only holds GUID 0, shown with a dash when
+    /// only a route elsewhere has a good.
+    /// </summary>
+    /// <param name="elsewhereGood">The good of the route that does not stop at the island</param>
+    /// <param name="expected">The headers count and the row of the stopping route</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(0, "7|Calm|F|1|0|0|0|Isle A")]
+    [DataRow(1001, "8|Calm|F|1|0|0|0|Isle A|–")]
+    public async Task IslandDetailGoodsColumnFollowsWholeSet(int elsewhereGood, string expected)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [0], [])), CreateRoute(2, "Elsewhere", 0, CreateStation(Session, 2, [elsewhereGood], [])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        var table = page.FindAll("table")[1];
+
+        Assert.AreEqual(expected, $"{table.QuerySelectorAll("th").Length}|{DescribeTable(table).Single()}", "The whole set should decide the column");
     }
 
     /// <summary>
@@ -2335,7 +2444,27 @@ public sealed class IslandDetailTests
     /// <returns>The links</returns>
     private static List<string> SectionStationLinks(IRenderedComponent<IslandDetail> page)
     {
-        return PageTestHost.Links(page.FindAll("table")[1].QuerySelectorAll("tbody td:last-child a"));
+        return PageTestHost.Links(page.FindAll("table")[1].QuerySelectorAll("tbody td:nth-child(7) a"));
+    }
+
+    /// <summary>
+    /// Gives the text of the goods cell of the first route of the routes section, or nothing without a row or a column.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The text</returns>
+    private static string SectionGoodsCell(IRenderedComponent<IslandDetail> page)
+    {
+        return page.FindAll("table")[1].QuerySelector("tbody td:nth-child(8)")?.TextContent.Trim() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Describes the links of the goods cells of the routes section.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The links</returns>
+    private static List<string> SectionGoodLinks(IRenderedComponent<IslandDetail> page)
+    {
+        return PageTestHost.Links(page.FindAll("table")[1].QuerySelectorAll("tbody td:nth-child(8) a"));
     }
 
     /// <summary>
