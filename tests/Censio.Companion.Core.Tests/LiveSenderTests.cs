@@ -111,7 +111,7 @@ public sealed class LiveSenderTests : IDisposable
     /// <summary>
     /// The log line of an unsupported contract version that is retried.
     /// </summary>
-    private static readonly string[] _versionRefusedLines = ["Live sending refused by the server: server does not support contract version 4; retrying"];
+    private static readonly string[] _versionRefusedLines = ["Live sending failed: server does not support contract version 4; retrying"];
 
     /// <summary>
     /// The log lines of a lost connection followed by a connection.
