@@ -10,7 +10,7 @@ Deutsche Version: [Censio (Deutsch)](#censio-deutsch)
 
 ## Features
 
-- **Live and history:** regions, islands and goods with production, consumption and delta, trade routes, filtered by folder, station and good (the island pages name the routes that deliver a good in deficit), and trend charts over the last hour, day, week or the whole history ([web interface](docs/USER_GUIDE.md#web-interface)).
+- **Live and history:** regions, islands and goods with production, consumption and delta, trade routes, filtered by folder, station and good (the island pages name the routes that deliver a good in deficit and those that take a good away), and trend charts over the last hour, day, week or the whole history ([web interface](docs/USER_GUIDE.md#web-interface)).
 - **Region analysis:** goods balance, efficiency, economics and workforce of a region, and a search for a good across all islands.
 - **Names and icons** of regions and goods in English and German, read from your own game installation.
 - **Two setups:** the Companion hosts the server itself (local mode, no Docker), or it sends to a Docker server elsewhere (forward mode).
@@ -185,7 +185,7 @@ English version: [Censio](#censio)
 
 ## Funktionen
 
-- **Live und Verlauf:** Regionen, Inseln und Waren mit Produktion, Verbrauch und Delta, Handelsrouten, gefiltert nach Ordner, Station und Ware (die Inselseiten nennen die Routen, die eine Ware im Defizit liefern) und Trenddiagramme über die letzte Stunde, den letzten Tag, die letzte Woche oder den ganzen Verlauf ([Weboberfläche](docs/USER_GUIDE.md#weboberfläche)).
+- **Live und Verlauf:** Regionen, Inseln und Waren mit Produktion, Verbrauch und Delta, Handelsrouten, gefiltert nach Ordner, Station und Ware (die Inselseiten nennen die Routen, die eine Ware im Defizit liefern, und die, die eine Ware mitnehmen) und Trenddiagramme über die letzte Stunde, den letzten Tag, die letzte Woche oder den ganzen Verlauf ([Weboberfläche](docs/USER_GUIDE.md#weboberfläche)).
 - **Regionsanalyse:** Warenbilanz, Effizienz, Wirtschaft und Arbeitskräfte einer Region sowie eine Suche nach einer Ware über alle Inseln.
 - **Namen und Symbole** von Regionen und Waren auf Englisch und Deutsch, gelesen aus Ihrer eigenen Spielinstallation.
 - **Zwei Einrichtungen:** Der Companion betreibt den Server selbst (lokaler Modus, kein Docker) oder sendet an einen Docker-Server anderswo (Weiterleitungsmodus).
