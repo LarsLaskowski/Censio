@@ -20,3 +20,4 @@ are quoted in full.
 | 2026-12-24 22:32 | 8 Decide | Lead | RESULT: DECIDED — accept the finding; the bullet is added to plan.md by the Lead, no further change and no linked issue (opus/medium · 33,873 tokens · 3 tool uses · 12 s · 6 in · 1,339 out · 51,703 cache read · 33,163 cache write · 101,480 weighted) |
 | 2026-12-24 22:32 | 7 Gate stamp | Orchestrator | PASS on bc0d2f158e1c8103adc389923875f256c0a70161 (tier standard, verbatim): Format check pass; decision-check.py pass; scope-check.py pass |
 | 2026-12-24 22:32 | 9 PR approval | Orchestrator | approved by checklist |
+| 2026-12-24 22:32 | 10 Triage skipped | Orchestrator | no follow-up issues |
