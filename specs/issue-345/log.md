@@ -7,3 +7,6 @@ are quoted in full.
 | ---- | ---- | ------ | ------ |
 | 2026-12-24 05:21 | 1 Intake | Orchestrator | bug: label bug, squad-issue invoked; branch claude/exciting-faraday-g6c7hu (prescribed by the session) off main 482746c; milestone v1.2.1, no Intake line; author is OWNER |
 | 2026-12-24 05:26 | 2 Plan | Lead | RESULT: DONE, tier standard, security areas touched: Outbound calls; plan.md and record 0141 Proposed; plan-check.py clean (opus/medium · 169,580 tokens · 30 tool uses · 264 s · 20 in · 19,769 out · 979,921 cache read · 162,729 cache write · 702,545 weighted) |
+| 2026-12-24 05:27 | 3 Plan security | Security | VERDICT: APPROVED; [NON-BLOCKING, verbatim] record 0141 option 1 omits the server's warning line per refusal; recommendation: fix now (opus/medium · 71,942 tokens · 12 tool uses · 46 s · 10 in · 5,250 out · 166,133 cache read · 65,001 cache write · 231,636 weighted) |
+| 2026-12-24 05:27 | 2 Plan challenge | Devil's Advocate | VERDICT: OBJECTIONS 0 major, 1 minor; minor: record 0141 holds the server log volume against option 5 but not against the chosen option 1 (opus/medium · 107,467 tokens · 15 tool uses · 70 s · 10 in · 8,385 out · 216,261 cache read · 100,020 cache write · 355,546 weighted) |
+| 2026-12-24 05:27 | 3 Security notes | Orchestrator | notes appended verbatim to plan.md (challenge and security notes) |
