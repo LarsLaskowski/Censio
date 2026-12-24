@@ -33,12 +33,12 @@ whether it has a good, which decides whether the column shows. The rules are in
 
 ## Consequences
 
-- An open page grows with the goods of its routes, without a limit; the measured values are in the area document. The number
-  of open tabs stays unbounded, the risk record
-  [0097](0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md) accepts. With the column a
-  trade routes page at the bounds retains about four times as much as before it, more than the figures of that record. The
-  risk stays accepted for its reasons: such a set needs a message the ingest token admits (anyone's while the token is
-  switched off), and a real game sends a small fraction of the bounds.
+- An open page grows with the goods of its routes, without a limit; the measured values are in the area document. The
+  number of open tabs stays unbounded, the risk record
+  [0097](0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md) accepts. With the column a trade
+  routes page at the bounds retains about 1.7 to 3.6 times as much as before it, depending on the set, more than the
+  figures of that record. The risk stays accepted for its reasons: such a set needs a message the ingest token admits
+  (anyone's while the token is switched off), and a real game sends a small fraction of the bounds.
 - A link's text is cut to 256 UTF-16 code units, because the column repeats a catalog name of up to 65,536 bytes in every
   route that carries the good; the good's page shows the whole name.
 - The view of the island page now holds the distinct goods of the routes that stop there.
