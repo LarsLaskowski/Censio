@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components;
 namespace Censio.Server.Components;
 
 /// <summary>
-/// The cell of the delivering routes of a good in deficit.
+/// The cell of the routes that deliver a good to an island or take it away.
 /// </summary>
 public partial class DeliveryCell
 {
@@ -37,7 +37,7 @@ public partial class DeliveryCell
     public bool IsOutgoing { get; set; }
 
     /// <summary>
-    /// Gets or sets the delivering routes.
+    /// Gets or sets the routes of the good in the shown direction.
     /// </summary>
     [Parameter]
     public IReadOnlyList<RouteDelivery> Deliveries { get; set; } = [];
