@@ -126,10 +126,13 @@ public sealed class UiTextsTests
     /// <param name="german">The German text</param>
     [TestMethod]
     [TestCategory("AC14")]
+    [TestCategory("AC1")]
     [DataRow(nameof(UiTexts.ColumnTradeRoutes), "Trade routes", "Handelsrouten")]
     [DataRow(nameof(UiTexts.ColumnDeliveredBy), "Delivered by", "Geliefert von")]
+    [DataRow(nameof(UiTexts.ColumnDeliveredTo), "Delivered to", "Geliefert an")]
     [DataRow(nameof(UiTexts.NoDeliveringRoute), "No route", "Keine Route")]
     [DataRow(nameof(UiTexts.DeliverySourcesPrefix), "from", "von")]
+    [DataRow(nameof(UiTexts.DeliveryDestinationsPrefix), "to", "nach")]
     [DataRow(nameof(UiTexts.MoreRoutesFormat), "and {0} more", "und {0} weitere")]
     [DataRow(nameof(UiTexts.NoIslandTradeRoutes), "No trade route stops at this island.", "Keine Handelsroute hält auf dieser Insel.")]
     public void UiTextsTradeRouteLinksInBothLanguages(string textName, string english, string german)

@@ -350,6 +350,28 @@ public sealed class DeliveryCellTests
     }
 
     /// <summary>
+    /// A route that takes the good away with no other island that unloads it is named alone, without <c>to</c> or <c>nach</c>.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(UiLanguage.English)]
+    [DataRow(UiLanguage.German)]
+    public async Task DeliveryCellOutgoingWithoutIslandShowsNameAlone(UiLanguage language)
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+
+        // Act
+        var cell = RenderOutgoing(context, language, Delivery(1, "A", 0, 0));
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect("A"), RouteBlocks(cell), "The route should be named alone");
+        Assert.IsEmpty(cell.FindAll(IslandLinkSelector), "No island should be named");
+    }
+
+    /// <summary>
     /// Of more than three routes that take the good away the first three of the trade routes page's order are named, each with
     /// the islands it unloads at, then the number of the others.
     /// </summary>
