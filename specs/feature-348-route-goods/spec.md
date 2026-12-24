@@ -1,7 +1,7 @@
 # Spec: Goods of each trade route in the trade route tables
 
 Source: Issue #348
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
