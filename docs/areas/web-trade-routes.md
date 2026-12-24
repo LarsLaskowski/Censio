@@ -4,7 +4,7 @@
 
 The page of a profile's trade routes: its routes, heading, summary figures, filters, table with each route's goods, ordering, texts, the as-of exception and the
 memory its view and tab need; and what the island list and the island page show of the routes: when a route stops at an
-island and delivers a good, their columns and section, the links, those to the islands included, with their highlight,
+island and delivers a good or takes it away, their columns and section, the links, those to the islands included, with their highlight,
 texts and memory. It is part of the data pages; their frame, addresses, number formats, the as-of line and
 banner, live updates and the texts of a page that shows no figures are in [`web-pages.md`](web-pages.md). Users of the web
 application rely on it.
@@ -101,7 +101,8 @@ application rely on it.
 
 - A route **stops at** an island when one of its stations is that island (the station's island key), in whatever region
   the other stations lie. A route **delivers** a good to an island when it unloads the good at a station on that island; a
-  route that only loads it there does not.
+  route that only loads it there does not. A route **takes** a good from an island when it loads it at a station on that
+  island; a route that only unloads it there does not.
 - A good is **in deficit** when its delta, rounded to two decimals, is below 0 (*Key figures* of [`web-pages.md`](web-pages.md#key-figures)).
 
 ### Island list and island page
@@ -117,7 +118,7 @@ application rely on it.
   route, also those loaded or unloaded only at other islands), or
   `No trade route stops at this island.` / `Keine Handelsroute hält auf dieser Insel.` There is no summary and no as-of time.
   Without trade routes neither heading nor table is shown.
-- The goods table gets a last column `Delivered by` / `Geliefert von`, unless the set has routes and not one good at any
+- The goods table gets a column `Delivered by` / `Geliefert von`, unless the set has routes and not one good at any
   station (a set stored by an earlier release): then it is absent until the next trade-routes message with goods. A set
   without a route shows the column.
 - The cell of a good in deficit names each route that delivers the good, in the order of the trade routes page, each in a
@@ -126,6 +127,11 @@ application rely on it.
   island is never among them. A good a station repeats names a route and an island once. After three routes the line `and <n> more` / `und <n> weitere` follows.
   A good in deficit that no route delivers shows `No route` / `Keine Route` without an error or warning colour; the cell of
   any other good is empty.
+- A last column `Delivered to` / `Geliefert an` follows `Delivered by`, present and absent under the same condition. Its cell, whatever
+  the good's balance, names each route that takes the good, in the lines, order, limit, names and links of `Delivered by`,
+  with `to` / `nach` and the other islands of the route that unload the good; a route no other island of which unloads it shows its name alone. The
+  cell of a good no route takes is empty. A good the latest tick lacks, or past the 500 shown rows, gets no row for it, and
+  a good with several rows fills the cell in the first only.
 - A station's island is named as on the trade routes page, and a route without a name is `Unnamed route` / `Unbenannte Route`.
   An island neither the list nor the latest tick names is plain text. Every name is rendered as text of its own, never
   joined into a sentence.
@@ -135,11 +141,11 @@ application rely on it.
 - A route name in the column and in the section links to `/profiles/{profile}/trade-routes#route-<id>`; the address holds
   nothing else of the route. The trade routes page highlights the rows of that ID and brings the first into view; the link
   of the island list brings the section into view.
-- An island name among the stations or after `from` / `von` links to
+- An island name among the stations or after `from` / `von` or `to` / `nach` links to
   `/profiles/{profile}/islands/{session}/{island}/{area}`, which holds the profile's identity and the island's three
   numbers, never a name ([`decisions/0142`](../decisions/0142-station-links-as-plain-anchors-sharing-one-address-per-island.md)).
   The link has the primary colour and the text size of its cell, is underlined on hover, focus and activation and has the
-  frame's focus outline. No separator and no `from` / `von` lies inside a link.
+  frame's focus outline. No separator and no `from` / `von` or `to` / `nach` lies inside a link.
 - A good in the goods column is a plain link to its result in the goods search, `/profiles/{profile}/goods/{good}`
   ([`web-goods.md`](web-goods.md)), which holds the profile's identity and the product GUID, never a name, and looks and
   behaves like an island link. It is a link also when no island carries the good in the latest tick or the profile has no
@@ -155,7 +161,7 @@ application rely on it.
 
 - An open island list or island page reads its profile again on a new trade-routes message of that profile, about every
   two minutes with a running game, and on a new tick, without reading trends or charts for the trade-routes message.
-- A station or loading island that a new tick makes known becomes a link without a reload, on the trade routes page and
+- A station, loading island or unloading island that a new tick makes known becomes a link without a reload, on the trade routes page and
   on the island page.
 - On both pages the goods of a new trade-routes message, the names of a new catalog and, on a language switch, the names
   and the order of the goods follow without a reload.
@@ -165,8 +171,12 @@ application rely on it.
 - The view of the trade routes page holds one stop per station of the set (at most 52,428, [`contract.md`](contract.md),
   *Bounds*) with the island name of the name map as that map holds it, not a copy, the distinct goods of each route, and one
   item per distinct good of the set; the page also keeps the options of its filter fields. The island page's view holds the routes
-  that stop at its island only, with the distinct goods of each and one item per distinct good of them, and for each good in deficit references to stops of those routes, so their number is at most
-  the goods the set loads (116,508, reached with two routes) and no name is copied. Every other page's view holds no route;
+  that stop at its island only, with the distinct goods of each and one item per distinct good of them, and references to stops of those routes, for `Delivered by` of each good in deficit and for
+  `Delivered to` of each shown good, so no name is copied. The routes and the islands named in both come together to at most
+  the goods the set loads and unloads (116,508, reached with two routes), because each stands for a different entry of the
+  set. The shown `Delivered to` cells stay within that number, as a good shows its routes once; the shown `Delivered by`
+  cells are not bounded by it, because a good in deficit that the tick lists more than once repeats them in every row
+  ([issue 366](https://github.com/LarsLaskowski/Censio/issues/366)). Every other page's view holds no route;
   every view holds one number per island. The page renders each name and separator as a text of its own, so its render
   tree grows with the stations, with the goods of each route, with the named islands and with the links. An open page holds one address per known island
   it has linked, shared by all its links, until it shows another profile or island: at most the islands its profile has had
@@ -180,7 +190,7 @@ application rely on it.
 Measured at the bounds, .NET 11, Release, retained managed memory by `GC.GetTotalMemory(true)` after forced collections,
 throwaway tests outside the repository, the pages rendered by a minimal `Renderer` that discards each batch over the real
 services, one tab per process unless stated, three runs; a range where they differ by more than 0.4 MiB. Every station's
-island is known, so every station and loading island is a link, the shown island's apart. The bound set: 1,024 routes,
+island is known, so every station, loading and unloading island is a link, the shown island's apart. The bound set: 1,024 routes,
 52,428 stations over 256 islands, 2 or 3 goods a station (116,508), route, folder and island names of 765 ASCII characters. The
 tick: 256 islands, the shown island 512 entries all in deficit, the others one each, no catalog.
 
@@ -223,12 +233,27 @@ that each unload 256 distinct goods at the island and 455 other stations load th
 52,428 stations in all, which hold 116,508 distinct goods, 2 or 3 a station, the 512 goods in deficit among those
 unloaded at the island, so the page holds 116,508 goods links.
 
+The figures of this table were measured before the column `Delivered to`.
+
 | Island page | Every route stops | Two routes | Distinct goods |
 | ----------- | ----------------- | ---------- | -------------- |
 | The derived view (the same without routes: 0.11 MiB) | 3.93 MiB | 1.29 MiB | 22.5 MiB |
 | One open tab after its first render, its charts and trends included | 152.3 MiB | 93.2 MiB | 265.3 MiB |
 | The same tab after a live update | 163.9 to 174.4 MiB | 95.1 to 96.3 MiB | 306.6 to 347.0 MiB |
 | The same after a second | 164.0 to 174.7 MiB | 96.5 to 97.8 MiB | 346.5 to 347.2 MiB |
+
+The column is measured apart, by another harness than the table above, so compare only within this table. In *both
+directions*, two routes each have one station at the island that loads and unloads the same 128 goods, different per route
+(256 goods, all in deficit and shown), and each route's other stations, each on another of the other 255 islands, load and
+unload the same 128 goods until the set holds 116,508 (228 stations a route); `Delivered by` and `Delivered to` each name
+57,998 islands. *Two routes*, here with 454 other stations, is run before and with the column, which is empty there.
+
+| Island page | Two routes, before | Two routes, with the column | Both directions |
+| ----------- | ------------------ | --------------------------- | --------------- |
+| The derived view | 1.29 MiB | 1.29 MiB | 1.27 MiB |
+| One open tab after its first render, its charts and trends included | 87.3 MiB | 87.8 MiB | 89.3 MiB |
+| The same tab after a live update | 89.0 MiB | 89.6 MiB | 91.1 MiB |
+| The same after a second | 89.2 to 90.6 MiB | 89.8 MiB | 91.3 MiB |
 
 One full render batch of the island page's first read in *distinct goods*, serialized as the circuit sends it, is 72.8
 MiB with a catalog that names 16,384 of the goods, the most entries a catalog holds
@@ -238,7 +263,8 @@ links all show one of 16,384 names of 256 characters, it is 95.6 MiB with ASCII 
 UTF-8 bytes a character.
 
 Closed tabs give their memory back slowly: the runtime's array pool keeps the arrays of the render trees. Not measured:
-the batches a circuit keeps until the browser acknowledges them, and the transport of the filtered page.
+the batches a circuit keeps until the browser acknowledges them, the render batch with `Delivered to`, and the
+transport of the filtered page.
 
 Accepted risk of the filters, as for the goods search: anyone who reaches the port can make the server search the options of
 a set at the contract's bounds with each typed text, filter and render the routes again with each filter change, and derive
@@ -252,6 +278,7 @@ accepted in [record 0097](../decisions/0097-latest-trade-routes-per-profile-stor
 - [`decisions/0130-trade-routes-summary-as-two-figures-with-a-hidden-sentence.md`](../decisions/0130-trade-routes-summary-as-two-figures-with-a-hidden-sentence.md) — the summary as two figures with a visually hidden sentence.
 - [`decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md`](../decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md) — the latest trade routes of a profile on a page of their own.
 - [`decisions/0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md`](../decisions/0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md) — the island list and page show the routes.
+- [`decisions/0144-goods-table-names-taking-routes-in-a-second-column-whatever-the-balance.md`](../decisions/0144-goods-table-names-taking-routes-in-a-second-column-whatever-the-balance.md) — the routes that take a good away, in a column of their own.
 - [`decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md`](../decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md) — a station's goods as two packed columns.
 - [`decisions/0139-trade-routes-filtered-in-the-open-page-by-exact-folder-and-all-chosen-stations-and-goods.md`](../decisions/0139-trade-routes-filtered-in-the-open-page-by-exact-folder-and-all-chosen-stations-and-goods.md) — the filters in the open page, the exact folder and all chosen stations and goods.
 - [`decisions/0140-filter-fields-on-mudblazors-autocomplete-with-100-options-and-own-chosen-values.md`](../decisions/0140-filter-fields-on-mudblazors-autocomplete-with-100-options-and-own-chosen-values.md) — the filter fields on MudBlazor's autocomplete.

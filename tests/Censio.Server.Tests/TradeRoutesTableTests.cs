@@ -94,7 +94,7 @@ public sealed class TradeRoutesTableTests
         var delivery = new RouteDelivery
                        {
                            Route = Route(1, "A", PageTestHost.Stop(1, "Sepat")),
-                           Sources = [PageTestHost.Stop(1, "Sepat")]
+                           Islands = [PageTestHost.Stop(1, "Sepat")]
                        };
 
         // Act

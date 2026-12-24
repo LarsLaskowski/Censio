@@ -112,7 +112,7 @@ application rely on it.
   server has stored; otherwise the icon cell stays empty.
 - An island the latest tick has no values for (it lacks the island, or the tick is empty) keeps its heading and shows
   `No values for this island in the latest tick.` / `Keine Werte für diese Insel im letzten Tick.` instead of the table.
-- With trade routes the table gets a column `Delivered by` and a section lists the routes that stop at the island:
+- With trade routes the table gets the columns `Delivered by` and `Delivered to` and a section lists the routes that stop at the island:
   [`web-trade-routes.md`](web-trade-routes.md).
 
 ### Trade routes

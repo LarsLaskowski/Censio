@@ -250,7 +250,7 @@ public static class PageNames
     }
 
     /// <summary>
-    /// Orders the delivering routes of a good as the trade routes page orders its routes.
+    /// Orders the routes that deliver a good or take it away as the trade routes page orders its routes.
     /// </summary>
     /// <param name="deliveries">The deliveries</param>
     /// <param name="language">The language</param>

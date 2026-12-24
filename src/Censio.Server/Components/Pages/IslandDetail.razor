@@ -31,6 +31,7 @@ else if (View is { } shown && shown.RowCount == 0)
 else if (View is { } detail)
 {
     var deliveries = detail.TradeRoutes?.Deliveries;
+    var outgoing = detail.TradeRoutes?.OutgoingDeliveries;
 
     <MudSimpleTable Dense="true" Hover="true">
         <thead>
@@ -46,6 +47,10 @@ else if (View is { } detail)
                 @if (deliveries is not null)
                 {
                     <th>@Texts.ColumnDeliveredBy</th>
+                }
+                @if (outgoing is not null)
+                {
+                    <th>@Texts.ColumnDeliveredTo</th>
                 }
             </tr>
         </thead>
@@ -80,6 +85,12 @@ else if (View is { } detail)
                             {
                                 <DeliveryCell ProfileId="detail.ProfileId" Addresses="AddressesFor(detail)" Deliveries="deliveries.GetValueOrDefault(row.ProductGuid) ?? []" Language="Language" Texts="Texts" />
                             }
+                        </td>
+                    }
+                    @if (outgoing is not null)
+                    {
+                        <td>
+                            <DeliveryCell ProfileId="detail.ProfileId" Addresses="AddressesFor(detail)" IsOutgoing="true" Deliveries="(firstRows.Contains(row) ? outgoing.GetValueOrDefault(row.ProductGuid) : null) ?? []" Language="Language" Texts="Texts" />
                         </td>
                     }
                 </tr>

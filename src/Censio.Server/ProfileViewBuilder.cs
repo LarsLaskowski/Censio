@@ -217,8 +217,8 @@ public static class ProfileViewBuilder
 
     /// <summary>
     /// Creates the view of the trade routes, each stop named by the island name map and each route with the goods it carries.
-    /// With a shown island it holds the routes that stop there and the deliveries of its goods in deficit, otherwise every
-    /// route.
+    /// With a shown island it holds the routes that stop there, the deliveries of its goods in deficit and the routes that
+    /// take its shown goods away, otherwise every route.
     /// </summary>
     /// <param name="routes">The trade routes, or <see langword="null"/> when none are stored</param>
     /// <param name="names">The names of the islands</param>
@@ -243,6 +243,7 @@ public static class ProfileViewBuilder
                          ? [.. routes.Routes.Where(route => route.Stations.Any(station => KeyOf(station) == shown))]
                          : routes.Routes;
         var views = listed.Select(route => CreateRoute(route, names)).ToList();
+        var toldIsland = HasGoodsToTell(routes) ? island : null;
 
         return new TradeRoutesView
                {
@@ -250,9 +251,12 @@ public static class ProfileViewBuilder
                    Routes = views,
                    Goods = [.. views.SelectMany(view => view.Goods).Distinct().Select(product => GoodsViewBuilder.CreateItem(product, catalog, missingIcons))],
                    HasGoods = routes.Routes.Any(route => CarriedGoods(route).Count > 0),
-                   Deliveries = island is { } key && HasGoodsToTell(routes)
-                                    ? CreateDeliveries(listed, views, key, [.. rows.Where(row => row.IsInDeficit).Select(row => row.ProductGuid)])
-                                    : null
+                   Deliveries = toldIsland is { } delivered
+                                    ? CreateDeliveries(listed, views, delivered, [.. rows.Where(row => row.IsInDeficit).Select(row => row.ProductGuid)], station => station.Unloads, station => station.Loads)
+                                    : null,
+                   OutgoingDeliveries = toldIsland is { } taken
+                                            ? CreateDeliveries(listed, views, taken, [.. rows.Select(row => row.ProductGuid)], station => station.Loads, station => station.Unloads)
+                                            : null
                };
     }
 
@@ -304,20 +308,27 @@ public static class ProfileViewBuilder
     }
 
     /// <summary>
-    /// Finds the routes that unload each good in deficit at the shown island.
+    /// Finds the routes that handle each asked good at the shown island.
     /// </summary>
     /// <param name="routes">The routes that stop at the island</param>
     /// <param name="views">The views of the routes, in the same order, their stops in the order of the stations</param>
     /// <param name="island">The shown island</param>
-    /// <param name="deficits">The product GUIDs of the goods in deficit</param>
-    /// <returns>The deliveries by product GUID; a good nothing delivers is missing</returns>
-    private static Dictionary<int, IReadOnlyList<RouteDelivery>> CreateDeliveries(IReadOnlyList<ContractTradeRoute> routes, List<TradeRouteView> views, IslandKey island, HashSet<int> deficits)
+    /// <param name="products">The product GUIDs asked for</param>
+    /// <param name="handledHere">The goods of a station that count at the shown island</param>
+    /// <param name="handledThere">The goods of a station that count at the other islands</param>
+    /// <returns>The routes by product GUID; a good no route handles here is missing</returns>
+    private static Dictionary<int, IReadOnlyList<RouteDelivery>> CreateDeliveries(IReadOnlyList<ContractTradeRoute> routes,
+                                                                                  List<TradeRouteView> views,
+                                                                                  IslandKey island,
+                                                                                  HashSet<int> products,
+                                                                                  Func<ContractTradeRouteStation, IEnumerable<int>> handledHere,
+                                                                                  Func<ContractTradeRouteStation, IEnumerable<int>> handledThere)
     {
         var deliveries = new Dictionary<int, List<RouteDelivery>>();
 
         for (var index = 0; index < routes.Count; index++)
         {
-            foreach (var (product, sources) in FindSources(routes[index], views[index], island, deficits))
+            foreach (var (product, islands) in FindIslands(routes[index], views[index], island, products, handledHere, handledThere))
             {
                 if (deliveries.TryGetValue(product, out var found) == false)
                 {
@@ -328,7 +339,7 @@ public static class ProfileViewBuilder
                 found.Add(new RouteDelivery
                           {
                               Route = views[index],
-                              Sources = sources
+                              Islands = islands
                           });
             }
         }
@@ -337,18 +348,25 @@ public static class ProfileViewBuilder
     }
 
     /// <summary>
-    /// Finds the goods in deficit a route unloads at the shown island and the other islands it loads each at.
+    /// Finds the asked goods a route handles at the shown island and the other islands it handles each at.
     /// </summary>
     /// <param name="route">The route</param>
     /// <param name="view">The view of the route</param>
     /// <param name="island">The shown island</param>
-    /// <param name="deficits">The product GUIDs of the goods in deficit</param>
-    /// <returns>For each delivered product the stops that load it, each island once in station order</returns>
-    private static Dictionary<int, List<TradeRouteStop>> FindSources(ContractTradeRoute route, TradeRouteView view, IslandKey island, HashSet<int> deficits)
+    /// <param name="products">The product GUIDs asked for</param>
+    /// <param name="handledHere">The goods of a station that count at the shown island</param>
+    /// <param name="handledThere">The goods of a station that count at the other islands</param>
+    /// <returns>For each product handled here the stops at other islands, each island once in station order</returns>
+    private static Dictionary<int, List<TradeRouteStop>> FindIslands(ContractTradeRoute route,
+                                                                     TradeRouteView view,
+                                                                     IslandKey island,
+                                                                     HashSet<int> products,
+                                                                     Func<ContractTradeRouteStation, IEnumerable<int>> handledHere,
+                                                                     Func<ContractTradeRouteStation, IEnumerable<int>> handledThere)
     {
-        var sources = route.Stations.Where(station => KeyOf(station) == island)
-                                    .SelectMany(station => station.Unloads)
-                                    .Where(deficits.Contains)
+        var islands = route.Stations.Where(station => KeyOf(station) == island)
+                                    .SelectMany(handledHere)
+                                    .Where(products.Contains)
                                     .Distinct()
                                     .ToDictionary(product => product, _ => new List<TradeRouteStop>());
         var named = new HashSet<(int Product, IslandKey Island)>();
@@ -362,16 +380,16 @@ public static class ProfileViewBuilder
                 continue;
             }
 
-            foreach (var product in route.Stations[index].Loads)
+            foreach (var product in handledThere(route.Stations[index]))
             {
-                if (sources.TryGetValue(product, out var stops) && named.Add((product, key)))
+                if (islands.TryGetValue(product, out var stops) && named.Add((product, key)))
                 {
                     stops.Add(view.Stations[index]);
                 }
             }
         }
 
-        return sources;
+        return islands;
     }
 
     /// <summary>
