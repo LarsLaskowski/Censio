@@ -7,3 +7,4 @@ are quoted in full.
 | ---- | ---- | ------ | ------ |
 | 2026-12-24 11:49 | 1 Intake | Orchestrator | feature: label enhancement (issue #347, owner OWNER, open, no comments); single issue; milestone v1.2.1, no Intake: line; branch claude/sweet-ride-e6c45t (session-prescribed, at origin/main 7187dee) |
 | 2026-12-24 11:50 | 2a Spec | Lead | RESULT: DONE — spec.md: 3 scenarios, 6 edge cases, 4 NFRs, 6 criteria; no PM question (opus/medium · 87,304 tokens · 17 tool uses · 66 s · 14 in · 7,420 out · 309,765 cache read · 80,448 cache write · 306,324 weighted) |
+| 2026-12-24 11:50 | 2a Spec revise (plan-check) | Lead | RESULT: DONE — open-question line marked Answered; plan-check --spec PASS (opus/medium · 807 tokens · 2 tool uses · 4 s · 6 in · 352 out · 174,023 cache read · 1,531 cache write · 24,762 weighted · continued) |

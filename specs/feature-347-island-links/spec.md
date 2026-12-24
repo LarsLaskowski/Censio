@@ -67,7 +67,7 @@ clicked there, island names are plain text, so the player goes back to the islan
   set that also names the stations (`ProfileViewBuilder.Build`); a station with the fallback name is exactly one without
   a page. The island list keeps every island the profile ever had ([`server-state.md`](../../docs/areas/server-state.md)).
 - Can `Delivered by` name the shown island? Answered: no, it is never among the sources (`ProfileViewBuilder.FindSources`).
-- How much may the links cost? Answered by the Lead: no documented ceiling exists, only measured values and the accepted
+- How much may the links cost? Answered: (Lead) no documented ceiling exists, only measured values and the accepted
   risk of [record 0097](../../docs/decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md);
   N4 sets one for this change.
 
