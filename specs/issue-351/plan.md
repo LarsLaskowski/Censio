@@ -146,6 +146,9 @@ style takes only a colour of `TrendPalette`; no name, value or other text from t
   chart included, by one or two lines of 20 pixels. It is not the chart, and phone widths wait for #53 (record 0032).
 - The cap line (`Showing the newest 2,880 of …`) and the text of a chart without values are known only after the read and
   still move what follows once.
+- For a profile the server does not hold, the interactive page shows `Loading…` instead of the whole prerendered content
+  until the database read answers (`docs/areas/web-pages.md`, record 0074), so the content disappears and comes back. This
+  is the documented page behaviour, not the chart's; read from the code, not measured.
 
 ## Challenge notes
 
