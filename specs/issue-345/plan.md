@@ -151,78 +151,19 @@ server without a restart. The token is still presented only to `serverAddress`.
 
 - `docs/decisions/0141-refused-contract-version-retried-every-30-seconds.md` (Proposed), amends the released record 0104
 
+## Challenge
+
+1. **Minor: record 0141 holds the server's log against option 5 but not against the chosen option 1.** Accepted. Option
+   1 now names the warning the server writes per refusal, about two a minute, *Consequences* names it with the accepted
+   log volume of `ingest.md`, and option 5 is rejected because its usual cure restarts the Companion anyway. The choice,
+   the criteria and the code are unchanged.
+
+## Security review
+
+1. **Non-blocking: the record leaves out the server log lines its option causes.** Fixed now, in the record, with the
+   edits above. No issue is filed: the rate stays below the 16 lines per host and minute `ingest.md` accepts, and the
+   server is not changed.
+
 ## Out of scope / follow-ups
 
 - A token changed back on the server still needs a restart of the Companion (record 0141, option 5).
-
-## Challenge notes
-
-Mode: plan, issue #345, plan commit b10d9eb. The plan holds up: no major objection, one minor one on the wording of the decision record.
-
-**What I checked myself**
-- **Root cause:** `/home/user/Censio/src/Censio.Companion.Core/LiveSender.cs:947-955` ends the run for both refusals.
-- **Facts 2 to 6 and 8:**
-  - Fact 2: `IngestClient.HandleHelloReply` maps only the remaining enum value to `VersionNotSupported`.
-  - Fact 3: a test for the version 3 server reply exists (`ReplaySenderTests.cs:271`).
-  - Fact 4: `IngestSession.cs:370` counts the failed hello before the token check.
-  - Fact 5: `AttemptAsync` runs `SendLoopAsync` after every accepted hello. I did not open the body of `Enqueue`.
-  - Fact 6: in `src`, outside `LiveSender`, only `TrayMenu.FormatLiveSend` formats this state.
-  - Fact 8: record 0104 is in v0.5.0.
-- **Host block:** a fixed 30 seconds gives at most 3 failed hellos in 60 seconds, against the block at 10. The "about six in the first minute" for growing delays (record 0141, option 2) is also right (0, 1, 3, 7, 15, 31 s).
-- **Test timing:** the hello creates exactly one 30-second timer (`IngestClient.cs:473`). An unreachable attempt returns before it. So "occurrence 2n" holds for AC1, and occurrence 2 for the version refusal in AC3.
-- **`ref int attempts`:** a synchronous helper called from the async method is legal, and private `ref` helpers already exist (`CompanionCommandLine.cs:181`).
-- **Documentation:** a search of README, user guide, ARCHITECTURE and the area documents found no live-sending passage the plan misses. `live-buffer.md:81-85` and `companion-log.md` stay true.
-- **Scope and tier:** `standard` fits, because no security control changes. Leaving `tokenRefused` final matches the issue.
-
-I did not re-run the *Analyzer gate* baseline (fact 9).
-
-**Objections**
-
-1. **minor: record 0141 uses the server's log against option 5 but not against the chosen option 1, which has the same cost.**
-   - **Evidence:** option 5 is rejected partly because "a wrong token would fill the server's log with refusals". A version refusal also writes one server `Warning` per hello (`/home/user/Censio/src/Censio.Server/IngestSession.cs:308`, `Companion refused: unsupported contract version {Version}.`; `docs/areas/ingest.md`, *The hello*, step 2). At 30 seconds that is about 2,880 lines a day for as long as the versions differ.
-   - **Why minor:** the rate is far below the 16 lines per host and minute that `ingest.md` already accepts (*Limits per host*, *Accepted risks*, *Log volume*). The decision stands and no code or criterion changes.
-   - **Instruction (Lead, `/home/user/Censio/docs/decisions/0141-refused-contract-version-retried-every-30-seconds.md`):**
-     - In *Consequences*, replace "A Companion newer than its server keeps asking for as long as it runs; the menu line says that it retries." with "A Companion newer than its server keeps asking for as long as it runs; the menu line says that it retries, and the server logs one refusal every 30 seconds, within the log volume `ingest.md` accepts."
-     - In option 5, replace "the usual cure is a changed setting, which restarts the Companion, and a wrong token would fill the server's log with refusals." with "the usual cure is a changed setting, which restarts the Companion, so retrying would only add refusals to the server's log."
-
-## Security notes
-
-Security plan review of issue #345, plan commit b10d9eb5582436bc21ec01a98a7b3940b72a1c45. I reviewed by reading only and ran no tests or probes. The plan is sound: no blocking findings, one non-blocking.
-
-### What I checked
-
-- **Tier `standard` is right.** The plan changes when the Companion reconnects. It changes no security control:
-  - The server's token check, host block and pending-hello limit (`IngestSession`, `IngestAdmission`, `IngestHosts`) stay unchanged.
-  - `tokenRefused` stays final (AC6).
-- **Security areas touched is complete.** "Outbound calls" is the only area the behavior change touches. The new log line uses the existing `LiveSendFailed` with a fixed reason text, so no external data, address or token reaches the log. The menu texts are constants.
-- **Token exposure.**
-  - The destination stays `_target.Address` and the hello is the same.
-  - `SECURITY.md` and `docs/areas/live-sending.md` (*Accepted risks*) already accept the token over `ws://` "at every start and every retry, unattended", and both sentences stay true.
-  - A host posing as the server could already get the token repeatedly by answering with an invalid reply or closing the connection. A version refusal gives it nothing new.
-- **Host block.**
-  - `IngestHosts.RecordFailedHello` drops entries once `now - time >= 60 s` and blocks at 10. A 30-second pace therefore leaves 2 failed hellos in the window, so the plan's "at most 3" is conservative.
-  - An unsupported version is counted before the token check (`IngestSession.cs`, lines 367-374), as fact 4 says.
-  - Five or more outdated Companions behind one address could still reach 10. `docs/areas/ingest.md` (*Hosts that look alike*) already accepts that clients behind one address share a block.
-- **No fast retry path.**
-  - `TryContinueSwitchAsync` repeats without a delay step only for a profile switch or `CompanionConnected`, so a version refusal always reaches the 30-second wait.
-  - A refused attempt returns `Duration` zero, so it does not reset the growing delays.
-- **Resource bounds.** The buffer keeps its existing limits during the refusals. The Companion's log is de-duplicated by `lastLogged`.
-- **Client mapping.** `IngestClient.HandleHelloReply` gives `TokenRefused` and `CompanionConnected` their own kinds, so a token refusal cannot slip into the retried path.
-
-### Findings
-
-**1. [NON-BLOCKING, verbatim] The record leaves out the server log lines that its chosen option causes.** File: `docs/decisions/0141-refused-contract-version-retried-every-30-seconds.md`, *Options considered*, option 1.
-
-- **Defect:** Option 5 is rejected partly because a wrong token "would fill the server's log with refusals". The chosen option has the same effect, and the record does not say so.
-- **Evidence:** `IngestSession.cs` calls `LogUnsupportedVersion` (Warning, `Companion refused: unsupported contract version {Version}.`) on every such hello. That is about two lines a minute, or about 2,900 a day, for as long as the server stays outdated. `docs/areas/ingest.md` (*Log volume*) says Docker's default log driver does not rotate.
-- **Why it does not block:** The rate is far below the accepted 16 lines per host and minute. A second Companion refused with `companionConnected` already logs at this pace.
-- **Smallest fix:** replace option 1 with:
-
-```
-1. **Retry a version refusal at a fixed pace of 30 seconds** (chosen) — an updated server is found within about 30
-   seconds, with two or three failed hellos a minute, also when the refusals go on for days. Against: the hello, with
-   the token, goes to a server that refuses it, as it does at every other retry, and each refusal writes one line to
-   the server's log, about two a minute until the server is updated.
-```
-
-Recommendation: fix now
