@@ -230,9 +230,12 @@ unloaded at the island, so the page holds 116,508 goods links.
 | The same tab after a live update | 163.9 to 174.4 MiB | 95.1 to 96.3 MiB | 306.6 to 347.0 MiB |
 | The same after a second | 164.0 to 174.7 MiB | 96.5 to 97.8 MiB | 346.5 to 347.2 MiB |
 
-One full render batch of the island page's first read in *distinct goods*, serialized as the circuit sends it, is 72.8 MiB
-with a catalog that names 16,384 of the goods, the most entries a catalog holds ([`game-catalog-format.md`](game-catalog-format.md)), by 256
-UTF-16 code units in each language (68.8 MiB without a catalog).
+One full render batch of the island page's first read in *distinct goods*, serialized as the circuit sends it, is 72.8
+MiB with a catalog that names 16,384 of the goods, the most entries a catalog holds
+([`game-catalog-format.md`](game-catalog-format.md)), by 256 ASCII characters in each language (68.8 MiB without a
+catalog). A batch repeats a name for each link: with 1,024 routes that all stop at the island and whose 116,508 goods
+links all show one of 16,384 names of 256 characters, it is 95.6 MiB with ASCII names and 151.3 MiB with names of three
+UTF-8 bytes a character.
 
 Closed tabs give their memory back slowly: the runtime's array pool keeps the arrays of the render trees. Not measured:
 the batches a circuit keeps until the browser acknowledges them, and the transport of the filtered page.
