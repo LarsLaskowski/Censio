@@ -62,9 +62,9 @@ public sealed class CompanionTexts
                                                         LiveSendConnectionLostRetrying = "Server: connection lost, retrying",
                                                         LiveSendInvalidReplyRetrying = "Server: invalid reply, retrying",
                                                         LiveSendCompanionConnectedRetrying = "Server: another Companion is connected, retrying",
+                                                        LiveSendVersionNotSupportedRetrying = "Server: does not support contract version 4",
                                                         LiveSendNotConnected = "Server: not connected",
                                                         LiveSendTokenRefused = "Server: token refused",
-                                                        LiveSendVersionNotSupported = "Server: does not support contract version 4",
                                                         CatalogReading = "Catalog: reading",
                                                         CatalogReadyFormat = CompositeFormat.Parse("Catalog: {0} entries"),
                                                         CatalogNoGame = "Catalog: no game",
@@ -220,9 +220,9 @@ public sealed class CompanionTexts
                                                        LiveSendConnectionLostRetrying = "Server: Verbindung verloren, neuer Versuch",
                                                        LiveSendInvalidReplyRetrying = "Server: ungültige Antwort, neuer Versuch",
                                                        LiveSendCompanionConnectedRetrying = "Server: anderer Companion verbunden, neuer Versuch",
+                                                       LiveSendVersionNotSupportedRetrying = "Server: unterstützt Vertragsversion 4 nicht",
                                                        LiveSendNotConnected = "Server: nicht verbunden",
                                                        LiveSendTokenRefused = "Server: Token abgelehnt",
-                                                       LiveSendVersionNotSupported = "Server: unterstützt Vertragsversion 4 nicht",
                                                        CatalogReading = "Katalog: wird gelesen",
                                                        CatalogReadyFormat = CompositeFormat.Parse("Katalog: {0} Einträge"),
                                                        CatalogNoGame = "Katalog: kein Spiel",
@@ -562,6 +562,11 @@ public sealed class CompanionTexts
     public required string LiveSendCompanionConnectedRetrying { get; init; }
 
     /// <summary>
+    /// Gets the text of the server connection that retries because the server does not support the contract version.
+    /// </summary>
+    public required string LiveSendVersionNotSupportedRetrying { get; init; }
+
+    /// <summary>
     /// Gets the text of the server connection that is not made.
     /// </summary>
     public required string LiveSendNotConnected { get; init; }
@@ -570,11 +575,6 @@ public sealed class CompanionTexts
     /// Gets the text of the server connection that stopped because the token was refused.
     /// </summary>
     public required string LiveSendTokenRefused { get; init; }
-
-    /// <summary>
-    /// Gets the text of the server connection that stopped because the server does not support the contract version.
-    /// </summary>
-    public required string LiveSendVersionNotSupported { get; init; }
 
     /// <summary>
     /// Gets the text of the catalog that is read.

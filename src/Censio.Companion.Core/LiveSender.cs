@@ -276,6 +276,11 @@ public sealed class LiveSender : IAsyncDisposable
     public static TimeSpan SwitchRetryDelay { get; } = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
+    /// Gets the time waited before the next attempt after the server refused the contract version.
+    /// </summary>
+    public static TimeSpan VersionRetryDelay { get; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
     /// Gets the current status.
     /// </summary>
     public LiveSendStatus Status

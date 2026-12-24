@@ -359,7 +359,7 @@ public static class TrayMenu
                    LiveSendState.Stopped => status.Problem switch
                                             {
                                                 ReplaySendProblemKind.TokenRefused => texts.LiveSendTokenRefused,
-                                                ReplaySendProblemKind.VersionNotSupported => texts.LiveSendVersionNotSupported,
+                                                ReplaySendProblemKind.VersionNotSupported => texts.LiveSendVersionNotSupportedRetrying,
                                                 _ => texts.LiveSendNotConnected
                                             },
                    _ => texts.LiveSendNotConnected
