@@ -76,3 +76,56 @@ clicked there, island names are plain text, so the player goes back to the islan
 - [`web-trade-routes.md`](../../docs/areas/web-trade-routes.md): the stations cell, the `Delivered by` cell and the section of
   the island page name the links and their two exceptions; *Links and highlight* gives the address; *Limits and errors* and
   *Memory* the render tree and the values measured again.
+
+## Challenge notes
+
+Devil's Advocate, mode `spec`, issue #347. The scope, the three places and the edge cases hold up. I have four minor objections; the first decides how the links must be built.
+
+**Claims checked and confirmed**
+- "A station with the fallback name is exactly one without a page" is correct. Stops and regions come from the same `names` map (`src/Censio.Server/ProfileViewBuilder.cs`, `Build`, `CreateRegions`, `CreateStop`), and the island page answers `Not found.` only when no region holds the island (`IslandDetail.IsKnown`).
+- "`Delivered by` never names the shown island" is correct: `FindSources` skips it.
+- E6 needs no new notice handling: `DataPageBase.OnStateChanged` ignores only Companion notices on a page that follows trade routes.
+- S2 on `/trade-routes` works, because `View.ProfileId` is known there.
+
+**How I measured (objection 1)**
+- I used a throwaway copy outside the repository, Release build, with a minimal `Renderer` that discards batches. It rendered `TradeRoutesTable` alone.
+- The set had 1,024 routes and 52,428 stations over 256 islands, all known. I made two runs per variant, and the memory values were identical in both.
+- I did not measure the whole tab or the island page. The tab estimates below add my table differences to the documented tab values.
+
+| Stations cell | First render | After 1 / 2 updates | Back to all routes (filter removed) |
+| --- | --- | --- | --- |
+| Plain text (today) | 30.1 MiB | 35.7 / 39.1 MiB | 7 to 14 ms |
+| `MudLink` | 250.3 MiB | 373.3 / 378.9 MiB | 241 to 341 ms |
+| Plain `<a>` with MudLink's classes, own address string per station | 67.5 MiB | 80.6 / 84.0 MiB | 43 to 60 ms |
+| Plain `<a>`, no class attribute, one address string per island | 30.1 MiB | 35.8 / 39.2 MiB | 22 to 32 ms |
+
+**Objections**
+
+1. **minor, changes AC6: N2 and N4 together rule out the obvious implementation, and the spec does not say so.**
+   - Why it matters: N4's ceiling for the bound set's first render is 2 x 34.0 = 68 MiB.
+     - `MudLink`, which the route names use (`src/Censio.Server/Components/TradeRoutesTable.razor` line 26), adds about 220 MiB. That puts the tab at roughly 254 MiB.
+     - A plain `<a>` that copies MudLink's classes adds about 37 MiB. That gives roughly 71 MiB, also over the ceiling.
+     - Only the last variant leaves clear room.
+   - Instruction for the plan: do not use `MudLink` for stations. Use a plain `<a>` without a class attribute per link, styled by a CSS rule on the cell so that colour, hover and focus match the route name links (N2). Share one address string per island and hold it outside the derived view, because N4 forbids the view to grow.
+   - Measure this before the rest is built. Check `DeliveryCell` against N4 as well; I did not measure it.
+   - Why minor: N4 can be met, and the Lead can settle this in the plan.
+
+2. **minor, changes AC6: N4 does not say which documented value the factor applies to, and the filter time has no limit.**
+   - *Memory* in `docs/areas/web-trade-routes.md` gives several tab states per set (first render, filter chosen, one and two live updates). N4 says only "the value documented there today".
+   - Instruction: state that the factor holds for each documented row and set, compared with the same row.
+   - AC6 asks to state "the time of a filter change", but any value would pass. Set a ceiling. Today's documented range is 2 to 24 ms, and the table above shows what each variant costs.
+   - Why minor: it sharpens a criterion and does not change what is built.
+
+3. **minor, changes AC2: no criterion keeps the route names on the trade routes page as plain text.**
+   - `TradeRoutesTable` links route names whenever `LinkProfile` is set, and `TradeRoutes.razor` line 70 deliberately does not pass it. The obvious way to give that page a profile for its station links is to pass `LinkProfile`. Every route name would then become a link to the page already shown.
+   - AC5 covers only the text of the station and `Delivered by` cells. I found no assertion on route name links in the `TradeRoutes*Tests.cs` files I searched.
+   - Instruction: add to AC2 "the route names on the trade routes page stay plain text", and give the station links a parameter of their own.
+   - The existing assertion in `tests/Censio.Server.Tests/IslandDetailTests.cs` (about line 1589) reads every `tbody a` as a route name link. The Tester must narrow it to the route column, not loosen it.
+   - Why minor: one sentence and one parameter fix it.
+
+4. **minor: the user guide is missing from the documents to update.**
+   - `docs/USER_GUIDE.md` line 355 describes `Delivered by` and the section, and says what a route name opens. Line 361 describes the trade routes page. The German counterpart of line 355 is line 792.
+   - Instruction: say in the English and the German part that an island name opens the island's page, and add the file to the plan's document list.
+   - Why minor: documentation only.
+
+**Note for the Dev (not an objection):** inside `TradeRoutesTable`'s `for` loop, copy `route.Stations[index]` to a local variable before using it in a component's child content. My `MudLink` variant threw `ArgumentOutOfRangeException` until I did, because the child content runs after the loop has ended.
