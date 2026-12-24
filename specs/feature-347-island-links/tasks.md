@@ -9,5 +9,5 @@ Plan: [plan.md](plan.md)
 | 3 | G1 | The addresses and the page's instance | `src/Censio.Server/IslandAddresses.cs`, `src/Censio.Server/Components/Pages/DataPageBase.cs` | AC3, AC4 | 2 | Dev | [ ] |
 | 4 | G1 | Links in both components, passed by both pages | `src/Censio.Server/Components/TradeRoutesTable.razor`, `src/Censio.Server/Components/DeliveryCell.razor`, `src/Censio.Server/Components/Pages/TradeRoutes.razor`, `src/Censio.Server/Components/Pages/IslandDetail.razor` | AC1, AC2, AC3, AC4, AC5 | 3 | Dev | [ ] |
 | 5 | G1 | The look of the links | `src/Censio.Server/wwwroot/css/censio.css` | AC2 | 4 | Dev | [ ] |
-| 6 | G1 | *Measurement* outside the repository, then the area document with its values | `docs/areas/web-trade-routes.md` | AC6 | 5 | Dev | [ ] |
+| 6 | G1 | *Measurement* outside the repository (*two routes* first), then the area document with its values | `docs/areas/web-trade-routes.md` | AC6 | 5 | Dev | [ ] |
 | 7 | G1 | User guide, English and German | `docs/USER_GUIDE.md` | AC1, AC2, AC3 | 5 | Dev | [ ] |

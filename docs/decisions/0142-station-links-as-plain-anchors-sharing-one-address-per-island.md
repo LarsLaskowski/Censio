@@ -16,7 +16,7 @@ over 256 islands retained 30.1 MiB with plain station names. The number of open 
 ## Options considered
 
 1. **A plain anchor without attributes but its address, styled by a rule on its cell, one address text per island shared by
-   the whole page** (chosen) — 30.1 MiB for the same table; the look of the link component is repeated in the style sheet.
+   the whole page** (chosen) — 30.1 MiB for the same table, more on the island page (*Consequences*); the look of the link component is repeated in the style sheet.
 2. **MudBlazor's link component, as elsewhere** — one look from one place, but a component per station: 250.3 MiB.
 3. **A plain anchor with the component's classes and an address text of its own** — no style rule, but 67.5 MiB.
 4. **A limit on the linked or listed stations** — bounds any variant, but hides stations the page shows today.
@@ -32,6 +32,8 @@ known island and shares it among all links; the view holds none. The rules are i
 ## Consequences
 
 - A change of the link component's look in MudBlazor or the theme's link style has to be repeated in the one style rule.
-- A page keeps an address for each known island it has shown, at most the islands of its profile, until it shows another
-  profile or island.
+- The links are not free everywhere: at the bounds, an island page whose goods each name hundreds of loading islands
+  retained about 90 MiB instead of 50 in a prototype; the measured values are in the area document.
+- A page keeps an address for each known island it has shown until it shows another profile or island: at most the
+  islands its profile has had while the page was open, those from before a deletion of its history included.
 - A new link in these cells follows this pattern, not the link component.
