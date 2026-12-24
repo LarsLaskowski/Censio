@@ -253,6 +253,36 @@ public sealed class TradeRoutesFilterTests
     }
 
     /// <summary>
+    /// Choosing a filter renders the table again and keeps the good links of the shown view.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    public async Task TradeRoutesFilterChoiceKeepsGoodLinks()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync();
+
+        await StoreSetAsync(host, _firstProfile, 0, SampleRoutes());
+
+        var popovers = host.Context.Render<MudPopoverProvider>();
+        var page = Render(host, _firstProfile, UiLanguage.English);
+
+        await WaitForRowsAsync(page, "R2", "R3", "R1", "R4", "R5");
+
+        var held = page.Instance.HeldLinks;
+
+        Assert.IsNotNull(held, "The shown table should have held good links, or the test would prove less");
+
+        // Act
+        await ChooseAsync(page, popovers, GoodInput, "Wood");
+
+        // Assert
+        await WaitForRowsAsync(page, "R2", "R3", "R1", "R4");
+
+        Assert.AreSame(held, page.Instance.HeldLinks, "The links should stay while the view and the language stay");
+    }
+
+    /// <summary>
     /// Filters of different fields combine with and, and the listed rows keep the cells, colours and relative order of the
     /// unfiltered table.
     /// </summary>
