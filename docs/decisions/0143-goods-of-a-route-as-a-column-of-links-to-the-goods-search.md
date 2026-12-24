@@ -1,6 +1,6 @@
 # 0143: The goods of a trade route are a column of links to the goods search
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Area:** web-trade-routes
 - **Source:** Issue #348
