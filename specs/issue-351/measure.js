@@ -38,7 +38,7 @@ function record() {
     const browser = await chromium.launch();
     let failed = false;
     const report = async (page, name) => {
-        const [log, drawings] = await page.evaluate(() => [window.log.splice(0), window.drawings]);
+        const [log, drawings] = await page.evaluate(() => { const all = window.log.slice(); window.log.splice(0, window.log.length - 1); return [all, window.drawings]; });
         await page.evaluate(() => { window.drawings = 0; });
         const distances = new Set(log.map(entry => entry.split(' ')[1]));
         failed ||= distances.size > 1;

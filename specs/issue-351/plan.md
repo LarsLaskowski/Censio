@@ -146,3 +146,45 @@ style takes only a colour of `TrendPalette`; no name, value or other text from t
   chart included, by one or two lines of 20 pixels. It is not the chart, and phone widths wait for #53 (record 0032).
 - The cap line (`Showing the newest 2,880 of …`) and the text of a chart without values are known only after the read and
   still move what follows once.
+
+## Challenge notes
+
+Plan challenge for issue #351, `/home/user/Censio/specs/issue-351/plan.md` at e7da0f6.
+
+The plan holds up. The root cause and the approach are confirmed, and there are four minor objections.
+
+**What I checked**
+
+I used my own Playwright script, `/tmp/claude-0/s/184730486353/scratchpad/da/abs.js`. It logs page positions per frame, not only the chart-to-table distance. I ran it against the Lead's scratch build of the base and a scratch build of the prototype. Nothing was built or run in the repository.
+
+- **Base, on reload:**
+  - Chart to following content goes 300 -> 330 -> 362 px at 1280 and 700.
+  - At 500 it ends at 426 px (island) and 394 px (good).
+  - Every movement on reload is downward, also when the page is reloaded scrolled down. The issue's "loading is taller" cause is refuted, as the plan says.
+- **Prototype, on reload:** the content below stays at the same page position at 1280, 700 and 500 on both pages. At 400 the chart-to-content distance is constant, and the whole page moves 20 px through the as-of line, as *Out of scope* says.
+- **Controls:** their height does not change between the prerendered and the interactive page at any width.
+- **Not re-measured:** live ticks, range choice and axis choice. For those I rely on the plan's figures.
+- **Legend look:** text colour, font size and line height equal MudBlazor's. The one-row legend adds 62 px, as today.
+- **Alternatives, need, tier:** no simpler option found. `standard` fits.
+
+**Objections**
+
+1. **minor: `measure.js` can pass a lasting shift (Orchestrator, before the AC4 run).**
+   - Evidence: `report` empties the log with `window.log.splice(0)`, while `record` logs only entries that differ from the last one. If a range, axis or tick case moves the content once and it stays there, the log holds one entry, `distances.size` is 1 and the case prints `PASS`. AC4 says the distance "does not change", so this would be a false pass.
+   - Instruction: keep the last entry as the start of the next case, for example `window.log.splice(0, window.log.length - 1)` after copying the whole log for the report. Then run the 24 cases.
+   - Why minor: it is a one-line fix in a work-folder script, and the approach does not depend on it.
+
+2. **minor: no named test covers the theme-switch half of AC2 (Tester).**
+   - Evidence: AC2 says the legend's colours follow a theme switch. `TrendChartCarriesThemePaletteAndAnimationClass` only renders with a fixed theme. `GoodTrendThemeSwitchRedrawsWithoutRead` (`/home/user/Censio/tests/Censio.Server.Tests/GoodTrendTests.cs`, from line 661) switches the theme but asserts only `LineColours`, the drawn lines. A legend that kept the old palette after a switch would pass.
+   - Instruction: in `GoodTrendThemeSwitchRedrawsWithoutRead`, also assert that the markers of each chart's `.censio-chart-legend` carry the dark palette in line order after the switch. Tag it for AC2.
+   - Why minor: the planned code already takes the colours from `_palette`, which `UpdateOptions` renews on a theme change.
+
+3. **minor: the new sentence for *States of a chart* promises too much (Dev, `/home/user/Censio/docs/areas/web-charts.md`).**
+   - Evidence: the plan's text says what follows "does not move when the chart appears, is read again or its range changes" and names only no values and a failed read as exceptions. The plan's own *Out of scope* says the cap line also moves what follows, because it appears only with the drawn chart.
+   - Instruction: name the cap line as a third exception in that sentence.
+   - Why minor: it is wording only.
+
+4. **minor: *Out of scope* misses one case where the content below the chart still jumps (Lead or orchestrator, plan text and working record).**
+   - Evidence, from reading the code, not measured: for a profile the server does not hold, `PageReader.ReadAsync` reads the database. Meanwhile `DataPageBase.ReadOnceAsync` calls `Show(PageMode.Loading, null)` when the interactive page starts. `IslandDetail.razor` then renders neither the chart nor the goods table, so the prerendered content disappears and comes back. `measure.js` cannot show this: it samples only while both elements exist, and it replays into a held profile.
+   - Instruction: add it as a third follow-up bullet. Do not widen this fix. It is the documented behaviour of `/home/user/Censio/docs/areas/web-pages.md` (table row "a read of a profile that is not held", line 184, and record 0074), and the whole page is replaced, which does not match the reported "slightly".
+   - Why minor: the reported movement is fixed without it.
