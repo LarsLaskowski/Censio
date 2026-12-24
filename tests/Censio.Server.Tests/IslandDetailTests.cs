@@ -1928,6 +1928,49 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// A station and a source island the server learns with a later tick become links without a reload.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task IslandDetailUnknownStationBecomesLinkWithTick()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 9, [1001], []), CreateStation(Session, 1, [], [1001])));
+
+        var known = $"Far north|{PageTestHost.IslandAddress(_profile, Session, 2)}";
+        var learned = $"South cape|{PageTestHost.IslandAddress(_profile, Session, 9)}";
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() =>
+                                         {
+                                             Assert.AreSequenceEqual(PageTestHost.Expect(known), SectionStationLinks(page), "Only the known station should be a link");
+                                             Assert.AreSequenceEqual(PageTestHost.Expect(known), DeliveryIslandLinks(page), "Only the known source should be a link");
+                                         },
+                                         PageTestHost.WaitBound);
+
+        // Act
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                     20,
+                                                     PageTestHost.Island(Session, 1, "Isle A", PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f)),
+                                                     PageTestHost.Island(Session, 2, "Far north", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f)),
+                                                     PageTestHost.Island(Session, 9, "South cape", PageTestHost.Entry(1, 1f, 1f, 0.5f, 1, 100f))));
+
+        // Assert
+        await page.WaitForAssertionAsync(() =>
+                                         {
+                                             Assert.AreSequenceEqual(PageTestHost.Expect(known, learned), SectionStationLinks(page), "The station should become a link with the tick");
+                                             Assert.AreSequenceEqual(PageTestHost.Expect(known, learned), DeliveryIslandLinks(page), "The source should become a link with the tick");
+                                             Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Far north → South cape → Isle A"), DescribeTable(page.FindAll("table")[1]), "The shown island should stay in the route as plain text");
+                                         },
+                                         PageTestHost.WaitBound);
+        Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "The update should not navigate or reload");
+    }
+
+    /// <summary>
     /// Stores a tick with the shown island (session 3245, island 1, area 0).
     /// </summary>
     /// <param name="host">The host</param>
@@ -2293,6 +2336,16 @@ public sealed class IslandDetailTests
     private static List<string> SectionStationLinks(IRenderedComponent<IslandDetail> page)
     {
         return PageTestHost.Links(page.FindAll("table")[1].QuerySelectorAll("tbody td:last-child a"));
+    }
+
+    /// <summary>
+    /// Describes the island links of the delivery cells of the goods table.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The links</returns>
+    private static List<string> DeliveryIslandLinks(IRenderedComponent<IslandDetail> page)
+    {
+        return PageTestHost.Links(page.FindAll("table")[0].QuerySelectorAll("tbody td:last-child a[href*='/islands/']"));
     }
 
     /// <summary>
