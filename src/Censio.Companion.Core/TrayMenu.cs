@@ -354,12 +354,12 @@ public static class TrayMenu
                                                  ReplaySendProblemKind.ConnectionLost => texts.LiveSendConnectionLostRetrying,
                                                  ReplaySendProblemKind.InvalidReply => texts.LiveSendInvalidReplyRetrying,
                                                  ReplaySendProblemKind.CompanionConnected => texts.LiveSendCompanionConnectedRetrying,
+                                                 ReplaySendProblemKind.VersionNotSupported => texts.LiveSendVersionNotSupportedRetrying,
                                                  _ => texts.LiveSendNotConnected
                                              },
                    LiveSendState.Stopped => status.Problem switch
                                             {
                                                 ReplaySendProblemKind.TokenRefused => texts.LiveSendTokenRefused,
-                                                ReplaySendProblemKind.VersionNotSupported => texts.LiveSendVersionNotSupportedRetrying,
                                                 _ => texts.LiveSendNotConnected
                                             },
                    _ => texts.LiveSendNotConnected
