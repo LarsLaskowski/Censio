@@ -53,6 +53,9 @@ goods in the `Goods` filter one by one, although the server already holds the go
   [record 0142](../../docs/decisions/0142-station-links-as-plain-anchors-sharing-one-address-per-island.md): a plain
   anchor per good, and one address text per good that all its links on the open page share. The area document states how
   many addresses an open page keeps.
+- N5: A good's link shows at most 256 UTF-16 code units of the name. A longer name is cut and ends in `…`, never inside a
+  surrogate pair; the order uses the whole name, and the good's page shows it. A catalog name may hold 65,536 bytes, and
+  the column repeats it in every route that carries the good.
 - N4: No change to the contract, the database or the configuration, and nothing new is logged.
 
 ## Acceptance criteria
@@ -62,9 +65,9 @@ goods in the `Goods` filter one by one, although the server already holds the go
 - AC2: The table on an island page has the same column, and a route's cell there holds all goods of the route, also those
   loaded or unloaded only at other islands (S2).
 - AC3: On both pages each good is a link to `/profiles/{profile}/goods/{good}` of the shown profile with the good's shown
-  name as its text, also when no island carries the good or the profile has no tick; the separators lie outside the
+  name as its text, cut as N5 says, also when no island carries the good or the profile has no tick; the separators lie outside the
   links, the links are plain anchors in the style of the station links, and all links of a good on a page share one
-  address text (S3, E5, N3).
+  address text (S3, E5, N3, N5).
 - AC4: The goods of a cell are ordered by shown name in the page's language, ordinal with letter case ignored, then by
   product GUID; a language switch renames and reorders them (S4, N1).
 - AC5: An open trade routes page and an open island page show the goods of a new trade-routes message and the names of a
@@ -124,3 +127,9 @@ goods in the `Goods` filter one by one, although the server already holds the go
 - m4, record 0142 was not cited: accepted. N3 and AC3 require the plain anchor and the shared address text, and the area
   document states the number of addresses kept.
 - m5, the user guide was missing: accepted. *Area documents* names its sections in both languages.
+
+## Amendments
+
+| Criterion | Change | Reason | Step | Decided by |
+| --------- | ------ | ------ | ---- | ---------- |
+| AC3 | The text of a good's link is cut to 256 UTF-16 code units (N5) | Security's plan review: a name of up to 65,536 bytes repeated in up to 1,024 routes | 3 | Lead |

@@ -36,5 +36,7 @@ whether it has a good, which decides whether the column shows. The rules are in
 - An open page grows with the goods of its routes, without a limit; the measured values are in the area document. The number
   of open tabs stays unbounded, the risk record
   [0097](0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md) accepts.
+- A link's text is cut to 256 UTF-16 code units, because the column repeats a catalog name of up to 65,536 bytes in every
+  route that carries the good; the good's page shows the whole name.
 - The view of the island page now holds the distinct goods of the routes that stop there.
 - `Delivered by` keeps its own rule for a set without goods, which counts the GUID 0 as a good; the column does not.
