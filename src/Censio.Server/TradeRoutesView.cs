@@ -18,7 +18,7 @@ public sealed class TradeRoutesView
     public required IReadOnlyList<TradeRouteView> Routes { get; init; }
 
     /// <summary>
-    /// Gets the goods the routes carry.
+    /// Gets the goods the routes of the view carry.
     /// </summary>
     public IReadOnlyList<GoodsItem> Goods { get; init; } = [];
 

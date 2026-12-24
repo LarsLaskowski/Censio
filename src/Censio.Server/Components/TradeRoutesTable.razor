@@ -8,6 +8,10 @@
             <th class="censio-number">@Texts.ColumnMajorProblems</th>
             <th class="censio-number">@Texts.ColumnMinorProblems</th>
             <th>@Texts.ColumnStations</th>
+            @if (GoodLinks is not null)
+            {
+                <th>@Texts.GoodsEntry</th>
+            }
         </tr>
     </thead>
     <tbody>
@@ -62,6 +66,29 @@
                         }
                     }
                 </td>
+                @if (GoodLinks is not null)
+                {
+                    var goods = GoodLinks.LinksOf(route);
+
+                    <td class="censio-island-links">
+                        @if (goods.Count == 0)
+                        {
+                            @("–")
+                        }
+                        else
+                        {
+                            @for (var index = 0; index < goods.Count; index++)
+                            {
+                                @if (index > 0)
+                                {
+                                    @(", ")
+                                }
+                                var good = goods[index];
+                                <a href="@good.Address">@good.Name</a>
+                            }
+                        }
+                    </td>
+                }
             </tr>
         }
     </tbody>

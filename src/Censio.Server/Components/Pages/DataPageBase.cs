@@ -100,12 +100,10 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// </summary>
     protected ProfileView? View { get; private set; }
 
-#pragma warning disable S1144 // Skeleton: removed with the implementation
     /// <summary>
     /// Gets the good links of the shown view, or <see langword="null" /> when none are built.
     /// </summary>
     protected RouteGoodLinks? HeldGoodLinks { get; private set; }
-#pragma warning restore S1144 // Skeleton: removed with the implementation
 
     /// <summary>
     /// Gets what the page shows.
@@ -264,7 +262,6 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         return _addresses;
     }
 
-#pragma warning disable RH2003, S2325 // Skeleton: removed with the implementation
     /// <summary>
     /// Gives the good links of the page for a view, the same instance while the view and the language stay.
     /// </summary>
@@ -272,9 +269,18 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <returns>The links, or <see langword="null" /> when the view has no goods to tell</returns>
     protected RouteGoodLinks? GoodLinksFor(ProfileView view)
     {
-        throw new NotImplementedException();
+        if (view.TradeRoutes is not { HasGoods: true } routes)
+        {
+            return null;
+        }
+
+        if (HeldGoodLinks?.Language != Language)
+        {
+            HeldGoodLinks = new RouteGoodLinks(view.ProfileId, routes, Language);
+        }
+
+        return HeldGoodLinks;
     }
-#pragma warning restore RH2003, S2325 // Skeleton: removed with the implementation
 
     /// <summary>
     /// Checks that a read of a ready view reads the details.
@@ -463,6 +469,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     {
         Mode = mode;
         View = view;
+        HeldGoodLinks = null;
 
         OnShown(mode, view);
         StateHasChanged();
