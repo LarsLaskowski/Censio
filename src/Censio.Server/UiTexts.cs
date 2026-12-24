@@ -967,7 +967,7 @@ public sealed class UiTexts
     public required string DeliveryDestinationsPrefix { get; init; }
 
     /// <summary>
-    /// Gets the format of the count of the delivering routes not named.
+    /// Gets the format of the count of a good's routes that are not named.
     /// </summary>
     public required string MoreRoutesFormat { get; init; }
 
