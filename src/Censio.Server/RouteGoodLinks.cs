@@ -5,14 +5,14 @@ namespace Censio.Server;
 /// </summary>
 public sealed class RouteGoodLinks
 {
-    #region Const fields
+    #region Constants
 
     /// <summary>
     /// The most UTF-16 code units a link shows of a good's name.
     /// </summary>
     public const int MaxNameLength = 256;
 
-    #endregion // Const fields
+    #endregion // Constants
 
     #region Fields
 

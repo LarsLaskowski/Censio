@@ -1,4 +1,4 @@
-﻿namespace Censio.Server.Tests;
+namespace Censio.Server.Tests;
 
 /// <summary>
 /// Tests for <see cref="RouteGoodLinks" />.

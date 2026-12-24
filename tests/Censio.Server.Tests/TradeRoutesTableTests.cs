@@ -1,4 +1,4 @@
-﻿using Bunit;
+using Bunit;
 
 using Censio.Server.Components;
 
