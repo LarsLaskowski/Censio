@@ -210,5 +210,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0142](0142-station-links-as-plain-anchors-sharing-one-address-per-island.md) | Station links are plain anchors that share one address text per island | Accepted | 2026-12-24 |
 | [0143](0143-goods-of-a-route-as-a-column-of-links-to-the-goods-search.md) | The goods of a trade route are a column of links to the goods search | Accepted | 2026-12-24 |
 | [0144](0144-goods-table-names-taking-routes-in-a-second-column-whatever-the-balance.md) | The goods table names the routes that take a good away in a second column, whatever the balance | Accepted | 2026-12-24 |
-| [0145](0145-chart-legend-drawn-by-the-page-in-every-loading-state.md) | The chart legend is the page's own, shown while the chart loads too | Proposed | 2026-12-24 |
+| [0145](0145-chart-legend-drawn-by-the-page-in-every-loading-state.md) | The chart legend is the page's own, shown while the chart loads too | Accepted | 2026-12-24 |
 <!-- project:end index -->

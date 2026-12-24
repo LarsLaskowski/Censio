@@ -1,6 +1,6 @@
 # 0145: The chart legend is the page's own, shown while the chart loads too
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Area:** web-charts
 - **Source:** Issue #351
