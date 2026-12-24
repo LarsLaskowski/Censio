@@ -237,6 +237,18 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         return PageNames.Profiles(profiles, Language, profiles.Count).First(profile => profile.Key == view.ProfileId).Value;
     }
 
+#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gives the island addresses of the page for a view, the same instance while its profile and island stay.
+    /// </summary>
+    /// <param name="view">The view</param>
+    /// <returns>The addresses</returns>
+    protected IslandAddresses AddressesFor(ProfileView view)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore S2325, RH2003
+
     /// <summary>
     /// Checks that a read of a ready view reads the details.
     /// </summary>

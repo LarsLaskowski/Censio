@@ -22,6 +22,12 @@ public partial class TradeRoutesTable
     public Guid? LinkProfile { get; set; }
 
     /// <summary>
+    /// Gets or sets the addresses the island names link to, or <see langword="null" /> to show them as text.
+    /// </summary>
+    [Parameter]
+    public IslandAddresses? Addresses { get; set; }
+
+    /// <summary>
     /// Gets or sets the ID of the highlighted route, or <see langword="null"/> for none.
     /// </summary>
     [Parameter]
