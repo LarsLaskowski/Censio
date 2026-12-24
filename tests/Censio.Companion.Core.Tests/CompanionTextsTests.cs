@@ -63,7 +63,7 @@ public sealed class CompanionTextsTests
                                                               CreateLiveSend(LiveSendState.Retrying, ReplaySendProblemKind.CompanionConnected),
                                                               CreateLiveSend(LiveSendState.Retrying, null),
                                                               CreateLiveSend(LiveSendState.Stopped, ReplaySendProblemKind.TokenRefused),
-                                                              CreateLiveSend(LiveSendState.Stopped, ReplaySendProblemKind.VersionNotSupported),
+                                                              CreateLiveSend(LiveSendState.Retrying, ReplaySendProblemKind.VersionNotSupported),
                                                               CreateLiveSend(LiveSendState.Stopped, null)
                                                           ];
 

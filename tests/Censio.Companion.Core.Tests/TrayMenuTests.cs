@@ -1627,14 +1627,15 @@ public sealed class TrayMenuTests
 
     /// <summary>
     /// The server line of forward mode reads the text of each state and problem: connecting (whatever problem the
-    /// status still carries), connected, the five
-    /// retryable failures, the two final refusals, and not connected for any other status (S1, E3, E4, E6, E7).
+    /// status still carries), connected, the six
+    /// retried failures, the one final refusal, and not connected for any other status (S1, E3, E4, E6, E7).
     /// </summary>
     /// <param name="state">The state of live sending</param>
     /// <param name="problem">The problem, or <see langword="null" /> when there is none</param>
     /// <param name="expected">The expected text</param>
     [TestMethod]
     [TestCategory("AC2")]
+    [TestCategory("AC5")]
     [DataRow(LiveSendState.Connecting, null, "Server: connecting")]
     [DataRow(LiveSendState.Connecting, ReplaySendProblemKind.ConnectionLost, "Server: connecting")]
     [DataRow(LiveSendState.Connected, null, "Server: connected")]
@@ -1645,7 +1646,7 @@ public sealed class TrayMenuTests
     [DataRow(LiveSendState.Retrying, ReplaySendProblemKind.InvalidReply, "Server: invalid reply, retrying")]
     [DataRow(LiveSendState.Retrying, ReplaySendProblemKind.CompanionConnected, "Server: another Companion is connected, retrying")]
     [DataRow(LiveSendState.Stopped, ReplaySendProblemKind.TokenRefused, "Server: token refused")]
-    [DataRow(LiveSendState.Stopped, ReplaySendProblemKind.VersionNotSupported, "Server: does not support contract version 4")]
+    [DataRow(LiveSendState.Retrying, ReplaySendProblemKind.VersionNotSupported, "Server: does not support contract version 4, retrying")]
     [DataRow(LiveSendState.Stopped, ReplaySendProblemKind.LocalServerNotRunning, "Server: not connected")]
     [DataRow(LiveSendState.Stopped, null, "Server: not connected")]
     [DataRow(LiveSendState.Retrying, null, "Server: not connected")]
@@ -1783,6 +1784,7 @@ public sealed class TrayMenuTests
     /// <param name="expected">The expected text of the server line</param>
     [TestMethod]
     [TestCategory("AC12")]
+    [TestCategory("AC5")]
     [DataRow(CompanionLanguage.English, LiveSendState.Connecting, null, "Server: connecting (profile B)")]
     [DataRow(CompanionLanguage.English, LiveSendState.Connecting, ReplaySendProblemKind.ConnectionLost, "Server: connecting (profile B)")]
     [DataRow(CompanionLanguage.English, LiveSendState.Connected, null, "Server: connected (profile B)")]
@@ -1793,7 +1795,7 @@ public sealed class TrayMenuTests
     [DataRow(CompanionLanguage.English, LiveSendState.Retrying, ReplaySendProblemKind.InvalidReply, "Server: invalid reply, retrying (profile B)")]
     [DataRow(CompanionLanguage.English, LiveSendState.Retrying, ReplaySendProblemKind.CompanionConnected, "Server: another Companion is connected, retrying (profile B)")]
     [DataRow(CompanionLanguage.English, LiveSendState.Stopped, ReplaySendProblemKind.TokenRefused, "Server: token refused (profile B)")]
-    [DataRow(CompanionLanguage.English, LiveSendState.Stopped, ReplaySendProblemKind.VersionNotSupported, "Server: does not support contract version 4 (profile B)")]
+    [DataRow(CompanionLanguage.English, LiveSendState.Retrying, ReplaySendProblemKind.VersionNotSupported, "Server: does not support contract version 4, retrying (profile B)")]
     [DataRow(CompanionLanguage.English, LiveSendState.Stopped, ReplaySendProblemKind.LocalServerNotRunning, "Server: not connected (profile B)")]
     [DataRow(CompanionLanguage.English, LiveSendState.Stopped, null, "Server: not connected (profile B)")]
     [DataRow(CompanionLanguage.English, LiveSendState.Retrying, null, "Server: not connected (profile B)")]
@@ -1808,7 +1810,7 @@ public sealed class TrayMenuTests
     [DataRow(CompanionLanguage.German, LiveSendState.Retrying, ReplaySendProblemKind.InvalidReply, "Server: ungültige Antwort, neuer Versuch (Profil B)")]
     [DataRow(CompanionLanguage.German, LiveSendState.Retrying, ReplaySendProblemKind.CompanionConnected, "Server: anderer Companion verbunden, neuer Versuch (Profil B)")]
     [DataRow(CompanionLanguage.German, LiveSendState.Stopped, ReplaySendProblemKind.TokenRefused, "Server: Token abgelehnt (Profil B)")]
-    [DataRow(CompanionLanguage.German, LiveSendState.Stopped, ReplaySendProblemKind.VersionNotSupported, "Server: unterstützt Vertragsversion 4 nicht (Profil B)")]
+    [DataRow(CompanionLanguage.German, LiveSendState.Retrying, ReplaySendProblemKind.VersionNotSupported, "Server: unterstützt Vertragsversion 4 nicht, neuer Versuch (Profil B)")]
     [DataRow(CompanionLanguage.German, LiveSendState.Stopped, ReplaySendProblemKind.LocalServerNotRunning, "Server: nicht verbunden (Profil B)")]
     [DataRow(CompanionLanguage.German, LiveSendState.Stopped, null, "Server: nicht verbunden (Profil B)")]
     [DataRow(CompanionLanguage.German, LiveSendState.Retrying, null, "Server: nicht verbunden (Profil B)")]

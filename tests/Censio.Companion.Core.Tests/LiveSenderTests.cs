@@ -109,9 +109,9 @@ public sealed class LiveSenderTests : IDisposable
     private static readonly string[] _tokenRefusedLines = ["Live sending refused by the server: token refused; not retried"];
 
     /// <summary>
-    /// The log line of an unsupported contract version.
+    /// The log line of an unsupported contract version that is retried.
     /// </summary>
-    private static readonly string[] _versionRefusedLines = ["Live sending refused by the server: server does not support contract version 4; not retried"];
+    private static readonly string[] _versionRefusedLines = ["Live sending refused by the server: server does not support contract version 4; retrying"];
 
     /// <summary>
     /// The log lines of a lost connection followed by a connection.
@@ -1160,28 +1160,141 @@ public sealed class LiveSenderTests : IDisposable
     }
 
     /// <summary>
-    /// A server that does not support contract version 4 stops live sending: the status reads stopped with the problem,
-    /// the refusal is logged and no attempt follows, also after 60 seconds (E7).
+    /// A server that does not support contract version 4 is tried again 30 seconds after the first refusal and after each
+    /// further one, the status reading retrying with the problem and the growing delays unused.
     /// </summary>
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
-    [TestCategory("AC6")]
-    public async Task LiveSenderRunStopsOnUnsupportedVersion()
+    [TestCategory("AC1")]
+    public async Task LiveSenderRunRetriesUnsupportedVersionEveryThirtySeconds()
     {
         // Arrange
         var timeProvider = CreateTimeProvider();
         var connector = new QueuedIngestConnector();
-        var server = AddServer(connector);
+        var first = AddServer(connector);
+        var second = AddServer(connector);
+        var third = AddServer(connector);
         var sender = CreateSender(connector, timeProvider, Token);
 
         // Act
-        var run = await RunUntilRefusedAsync(sender, server, timeProvider, ContractHelloRefusal.UnsupportedVersion);
+        var run = StartTrackedRun(sender);
+
+        await RefuseVersionAndRetryAsync(first, timeProvider, 2);
+        await RefuseVersionAndRetryAsync(second, timeProvider, 4);
+        await RefuseVersionAndRetryAsync(third, timeProvider, 6);
+        await connector.WaitForAttemptsAsync(4, TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
 
         // Assert
-        Assert.IsTrue(run.IsCompletedSuccessfully, "The run should end after the refusal");
-        Assert.AreEqual(Status(LiveSendState.Stopped, ReplaySendProblemKind.VersionNotSupported), sender.Status, "The status should read stopped with the version not supported");
-        Assert.AreEqual(1, connector.AttemptCount, "An unsupported version should not be retried");
-        Assert.AreSequenceEqual(_versionRefusedLines, Lines(), "The refusal should be logged once");
+        Assert.IsFalse(run.IsCompleted, "The run should go on after the refusals");
+        Assert.AreSequenceEqual([.. Enumerable.Repeat(Status(LiveSendState.Retrying, ReplaySendProblemKind.VersionNotSupported), 3)],
+                                [.. Statuses().Where(status => status.State is LiveSendState.Retrying or LiveSendState.Stopped)],
+                                "Each refusal should raise retrying with the version not supported");
+        Assert.DoesNotContain(TimeSpan.FromSeconds(1), timeProvider.Delays, "A version refusal should not use the growing delays");
+    }
+
+    /// <summary>
+    /// The messages taken while the server refuses the contract version are sent oldest first, none dropped, once a later
+    /// hello is accepted.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task LiveSenderRunAfterUnsupportedVersionSendsBufferedMessagesInOrder()
+    {
+        // Arrange
+        var timeProvider = CreateTimeProvider();
+        var connector = new QueuedIngestConnector();
+        var first = AddServer(connector);
+        var second = AddServer(connector);
+        var third = AddServer(connector);
+        var buffer = CreateRunningBuffer(timeProvider);
+        var sender = CreateSender(connector, timeProvider, Token, buffer);
+        string[] expected = ["tick 100", "tick 200", "tick 300", "session end"];
+
+        StartRun(sender);
+
+        await RefuseHelloAsync(first, ContractHelloRefusal.UnsupportedVersion);
+        await WaitForStatusAsync(LiveSendState.Retrying, ReplaySendProblemKind.VersionNotSupported, 1);
+        sender.Enqueue(TickItem(100, 1, 1));
+        sender.Enqueue(TickItem(200, 1, 2));
+        await AdvanceRetryAsync(timeProvider, TimeSpan.FromSeconds(30), 2);
+        await RefuseHelloAsync(second, ContractHelloRefusal.UnsupportedVersion);
+        await WaitForStatusAsync(LiveSendState.Retrying, ReplaySendProblemKind.VersionNotSupported, 2);
+        sender.Enqueue(TickItem(300, 1, 3));
+        sender.Enqueue(Item(PipeTickResult.SessionEnd, 2));
+
+        // Act
+        await AdvanceRetryAsync(timeProvider, TimeSpan.FromSeconds(30), 4);
+        await AcceptAsync(third);
+        await WaitForStatusAsync(LiveSendState.Connected, null, 1);
+
+        var messages = await ReceiveUntilSessionEndAsync(third);
+        var isEmpty = await WaitForAsync(() => buffer.Status.Waiting == 0);
+
+        // Assert
+        Assert.AreEqual(Status(LiveSendState.Connected, null), sender.Status, "The status should read connected after the accepted hello");
+        Assert.AreSequenceEqual(expected, [.. messages.Select(Label)], "The messages taken during the refusals should be sent oldest first");
+        Assert.AreEqual(0, buffer.Status.Dropped, "No message should be dropped");
+        Assert.IsTrue(isEmpty, "The buffer should read 0 waiting once every message is acknowledged");
+    }
+
+    /// <summary>
+    /// A version refusal neither uses nor advances the growing delays: after one unreachable attempt it waits 30 seconds,
+    /// and the unreachable attempt after it waits 2 seconds.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task LiveSenderRunUnsupportedVersionKeepsGrowingDelays()
+    {
+        // Arrange
+        var timeProvider = CreateTimeProvider();
+        var connector = new QueuedIngestConnector();
+
+        connector.Enqueue(null);
+
+        var server = AddServer(connector);
+
+        connector.Enqueue(null);
+
+        var sender = CreateSender(connector, timeProvider, Token);
+        TimeSpan[] expected = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2)];
+
+        // Act
+        StartRun(sender);
+
+        await AdvanceRetryAsync(timeProvider, TimeSpan.FromSeconds(1), 1);
+        await RefuseVersionAndRetryAsync(server, timeProvider, 2);
+        await timeProvider.WaitForDelaysAsync(TimeSpan.FromSeconds(2), 1, TestContext.CancellationToken).WaitAsync(_guard, TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreSequenceEqual(expected, [.. timeProvider.Delays], "The waits should be 1 second, the hello's deadline, 30 seconds and 2 seconds");
+    }
+
+    /// <summary>
+    /// Version refusals in a row are logged once, as a warning that the sender retries.
+    /// </summary>
+    /// <returns>A task that completes when the test is done</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task LiveSenderRunLogsUnsupportedVersionOnce()
+    {
+        // Arrange
+        var timeProvider = CreateTimeProvider();
+        var connector = new QueuedIngestConnector();
+        var first = AddServer(connector);
+        var second = AddServer(connector);
+        var sender = CreateSender(connector, timeProvider, Token);
+
+        // Act
+        StartRun(sender);
+
+        await RefuseVersionAndRetryAsync(first, timeProvider, 2);
+        await RefuseVersionAndRetryAsync(second, timeProvider, 4);
+
+        // Assert
+        Assert.AreSequenceEqual(_versionRefusedLines, Lines(), "The refusals should be logged once, without a line that says not retried");
+        Assert.AreEqual(LogLevel.Warning, _logger.Entries[0].Level, "The refusal should be logged as a warning");
     }
 
     /// <summary>
@@ -2027,6 +2140,20 @@ public sealed class LiveSenderTests : IDisposable
                                    SupportedVersions = [2]
                                },
                                TestContext.CancellationToken);
+    }
+
+    /// <summary>
+    /// Refuses the hello of a server's connection for its contract version, then advances the clock through the 30 seconds
+    /// before the next attempt.
+    /// </summary>
+    /// <param name="server">The server</param>
+    /// <param name="timeProvider">The time provider</param>
+    /// <param name="occurrence">The number of timers of 30 seconds to wait for, the hellos' deadlines counted</param>
+    /// <returns>A task that completes when the clock was advanced</returns>
+    private async Task RefuseVersionAndRetryAsync(ScriptedIngestServer server, RecordingTimeProvider timeProvider, int occurrence)
+    {
+        await RefuseHelloAsync(server, ContractHelloRefusal.UnsupportedVersion);
+        await AdvanceRetryAsync(timeProvider, TimeSpan.FromSeconds(30), occurrence);
     }
 
     /// <summary>
