@@ -368,7 +368,7 @@ public sealed class DeliveryCellTests
                                LostShips = lostShips,
                                Stations = sources
                            },
-                   Sources = sources
+                   Islands = sources
                };
     }
 

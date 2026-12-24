@@ -139,8 +139,10 @@ public sealed class UiTexts
                                                    StartTradeRoutesText = "Routes with their ships, stations and problems.",
                                                    ColumnTradeRoutes = "Trade routes",
                                                    ColumnDeliveredBy = "Delivered by",
+                                                   ColumnDeliveredTo = "Delivered to",
                                                    NoDeliveringRoute = "No route",
                                                    DeliverySourcesPrefix = "from",
+                                                   DeliveryDestinationsPrefix = "to",
                                                    MoreRoutesFormat = "and {0} more",
                                                    NoIslandTradeRoutes = "No trade route stops at this island.",
                                                    ResetFilters = "Reset filters",
@@ -287,8 +289,10 @@ public sealed class UiTexts
                                                   StartTradeRoutesText = "Routen mit ihren Schiffen, Stationen und Problemen.",
                                                   ColumnTradeRoutes = "Handelsrouten",
                                                   ColumnDeliveredBy = "Geliefert von",
+                                                  ColumnDeliveredTo = "Geliefert an",
                                                   NoDeliveringRoute = "Keine Route",
                                                   DeliverySourcesPrefix = "von",
+                                                  DeliveryDestinationsPrefix = "nach",
                                                   MoreRoutesFormat = "und {0} weitere",
                                                   NoIslandTradeRoutes = "Keine Handelsroute hält auf dieser Insel.",
                                                   ResetFilters = "Filter zurücksetzen",
@@ -943,6 +947,11 @@ public sealed class UiTexts
     public required string ColumnDeliveredBy { get; init; }
 
     /// <summary>
+    /// Gets the heading of the column of the routes that take a good away.
+    /// </summary>
+    public required string ColumnDeliveredTo { get; init; }
+
+    /// <summary>
     /// Gets the text of a good in deficit that no route delivers.
     /// </summary>
     public required string NoDeliveringRoute { get; init; }
@@ -951,6 +960,11 @@ public sealed class UiTexts
     /// Gets the word before the islands a route loads a good at.
     /// </summary>
     public required string DeliverySourcesPrefix { get; init; }
+
+    /// <summary>
+    /// Gets the word before the islands a route unloads a good at.
+    /// </summary>
+    public required string DeliveryDestinationsPrefix { get; init; }
 
     /// <summary>
     /// Gets the format of the count of the delivering routes not named.

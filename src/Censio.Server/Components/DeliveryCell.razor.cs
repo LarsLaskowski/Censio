@@ -31,6 +31,12 @@ public partial class DeliveryCell
     public IslandAddresses? Addresses { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the routes take the good away instead of delivering it.
+    /// </summary>
+    [Parameter]
+    public bool IsOutgoing { get; set; }
+
+    /// <summary>
     /// Gets or sets the delivering routes.
     /// </summary>
     [Parameter]

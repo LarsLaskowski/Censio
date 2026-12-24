@@ -328,7 +328,7 @@ public static class ProfileViewBuilder
                 found.Add(new RouteDelivery
                           {
                               Route = views[index],
-                              Sources = sources
+                              Islands = sources
                           });
             }
         }

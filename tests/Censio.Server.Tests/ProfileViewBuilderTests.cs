@@ -722,7 +722,7 @@ public sealed class ProfileViewBuilderTests
 
         Assert.HasCount(165, deliveries, "The islands of the last tick should have 165 goods in deficit");
         Assert.AreSequenceEqual(PageTestHost.Expect("0:95", "1:66", "2:4"), [.. deliveries.GroupBy(routes => routes.Count).OrderBy(group => group.Key).Select(group => $"{group.Key}:{group.Count()}")], "95 goods in deficit should have no delivering route, 66 one and 4 two");
-        Assert.IsEmpty(deliveries.SelectMany(routes => routes).Where(delivery => delivery.Sources.Count == 0).ToList(), "Every delivery of the fixture should name an island that loads the good");
+        Assert.IsEmpty(deliveries.SelectMany(routes => routes).Where(delivery => delivery.Islands.Count == 0).ToList(), "Every delivery of the fixture should name an island that loads the good");
     }
 
     /// <summary>
@@ -778,8 +778,8 @@ public sealed class ProfileViewBuilderTests
 
         Assert.IsNotNull(delivery, "The good in deficit should be delivered, or the test would prove less");
         Assert.AreSame(view.TradeRoutes!.Routes.Single(), delivery.Route, "The delivery should hold the route of the view");
-        Assert.AreSame(delivery.Route.Stations[0], delivery.Sources.Single(), "The source should be the stop of the route's own stations");
-        Assert.AreSame(name, delivery.Sources.Single().Name, "The source should be named by the state's string, not a copy");
+        Assert.AreSame(delivery.Route.Stations[0], delivery.Islands.Single(), "The source should be the stop of the route's own stations");
+        Assert.AreSame(name, delivery.Islands.Single().Name, "The source should be named by the state's string, not a copy");
     }
 
     /// <summary>
@@ -1378,7 +1378,7 @@ public sealed class ProfileViewBuilderTests
     {
         var deliveries = view.TradeRoutes?.Deliveries?.GetValueOrDefault(productGuid) ?? [];
 
-        return [.. deliveries.OrderBy(delivery => delivery.Route.Id).Select(delivery => $"{delivery.Route.Id} from {string.Join(',', delivery.Sources.Select(source => DescribeKey(source.Island)))}")];
+        return [.. deliveries.OrderBy(delivery => delivery.Route.Id).Select(delivery => $"{delivery.Route.Id} from {string.Join(',', delivery.Islands.Select(source => DescribeKey(source.Island)))}")];
     }
 
     /// <summary>

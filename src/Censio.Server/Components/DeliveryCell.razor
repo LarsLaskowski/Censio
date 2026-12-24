@@ -10,16 +10,16 @@ else
     {
         <div class="censio-island-links">
             <MudLink Href="@PageAddress.TradeRouteLink(ProfileId, delivery.Route.Id)">@PageNames.TradeRoute(delivery.Route.Name, Language)</MudLink>
-            @if (delivery.Sources.Count > 0)
+            @if (delivery.Islands.Count > 0)
             {
                 @(" ")@Texts.DeliverySourcesPrefix@(" ")
-                @for (var index = 0; index < delivery.Sources.Count; index++)
+                @for (var index = 0; index < delivery.Islands.Count; index++)
                 {
                     @if (index > 0)
                     {
                         @(", ")
                     }
-                    var source = delivery.Sources[index];
+                    var source = delivery.Islands[index];
                     var name = PageNames.Station(source, Language);
                     var address = Addresses?.Find(source);
                     @if (address is null)

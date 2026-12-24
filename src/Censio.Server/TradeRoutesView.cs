@@ -32,5 +32,10 @@ public sealed class TradeRoutesView
     /// </summary>
     public IReadOnlyDictionary<int, IReadOnlyList<RouteDelivery>>? Deliveries { get; init; }
 
+    /// <summary>
+    /// Gets the routes that take each shown good away by product GUID, or <see langword="null"/> when there are none to tell.
+    /// </summary>
+    public IReadOnlyDictionary<int, IReadOnlyList<RouteDelivery>>? OutgoingDeliveries { get; init; }
+
     #endregion // Properties
 }
