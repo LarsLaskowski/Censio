@@ -210,6 +210,39 @@ public sealed partial class TrendChartTests
     }
 
     /// <summary>
+    /// A chart with a failed read, or whose read holds no value, shows its text and neither a legend nor a loading text.
+    /// </summary>
+    /// <param name="isFailed">Whether the read failed; otherwise it holds no point</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task TrendChartWithoutDrawingShowsNoLegend(bool isFailed)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        var texts = UiTexts.For(UiLanguage.English);
+        var read = isFailed
+                       ? new TrendRead
+                         {
+                             View = null,
+                             IsFailed = true
+                         }
+                       : CreateRead(TickView(0, 0));
+
+        // Act
+        var chart = RenderChart(host, UiLanguage.English, TrendKind.Good, read, _asOf, 1);
+
+        // Assert
+        var expected = isFailed ? texts.ReadFailed : texts.ChartNoValues;
+
+        Assert.AreSequenceEqual([expected], [.. chart.FindAll("p").Select(paragraph => paragraph.TextContent.Trim())], "The chart should show only its text");
+        Assert.IsEmpty(chart.FindAll(".censio-chart-legend"), "A chart without a drawing should have no legend");
+    }
+
+    /// <summary>
     /// A new read of the chart keeps the drawn chart while the browser's answer about the new instant is outstanding, then
     /// draws the new read.
     /// </summary>
