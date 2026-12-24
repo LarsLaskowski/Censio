@@ -1,6 +1,6 @@
 # 0144: The goods table names the routes that take a good away in a second column, whatever the balance
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Area:** web-trade-routes
 - **Source:** Issue #350
