@@ -181,9 +181,10 @@ the first route, the chosen good the first good that station loads.
 | One open tab without a filter after one live update | 50.0 MiB | 116.2 MiB | 273.8 MiB |
 | The same after a second | 50.0 to 60.1 MiB | 116.2 to 126.8 MiB | 273.8 to 284.4 MiB |
 
-From the second to the sixth update the tab without a filter retained 116.2 to 137.4 MiB with *distinct* and 273.7 to
-294.9 MiB with *equal name*. Six open tabs on the bound set without a filter retained 211.3 MiB after two live updates,
-35 MiB a tab, and the same six tabs closed 161 MiB over the heap before they opened.
+From the second to the sixth update the tab without a filter retained 50.0 to 70.1 MiB with the bound set, 116.2 to
+137.4 MiB with *distinct* and 273.7 to 294.9 MiB with *equal name*. Six open tabs on the bound set without a filter
+retained 211.3 MiB after two live updates, 35 MiB a tab, and the same six tabs closed 161 MiB over the heap before they
+opened.
 
 | Trade routes page, time (median of 10 calls, three runs) | Bound set | Distinct | Equal name |
 | -------------------------------------------------------- | --------- | -------- | ---------- |
