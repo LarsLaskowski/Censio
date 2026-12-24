@@ -237,7 +237,7 @@ public sealed partial class TrendChart : IDisposable
                        YAxisToStringFunc = FormatAxisValue,
                        ShowDataMarkers = false,
                        ShowToolTips = true,
-                       ShowLegend = true
+                       ShowLegend = false
                    };
     }
 
