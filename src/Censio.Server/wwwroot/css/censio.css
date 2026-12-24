@@ -7,6 +7,16 @@
     outline-color: var(--mud-palette-appbar-text);
 }
 
+.censio-frame .censio-island-links a {
+    color: var(--mud-palette-primary);
+}
+
+.censio-frame .censio-island-links a:hover,
+.censio-frame .censio-island-links a:focus-visible,
+.censio-frame .censio-island-links a:active {
+    text-decoration: underline;
+}
+
 .censio-frame .censio-number {
     text-align: right;
 }

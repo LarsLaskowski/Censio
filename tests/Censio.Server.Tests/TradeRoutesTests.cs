@@ -68,6 +68,11 @@ public sealed class TradeRoutesTests
     /// </summary>
     private const string TradeRoutesFixture = "protocol-3-trade-routes.jsonl";
 
+    /// <summary>
+    /// The selector of the links of the stations cells.
+    /// </summary>
+    private const string StationLinkSelector = "tbody td:last-child a";
+
     #endregion // Constants
 
     #region Fields
@@ -719,6 +724,105 @@ public sealed class TradeRoutesTests
 
         Assert.AreSequenceEqual(PageTestHost.Expect("Alpha|||", "Beta|highlighted|true|route-7"), DescribeHighlight(page.FindAll("tbody tr")), "The highlight should follow the route");
         Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "An update should not scroll");
+    }
+
+    /// <summary>
+    /// Each station of a known island is a link to that island's page of the profile shown, at every occurrence, an
+    /// unnamed island and one only an earlier tick holds included; the route names are plain text.
+    /// </summary>
+    /// <param name="picked">Whether the address names the profile</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task TradeRoutesStationsLinkToIslands(bool picked)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        var entry = PageTestHost.Entry(1, 1f, 1f, 0.5f, 3, 100f);
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_firstProfile,
+                                                     0,
+                                                     PageTestHost.Island(FirstSession, 1, FirstIslandName, entry),
+                                                     PageTestHost.Island(FirstSession, 2, string.Empty, entry),
+                                                     PageTestHost.Island(FirstSession, 3, "Isle C", entry)),
+                                   PageTestHost.Tick(_firstProfile,
+                                                     1,
+                                                     PageTestHost.Island(FirstSession, 1, FirstIslandName, entry),
+                                                     PageTestHost.Island(FirstSession, 2, string.Empty, entry)));
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "Round", "F", (0, 0, 1, 0), Station(FirstSession, 1), Station(FirstSession, 2), Station(FirstSession, 3), Station(FirstSession, 1))));
+
+        var first = $"{FirstIslandName}|{PageTestHost.IslandAddress(_firstProfile, FirstSession, 1)}";
+
+        // Act
+        var page = picked ? RenderPicked(host, _firstProfile, UiLanguage.English) : RenderUnpicked(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect(first, $"Unnamed island|{PageTestHost.IslandAddress(_firstProfile, FirstSession, 2)}", $"Isle C|{PageTestHost.IslandAddress(_firstProfile, FirstSession, 3)}", first), PageTestHost.Links(page.FindAll(StationLinkSelector)), "Every station should link to its island's page");
+        Assert.IsEmpty(page.FindAll("tbody td:first-child a"), "The route names of this page should stay plain text");
+    }
+
+    /// <summary>
+    /// An island name that looks like markup is the text of its station's link.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task TradeRoutesMarkupStationNameLinksAsText()
+    {
+        // Arrange
+        const string islandName = "<b>Isle</b>";
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_firstProfile, 0, PageTestHost.Island(FirstSession, 1, islandName, PageTestHost.Entry(1, 1f, 1f, 0.5f, 3, 100f))));
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "Round", "F", (0, 0, 1, 0), Station(FirstSession, 1))));
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect($"{islandName}|{PageTestHost.IslandAddress(_firstProfile, FirstSession, 1)}"), PageTestHost.Links(page.FindAll(StationLinkSelector)), "The link should show the characters of the name");
+        Assert.IsEmpty(page.FindAll("tbody b"), "No name should be rendered as markup");
+    }
+
+    /// <summary>
+    /// A station of an unknown island is plain text and becomes a link when a tick makes the island known, without a
+    /// reload.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task TradeRoutesUnknownStationBecomesLinkWithTick()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "Round", "F", (0, 0, 1, 0), Station(FirstSession, 1), Station(FirstSession, 2))));
+
+        var first = $"{FirstIslandName}|{PageTestHost.IslandAddress(_firstProfile, FirstSession, 1)}";
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(first), PageTestHost.Links(page.FindAll(StationLinkSelector)), "Only the known station should be a link"), PageTestHost.WaitBound);
+
+        Assert.AreEqual($"{FirstIslandName}{Arrow}Island {FirstSession}/2/0", Rows(page)[0][6], "The unknown station should show its fallback name");
+
+        // Act
+        await host.StoreTicksAsync(PageTestHost.Tick(_firstProfile,
+                                                     10,
+                                                     PageTestHost.Island(FirstSession, 1, FirstIslandName, PageTestHost.Entry(1, 1f, 1f, 0.5f, 3, 100f)),
+                                                     PageTestHost.Island(FirstSession, 2, "Isle B", PageTestHost.Entry(1, 1f, 1f, 0.5f, 3, 100f))));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(first, $"Isle B|{PageTestHost.IslandAddress(_firstProfile, FirstSession, 2)}"), PageTestHost.Links(page.FindAll(StationLinkSelector)), "The station should become a link with the tick"), PageTestHost.WaitBound);
+        Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "The update should not navigate or reload");
     }
 
     /// <summary>

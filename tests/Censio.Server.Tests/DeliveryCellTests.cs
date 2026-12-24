@@ -6,8 +6,6 @@ using Censio.Server.Components;
 
 using Microsoft.AspNetCore.Components;
 
-using MudBlazor.Services;
-
 using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
 
 namespace Censio.Server.Tests;
@@ -18,6 +16,15 @@ namespace Censio.Server.Tests;
 [TestClass]
 public sealed class DeliveryCellTests
 {
+    #region Constants
+
+    /// <summary>
+    /// The selector of the links to island pages.
+    /// </summary>
+    private const string IslandLinkSelector = "a[href*='/islands/']";
+
+    #endregion // Constants
+
     #region Fields
 
     /// <summary>
@@ -68,14 +75,14 @@ public sealed class DeliveryCellTests
     public async Task DeliveryCellShowsThreeRoutesThenCount(UiLanguage language, string zulu, string echo, string beta, string more)
     {
         // Arrange
-        await using var context = CreateContext();
-        var sepat = Stop(1, "Sepat");
+        await using var context = PageTestHost.CreateComponentContext();
+        var sepat = PageTestHost.Stop(1, "Sepat");
         RouteDelivery[] deliveries = [
                                          Delivery(1, "Calm", 0, 0, sepat),
                                          Delivery(2, "Zulu", 1, 0, sepat),
                                          Delivery(3, "Beta", 0, 0, sepat),
                                          Delivery(4, "Delta", 0, 0, sepat),
-                                         Delivery(5, "Echo", 0, 1, Stop(3, null), sepat)
+                                         Delivery(5, "Echo", 0, 1, PageTestHost.Stop(3, null), sepat)
                                      ];
 
         // Act
@@ -102,7 +109,7 @@ public sealed class DeliveryCellTests
     public async Task DeliveryCellWithoutSourceShowsNameAlone(UiLanguage language)
     {
         // Arrange
-        await using var context = CreateContext();
+        await using var context = PageTestHost.CreateComponentContext();
 
         // Act
         var cell = Render(context, language, Delivery(1, "Barley - Copper", 0, 0));
@@ -124,7 +131,7 @@ public sealed class DeliveryCellTests
     public async Task DeliveryCellWithoutRouteShowsPlainText(UiLanguage language, string expected)
     {
         // Arrange
-        await using var context = CreateContext();
+        await using var context = PageTestHost.CreateComponentContext();
 
         // Act
         var cell = Render(context, language);
@@ -143,10 +150,10 @@ public sealed class DeliveryCellTests
     public async Task DeliveryCellMarkupNamesShownAsText()
     {
         // Arrange
-        await using var context = CreateContext();
+        await using var context = PageTestHost.CreateComponentContext();
 
         // Act
-        var cell = Render(context, UiLanguage.English, Delivery(1, "<b>R</b>", 0, 0, Stop(1, "<img src=x>")));
+        var cell = Render(context, UiLanguage.English, Delivery(1, "<b>R</b>", 0, 0, PageTestHost.Stop(1, "<img src=x>")));
 
         // Assert
         Assert.AreSequenceEqual(PageTestHost.Expect("<b>R</b> from <img src=x>"), Blocks(cell), "The names should appear as text");
@@ -163,14 +170,14 @@ public sealed class DeliveryCellTests
     public async Task DeliveryCellRendersEachSourceNameAsOwnText()
     {
         // Arrange
-        await using var context = CreateContext();
+        await using var context = PageTestHost.CreateComponentContext();
         await using var renderer = new FrameRenderer(context.Services);
         var sepat = string.Concat("Sep", "at");
         var latium = string.Concat("Lat", "ium");
         var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
                                                       {
                                                           [nameof(DeliveryCell.ProfileId)] = _profile,
-                                                          [nameof(DeliveryCell.Deliveries)] = new[] { Delivery(1, "R", 0, 0, Stop(1, sepat), Stop(2, latium)) },
+                                                          [nameof(DeliveryCell.Deliveries)] = new[] { Delivery(1, "R", 0, 0, PageTestHost.Stop(1, sepat), PageTestHost.Stop(2, latium)) },
                                                           [nameof(DeliveryCell.Language)] = UiLanguage.English,
                                                           [nameof(DeliveryCell.Texts)] = UiTexts.For(UiLanguage.English)
                                                       });
@@ -185,17 +192,141 @@ public sealed class DeliveryCellTests
     }
 
     /// <summary>
-    /// Creates a bUnit context with MudBlazor's services.
+    /// A source the server knows is a link to its island's page with the shown name as its text, an unnamed island and a
+    /// name that looks like markup included.
     /// </summary>
-    /// <returns>The context</returns>
-    private static BunitContext CreateContext()
+    /// <param name="name">The island name</param>
+    /// <param name="shown">The shown name</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow("Sepat", "Sepat")]
+    [DataRow("", "Unnamed island")]
+    [DataRow("<b>Sepat</b>", "<b>Sepat</b>")]
+    public async Task DeliveryCellKnownSourceLinksToIsland(string name, string shown)
     {
-        var context = new BunitContext();
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
 
-        context.JSInterop.Mode = JSRuntimeMode.Loose;
-        context.Services.AddMudServices();
+        // Act
+        var cell = RenderLinked(context, UiLanguage.English, Delivery(1, "R", 0, 0, PageTestHost.Stop(1, name)));
 
-        return context;
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect($"{shown}|{PageTestHost.IslandAddress(_profile, 20, 1)}"), PageTestHost.Links(cell.FindAll(IslandLinkSelector)), "The source should link to its island's page");
+        Assert.IsEmpty(cell.FindAll("b"), "No name should become markup");
+    }
+
+    /// <summary>
+    /// The links of one island in two routes hold the same address instance.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [TestCategory("AC6")]
+    public async Task DeliveryCellSharesOneAddressPerIsland()
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        await using var renderer = new FrameRenderer(context.Services);
+        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+                                                      {
+                                                          [nameof(DeliveryCell.ProfileId)] = _profile,
+                                                          [nameof(DeliveryCell.Deliveries)] = new[] { Delivery(1, "A", 0, 0, PageTestHost.Stop(1, "Sepat")), Delivery(2, "B", 0, 0, PageTestHost.Stop(1, "Sepat")) },
+                                                          [nameof(DeliveryCell.Addresses)] = new IslandAddresses(_profile, null),
+                                                          [nameof(DeliveryCell.Language)] = UiLanguage.English,
+                                                          [nameof(DeliveryCell.Texts)] = UiTexts.For(UiLanguage.English)
+                                                      });
+
+        // Act
+        var strings = await renderer.RenderStringsAsync<DeliveryCell>(parameters);
+
+        // Assert
+        var links = strings.Where(text => text == PageTestHost.IslandAddress(_profile, 20, 1)).ToList();
+
+        Assert.HasCount(2, links, "Each route should link to the island");
+        Assert.AreSame(links[0], links[1], "Both links should hold one address instance");
+    }
+
+    /// <summary>
+    /// A source the server does not know is plain text with its fallback name, beside the link of a known one.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="expected">The text of the block</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(UiLanguage.English, "R from Sepat, Island 20/3/0")]
+    [DataRow(UiLanguage.German, "R von Sepat, Insel 20/3/0")]
+    public async Task DeliveryCellUnknownSourceIsPlainText(UiLanguage language, string expected)
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+
+        // Act
+        var cell = RenderLinked(context, language, Delivery(1, "R", 0, 0, PageTestHost.Stop(1, "Sepat"), PageTestHost.Stop(3, null)));
+
+        // Assert
+        Assert.AreSequenceEqual(PageTestHost.Expect(expected), RouteBlocks(cell), "The unknown source should show its fallback name");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"Sepat|{PageTestHost.IslandAddress(_profile, 20, 1)}"), PageTestHost.Links(cell.FindAll(IslandLinkSelector)), "Only the known source should be a link");
+    }
+
+    /// <summary>
+    /// With addresses the text of the cell is the one without them, and no link holds a separator or the word before the
+    /// islands.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="sources">The text of the first route</param>
+    /// <param name="unnamed">The text of an unnamed island</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow(UiLanguage.English, "A from Sepat, Unnamed island, Island 20/3/0", "Unnamed island")]
+    [DataRow(UiLanguage.German, "A von Sepat, Unbenannte Insel, Insel 20/3/0", "Unbenannte Insel")]
+    public async Task DeliveryCellTextUnchangedAndSeparatorsOutsideLinks(UiLanguage language, string sources, string unnamed)
+    {
+        // Arrange
+        await using var context = PageTestHost.CreateComponentContext();
+        RouteDelivery[] deliveries = [
+                                         Delivery(1, "A", 0, 0, PageTestHost.Stop(1, "Sepat"), PageTestHost.Stop(2, string.Empty), PageTestHost.Stop(3, null)),
+                                         Delivery(2, "B", 0, 0),
+                                         Delivery(3, "C", 0, 0),
+                                         Delivery(4, "D", 0, 0)
+                                     ];
+        var plain = Render(context, language, deliveries);
+
+        // Act
+        var cell = RenderLinked(context, language, deliveries);
+
+        // Assert
+        Assert.AreEqual(sources, RouteBlocks(cell)[0], "The sources should read as before");
+        Assert.AreSequenceEqual(RouteBlocks(plain), RouteBlocks(cell), "The text should be the one without addresses");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Sepat", unnamed), [.. cell.FindAll(IslandLinkSelector).Select(link => link.TextContent)], "Each link should hold one island name and no separator or prefix");
+    }
+
+    /// <summary>
+    /// Renders the cell with the addresses of the profile.
+    /// </summary>
+    /// <param name="context">The context</param>
+    /// <param name="language">The language shown</param>
+    /// <param name="deliveries">The deliveries</param>
+    /// <returns>The rendered cell</returns>
+    private static IRenderedComponent<DeliveryCell> RenderLinked(BunitContext context, UiLanguage language, params RouteDelivery[] deliveries)
+    {
+        return context.Render<DeliveryCell>(parameters => parameters.Add(cell => cell.ProfileId, _profile)
+                                                                    .Add(cell => cell.Deliveries, deliveries)
+                                                                    .Add(cell => cell.Addresses, new IslandAddresses(_profile, null))
+                                                                    .Add(cell => cell.Language, language)
+                                                                    .Add(cell => cell.Texts, UiTexts.For(language)));
+    }
+
+    /// <summary>
+    /// Gives the text of each block of the cell, the count of the other routes included.
+    /// </summary>
+    /// <param name="cell">The rendered cell</param>
+    /// <returns>The texts</returns>
+    private static List<string> RouteBlocks(IRenderedComponent<DeliveryCell> cell)
+    {
+        return [.. cell.FindAll("div").Select(block => Normalize(block.TextContent))];
     }
 
     /// <summary>
@@ -238,21 +369,6 @@ public sealed class DeliveryCellTests
                                Stations = sources
                            },
                    Sources = sources
-               };
-    }
-
-    /// <summary>
-    /// Creates a stop of session 20.
-    /// </summary>
-    /// <param name="islandId">The island ID</param>
-    /// <param name="name">The name, or <see langword="null" /></param>
-    /// <returns>The stop</returns>
-    private static TradeRouteStop Stop(byte islandId, string? name)
-    {
-        return new TradeRouteStop
-               {
-                   Island = new IslandKey(20, islandId, 0),
-                   Name = name
                };
     }
 

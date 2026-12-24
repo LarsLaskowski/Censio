@@ -78,7 +78,7 @@ else if (View is { } detail)
                         <td>
                             @if (row.IsInDeficit)
                             {
-                                <DeliveryCell ProfileId="detail.ProfileId" Deliveries="deliveries.GetValueOrDefault(row.ProductGuid) ?? []" Language="Language" Texts="Texts" />
+                                <DeliveryCell ProfileId="detail.ProfileId" Addresses="AddressesFor(detail)" Deliveries="deliveries.GetValueOrDefault(row.ProductGuid) ?? []" Language="Language" Texts="Texts" />
                             }
                         </td>
                     }
@@ -104,7 +104,7 @@ else if (View is { } detail)
     }
     else
     {
-        <TradeRoutesTable Routes="stopping.Routes" LinkProfile="linked.ProfileId" Language="Language" Texts="Texts" />
+        <TradeRoutesTable Routes="stopping.Routes" LinkProfile="linked.ProfileId" Addresses="AddressesFor(linked)" Language="Language" Texts="Texts" />
     }
     <AddressScroll @key="Navigation.Uri" Target="@(PageAddress.IsTradeRoutesSection(Navigation.Uri) ? PageAddress.TradeRoutesSection : null)" />
 }

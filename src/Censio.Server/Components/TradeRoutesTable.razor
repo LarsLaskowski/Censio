@@ -35,7 +35,7 @@
                 <td class="censio-number">@Count(route.LostShips)</td>
                 <td class="censio-number">@Count(route.MajorProblems)</td>
                 <td class="censio-number">@Count(route.MinorProblems)</td>
-                <td>
+                <td class="censio-island-links">
                     @if (route.Stations.Count == 0)
                     {
                         @("–")
@@ -48,7 +48,17 @@
                             {
                                 @(" → ")
                             }
-                            @PageNames.Station(route.Stations[index], Language)
+                            var stop = route.Stations[index];
+                            var name = PageNames.Station(stop, Language);
+                            var address = Addresses?.Find(stop);
+                            @if (address is null)
+                            {
+                                @name
+                            }
+                            else
+                            {
+                                <a href="@address">@name</a>
+                            }
                         }
                     }
                 </td>
