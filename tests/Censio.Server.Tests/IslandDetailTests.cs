@@ -1586,7 +1586,7 @@ public sealed class IslandDetailTests
         Assert.AreSequenceEqual(PageTestHost.Expect("table", "h2", "table"), order, "The section should stand below the goods table");
         Assert.AreEqual(headers, string.Join('|', table.QuerySelectorAll("th").Select(cell => cell.TextContent.Trim())), "The list should have the columns of the trade routes page");
         Assert.AreSequenceEqual(PageTestHost.Expect("Broken|F|1|0|1|0|Far → Isle A", "Calm|F|1|0|0|0|Isle A → Far"), DescribeTable(table), "Only the routes that stop at the island should be listed, problems first");
-        Assert.AreSequenceEqual(PageTestHost.Expect($"/profiles/{_profile}/trade-routes#route-2", $"/profiles/{_profile}/trade-routes#route-1"), [.. table.QuerySelectorAll("tbody a").Select(link => link.GetAttribute("href") ?? string.Empty)], "Each route name should link to the trade routes page");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"/profiles/{_profile}/trade-routes#route-2", $"/profiles/{_profile}/trade-routes#route-1"), [.. table.QuerySelectorAll("tbody td:first-child a").Select(link => link.GetAttribute("href") ?? string.Empty)], "Each route name should link to the trade routes page");
         Assert.AreEqual("error", PageTestHost.Colour(table.QuerySelectorAll("tbody td")[4]), "A problem count above 0 should show in the error colour");
     }
 
@@ -1817,6 +1817,114 @@ public sealed class IslandDetailTests
         await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
 
         Assert.IsEmpty(host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should not scroll");
+    }
+
+    /// <summary>
+    /// A source island of a good in deficit is a link to its page in the column of the deliveries.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IslandDetailDeliverySourceLinksToIsland()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect($"Far north|{PageTestHost.IslandAddress(_profile, Session, 2)}"), PageTestHost.Links(page.FindAll("table")[0].QuerySelectorAll("tbody td:last-child a[href*='/islands/']")), "The source should link to its island's page");
+    }
+
+    /// <summary>
+    /// In the section of the routes the stations of other islands are links and each station of the shown island is plain
+    /// text.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task IslandDetailSectionLinksOtherStationsOnly()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile,
+                                    _latestTick.AddSeconds(10),
+                                    CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], []), CreateStation(Session, 2, [], []), CreateStation(Session, 1, [], []), CreateStation(OtherSession, 1, [], [])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        var table = page.FindAll("table")[1];
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Isle A → Far north → Isle A → Far"), DescribeTable(table), "The stations should read as before");
+        Assert.AreSequenceEqual(PageTestHost.Expect($"Far north|{PageTestHost.IslandAddress(_profile, Session, 2)}", $"Far|{PageTestHost.IslandAddress(_profile, OtherSession, 1)}"), PageTestHost.Links(table.QuerySelectorAll("tbody td:last-child a")), "Only the stations of other islands should be links");
+    }
+
+    /// <summary>
+    /// After a change of the address to another island the station of the island shown before is a link and the one of the
+    /// island now shown is plain text.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task IslandDetailAddressOfOtherIslandMovesPlainStation()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], []), CreateStation(Session, 2, [], [])));
+
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect($"Far north|{PageTestHost.IslandAddress(_profile, Session, 2)}"), SectionStationLinks(page), "Only the other island should be a link"), PageTestHost.WaitBound);
+
+        // Act
+        page.Render(parameters => parameters.Add(component => component.Island, "2"));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect($"Isle A|{PageTestHost.IslandAddress(_profile, Session, 1)}"), SectionStationLinks(page), "The island shown before should be a link, the one now shown plain"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// A station and a source island the server does not know are plain text with their fallback name.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task IslandDetailUnknownStationIsPlainText()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 9, [1001], []), CreateStation(Session, 1, [], [1001])));
+
+        var address = $"Far north|{PageTestHost.IslandAddress(_profile, Session, 2)}";
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        var tables = page.FindAll("table");
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Calm|F|1|0|0|0|Far north → Island 3245/9/0 → Isle A"), DescribeTable(tables[1]), "The unknown station should show its fallback name");
+        Assert.Contains("Island 3245/9/0", tables[0].QuerySelector("tbody td:last-child")!.TextContent, "The unknown source should show its fallback name");
+        Assert.AreSequenceEqual(PageTestHost.Expect(address), PageTestHost.Links(tables[1].QuerySelectorAll("tbody td:last-child a")), "Only the known station should be a link");
+        Assert.AreSequenceEqual(PageTestHost.Expect(address), PageTestHost.Links(tables[0].QuerySelectorAll("tbody td:last-child a[href*='/islands/']")), "Only the known source should be a link");
     }
 
     /// <summary>
@@ -2175,6 +2283,16 @@ public sealed class IslandDetailTests
                    Loads = loads,
                    Unloads = unloads
                };
+    }
+
+    /// <summary>
+    /// Describes the links of the stations cells of the routes section.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The links</returns>
+    private static List<string> SectionStationLinks(IRenderedComponent<IslandDetail> page)
+    {
+        return PageTestHost.Links(page.FindAll("table")[1].QuerySelectorAll("tbody td:last-child a"));
     }
 
     /// <summary>

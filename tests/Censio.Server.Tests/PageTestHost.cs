@@ -319,6 +319,57 @@ public sealed class PageTestHost : IAsyncDisposable
     }
 
     /// <summary>
+    /// Creates a bUnit context with MudBlazor's services for a component rendered alone.
+    /// </summary>
+    /// <returns>The context</returns>
+    public static BunitContext CreateComponentContext()
+    {
+        var context = new BunitContext();
+
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddMudServices();
+
+        return context;
+    }
+
+    /// <summary>
+    /// Creates a stop of session 20 in area 0.
+    /// </summary>
+    /// <param name="islandId">The island ID</param>
+    /// <param name="name">The name, or <see langword="null" /></param>
+    /// <returns>The stop</returns>
+    public static TradeRouteStop Stop(byte islandId, string? name)
+    {
+        return new TradeRouteStop
+               {
+                   Island = new IslandKey(20, islandId, 0),
+                   Name = name
+               };
+    }
+
+    /// <summary>
+    /// Describes links as their text and address joined by <c>|</c>.
+    /// </summary>
+    /// <param name="links">The links</param>
+    /// <returns>The lines</returns>
+    public static List<string> Links(IEnumerable<IElement> links)
+    {
+        return [.. links.Select(link => $"{link.TextContent}|{link.GetAttribute("href")}")];
+    }
+
+    /// <summary>
+    /// Gives the address an island page of area 0 has, written out.
+    /// </summary>
+    /// <param name="profileId">The profile</param>
+    /// <param name="sessionGuid">The session GUID</param>
+    /// <param name="islandId">The island ID</param>
+    /// <returns>The address</returns>
+    public static string IslandAddress(Guid profileId, int sessionGuid, byte islandId)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/islands/{sessionGuid}/{islandId}/0");
+    }
+
+    /// <summary>
     /// Describes each body row of the page's tables as its cell texts joined by <c>|</c>.
     /// </summary>
     /// <typeparam name="TPage">The type of the page</typeparam>

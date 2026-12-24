@@ -269,6 +269,7 @@ public sealed class TradeRoutesFilterTests
         var routes = read.View!.TradeRoutes!.Routes;
         var summary = PageNames.TradeRoutesSummary(routes, language);
         var table = host.Context.Render<TradeRoutesTable>(parameters => parameters.Add(alone => alone.Routes, routes)
+                                                                                  .Add(alone => alone.Addresses, new IslandAddresses(_firstProfile, null))
                                                                                   .Add(alone => alone.Language, language)
                                                                                   .Add(alone => alone.Texts, UiTexts.For(language)));
 
