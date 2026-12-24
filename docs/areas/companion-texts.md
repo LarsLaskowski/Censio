@@ -106,7 +106,7 @@ wording; the Product Manager reads them in the manual test of the release.
 
 #### Server and buffer lines
 
-The pattern `{0} (profile {1})` ends every `Server:` line of a live run: `{0}` is the line above, `{1}` the whole name of the active profile, never cut; the longest line is 124 characters (German `Server: anderer Companion verbunden, neuer Versuch` with a name of 64).
+The pattern `{0} (profile {1})` ends every `Server:` line of a live run: `{0}` is the line above, `{1}` the whole name of the active profile, never cut; the longest line is 132 characters (German `Server: unterstützt Vertragsversion 4 nicht, neuer Versuch` with a name of 64).
 
 | English | German |
 | ------- | ------ |
@@ -124,7 +124,7 @@ The pattern `{0} (profile {1})` ends every `Server:` line of a live run: `{0}` i
 | `Server: another Companion is connected, retrying` | `Server: anderer Companion verbunden, neuer Versuch` |
 | `Server: not connected` | `Server: nicht verbunden` |
 | `Server: token refused` | `Server: Token abgelehnt` |
-| `Server: does not support contract version 4` | `Server: unterstützt Vertragsversion 4 nicht` |
+| `Server: does not support contract version 4, retrying` | `Server: unterstützt Vertragsversion 4 nicht, neuer Versuch` |
 | `{0} (profile {1})` | `{0} (Profil {1})` |
 | `Buffer: {0} waiting` | `Puffer: {0} wartend` |
 | `, {0} dropped` | `, {0} verworfen` |

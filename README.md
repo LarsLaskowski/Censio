@@ -106,7 +106,7 @@ The game creates its statistics pipe only with the launch argument `/pipe`, and 
 | `Server: failed` | The data folder or the database cannot be used | Choose `Open log folder` and read the log of the day |
 | `Server: settings invalid` | A value of the settings is wrong | Correct it in `Settings…` |
 | `Server: token refused` | The token differs from the server's | Enter the server's token in `Settings…` |
-| `Server: does not support contract version 4` | Server and Companion are of different releases | Use the same release for both |
+| `Server: does not support contract version 4, retrying` | Server and Companion are of different releases | Use the same release for both; after a server update the Companion connects by itself |
 | `Server: unreachable, retrying` | Nothing answers at the address | Check the address and `curl http://<host>:8080/health`; the Companion keeps trying |
 | The pages show `No data yet.` | No Companion has sent data yet | Check that the menu shows `Server: running …` or `connected` and the tooltip `Receiving` |
 | `Region <number>` and `Good <number>` without icons | The server holds no catalog; it comes only from a live Companion with the game installed | Start the game with the Companion connected |
@@ -281,7 +281,7 @@ Das Spiel legt seine Statistik-Pipe nur mit dem Startargument `/pipe` an, und da
 | `Server: fehlgeschlagen` | Datenordner oder Datenbank sind nicht nutzbar | `Protokollordner öffnen` wählen und das Log des Tages lesen |
 | `Server: Einstellungen ungültig` | Ein Wert der Einstellungen ist falsch | In `Einstellungen…` korrigieren |
 | `Server: Token abgelehnt` | Das Token weicht von dem des Servers ab | Das Token des Servers in `Einstellungen…` eintragen |
-| `Server: unterstützt Vertragsversion 4 nicht` | Server und Companion gehören zu verschiedenen Releases | Beide aus demselben Release verwenden |
+| `Server: unterstützt Vertragsversion 4 nicht, neuer Versuch` | Server und Companion gehören zu verschiedenen Releases | Beide aus demselben Release verwenden; nach einem Update des Servers verbindet sich der Companion von selbst |
 | `Server: nicht erreichbar, neuer Versuch` | An der Adresse antwortet nichts | Adresse und `curl http://<Host>:8080/health` prüfen; der Companion versucht es weiter |
 | Die Seiten zeigen `Noch keine Daten.` | Noch kein Companion hat Daten gesendet | Prüfen, dass das Menü `Server: läuft …` oder `verbunden` und der Tooltip `Empfange Daten` zeigt |
 | `Region <Nummer>` und `Ware <Nummer>` ohne Symbole | Der Server hat keinen Katalog; er kommt nur von einem Live-Companion mit installiertem Spiel | Das Spiel mit verbundenem Companion starten |

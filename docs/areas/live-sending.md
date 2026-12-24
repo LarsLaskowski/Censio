@@ -4,7 +4,7 @@
 
 Live sending from the Companion to a server: forward mode's settings `serverAddress` and `serverToken`, the profile
 each connection's hello names and the switch between profiles, the start and the hello, what is sent, the upload of
-the game catalog and its icons, the reconnect delays and the final refusals, the bound on finding a dead connection, the `Server:` texts of forward mode, live sending in local
+the game catalog and its icons, the reconnect delays and the final token refusal, the bound on finding a dead connection, the `Server:` texts of forward mode, live sending in local
 mode, the log lines, privacy and the accepted risks. A player whose server runs elsewhere (Docker on a NAS or a home
 server) and an operator who reads the log rely on it. The connection rules shared with the replay are in
 [`replay-sending.md`](replay-sending.md).
@@ -151,7 +151,8 @@ the `Buffer:` menu line and the dropped messages.
 
 - A failed attempt is retried after 1, 2, 4, 8 and 16 seconds, then every 30 seconds, as long as the Companion runs. The
   first attempt at start has no delay. A connection that stayed accepted for at least 60 seconds starts the delays again
-  at 1 second.
+  at 1 second. A refused contract version (`helloRefused` `unsupportedVersion`) is retried after 30 seconds instead,
+  after the first refusal and after each further one, and neither uses nor advances these delays (record 0141).
 - Each failure sets the menu line until the next accepted hello or another failure. In a live run every `Server:` line of this section ends with ` (profile <name>)`, the whole name of the active profile ([`companion-texts.md`](companion-texts.md)), except `Server: settings invalid`, which adds nothing:
 
 | Line | Cause |
@@ -162,11 +163,13 @@ the `Buffer:` menu line and the dropped messages.
 | `Server: invalid reply, retrying` | A reply that breaks the rules of [`replay-sending.md`](replay-sending.md) (*Limits and errors*), except that the acknowledgement of a catalog upload may be larger (*Limits and errors* below) |
 | `Server: another Companion is connected, retrying` | `helloRefused` `companionConnected`: the server still holds a vanished connection, for up to about 56 seconds ([`ingest.md`](ingest.md), *One Companion and silent connections*) |
 | `Server: token refused` | `helloRefused` `tokenRefused`; not retried |
-| `Server: does not support contract version 4` | `helloRefused` `unsupportedVersion`; not retried |
+| `Server: does not support contract version 4, retrying` | `helloRefused` `unsupportedVersion`; retried every 30 seconds |
 
-- `Server: token refused` and `Server: does not support contract version 4` end live sending until the Companion is
-  restarted: neither is cured without a changed setting or an update, and not retrying keeps the server's block of failing
-  hosts out of reach ([`ingest.md`](ingest.md), *Limits per host*). Any other state shows `Server: not connected`.
+- `Server: token refused` ends live sending until the Companion is restarted: its usual cure is a changed setting, which
+  restarts the Companion, and not retrying adds no failed hello to the server's count. A refused contract version is
+  retried because an update of the server cures it: one Companion's version refusals are at most three failed hellos in
+  60 seconds, below the 10 that block a host ([`ingest.md`](ingest.md), *Limits per host*). Any other state shows
+  `Server: not connected`.
 - A connection that delivers nothing, also while no message is in flight, is found dead within 60 seconds: the Companion
   sends WebSocket pings every 15 seconds and aborts the connection when no answer comes within 30 seconds, which fails its
   pending receive; the line then reads `Server: connection lost, retrying` and the reconnect follows.
@@ -195,7 +198,7 @@ Fifteen lines ([`companion-log.md`](companion-log.md)); a line is written when t
 | `Server settings invalid: <problem>` | Warning | At start, for an invalid setting (also local mode's) |
 | `Live sending connected to the server` | Information | At each accepted hello |
 | `Live sending failed: <reason>; retrying` | Warning | At a failure whose reason differs from the last one logged since the last accepted hello |
-| `Live sending refused by the server: <reason>; not retried` | Warning | At `tokenRefused` or `unsupportedVersion` |
+| `Live sending refused by the server: <reason>; not retried` | Warning | At `tokenRefused` |
 | `Server refused a live message: <kind>` | Warning | At an acknowledgement with a refusal, the kind by its name |
 | `Live message not sent: the contract writer refused it` | Warning | When a message could not be written |
 | `Live messages dropped: <n>` | Warning | As in [`live-buffer.md`](live-buffer.md), *Dropped messages* |
@@ -230,7 +233,7 @@ running ends local mode's live sending without a line of its own, except the cou
   contract's 16,384 `missingIcons`). The bound counts the received bytes before parsing and ends with that wait, so the
   replies to the icons after it keep 65,536 bytes; a reply above the bound is `Server: invalid reply, retrying`
   (record 0108).
-- A server of release 0.3.0 reads contract version 1 and refuses the hello: `Server: does not support contract version 4`.
+- A server of release 0.3.0 reads contract version 1 and refuses the hello: `Server: does not support contract version 4, retrying`.
 
 ### Accepted risks
 
@@ -254,6 +257,7 @@ is the reason for the bound of 60 seconds rather than 45.
 - [`decisions/0111-profiles-kept-by-the-companion-each-hello-names-the-next-messages-profile.md`](../decisions/0111-profiles-kept-by-the-companion-each-hello-names-the-next-messages-profile.md) — profiles are kept by the Companion and each hello names the next message's profile.
 - [`decisions/0103-forward-server-address-and-token-are-keys-of-the-settings-file.md`](../decisions/0103-forward-server-address-and-token-are-keys-of-the-settings-file.md) — the address and the token are keys of the settings file.
 - [`decisions/0104-live-sending-reconnects-holds-messages-in-memory-and-pings.md`](../decisions/0104-live-sending-reconnects-holds-messages-in-memory-and-pings.md) — reconnect delays, the memory bound of waiting messages (now the bound of memory-only mode) and own pings.
+- [`decisions/0141-refused-contract-version-retried-every-30-seconds.md`](../decisions/0141-refused-contract-version-retried-every-30-seconds.md) — a refused contract version is retried every 30 seconds, a refused token stays final; amends 0104.
 - [`decisions/0099-local-mode-switched-on-in-the-settings-file-off-by-default.md`](../decisions/0099-local-mode-switched-on-in-the-settings-file-off-by-default.md) — `mode` in the settings file, extended by `forward`.
 - [`decisions/0107-catalog-uploaded-first-on-each-live-connection-deferred-after-a-failure.md`](../decisions/0107-catalog-uploaded-first-on-each-live-connection-deferred-after-a-failure.md) — the catalog goes first, is deferred after a failed upload and given up after three.
 - [`decisions/0108-companion-reads-a-larger-reply-only-for-a-catalog-acknowledgement.md`](../decisions/0108-companion-reads-a-larger-reply-only-for-a-catalog-acknowledgement.md) — a larger reply only for a catalog acknowledgement.

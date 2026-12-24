@@ -78,7 +78,7 @@ docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/ce
 
 - The volume keeps the key ring, the token, the database and everything stored in it. The Companion's token keeps working.
 - A newer server brings an older database to its schema at start; an older image refuses a database a newer one wrote, so going back on the same volume is not supported.
-- Update the Companion to the same release: a Companion and a server of different contract versions refuse each other (`Server: does not support contract version <n>`). Ticks and session events waiting in the buffer are kept and sent by the updated Companion. Extract the new ZIP into the same folder, so *Start with Windows* keeps pointing to it; `%LOCALAPPDATA%\Censio` keeps your settings, profiles, buffer and local data.
+- Update the Companion to the same release: a Companion and a server of different contract versions refuse each other (`Server: does not support contract version <n>, retrying`). Ticks and session events waiting in the buffer are kept and sent by the updated Companion. A Companion updated before the server keeps trying and connects by itself once the server is updated. Extract the new ZIP into the same folder, so *Start with Windows* keeps pointing to it; `%LOCALAPPDATA%\Censio` keeps your settings, profiles, buffer and local data.
 - If you started with `CENSIO__INGEST__TOKENFILE`, pass the same `-e` and `--mount` again.
 - Without `-v`, or with a deleted volume, the next start is a first start: the server generates a new token, and the Companion needs it.
 - If `docker run` fails after `docker rm`, run it with the old tag: the volume is untouched.
@@ -303,10 +303,10 @@ Leave `serverToken` out when the server has the token switched off. Below `Catal
 | `Server: invalid reply, retrying` | The server is not a Censio server of this release | Check the server |
 | `Server: another Companion is connected, retrying` | The server holds an earlier connection of this Companion for up to a minute, or another Companion uses it | Wait; close the other Companion |
 | `Server: token refused` (not retried) | The server does not accept `serverToken` | Correct the token and restart |
-| `Server: does not support contract version 4` (not retried) | The server is of another release | Run a server of the Companion's release |
+| `Server: does not support contract version 4, retrying` | The server is of another release | Update the older of the two; after a server update the Companion connects by itself, nothing to restart |
 | `Server: settings invalid` | A setting is wrong; the log names it | Correct it |
 
-The Companion retries after 1, 2, 4, 8 and 16 seconds and then every 30 seconds. In a live run every line ends with ` (profile <name>)`.
+The Companion retries after 1, 2, 4, 8 and 16 seconds and then every 30 seconds; after a refused contract version it waits 30 seconds from the first refusal on. In a live run every line ends with ` (profile <name>)`.
 
 **What is sent.** Every tick with at least one island, trade routes, session events and the pipe state, in the order read, plus the game catalog and icons (below). No figure name is sent; island names, the economy and trade routes are, the routes with the goods each loads and unloads at a station (the product and the direction, never amounts). A replay without `--server` stays offline.
 
@@ -489,7 +489,7 @@ docker run -d --name censio -p 8080:8080 -v censio-config:/config networlddev/ce
 
 - Das Volume behält Schlüsselring, Token, Datenbank und alles darin Gespeicherte. Das Token des Companions funktioniert weiter.
 - Ein neuerer Server bringt eine ältere Datenbank beim Start auf sein Schema; ein älteres Image lehnt eine Datenbank ab, die ein neueres geschrieben hat, daher wird ein Zurückgehen auf demselben Volume nicht unterstützt.
-- Den Companion auf dasselbe Release aktualisieren: Ein Companion und ein Server verschiedener Vertragsversionen lehnen einander ab (`Server: unterstützt Vertragsversion <n> nicht`). Im Puffer wartende Ticks und Sitzungsereignisse bleiben erhalten und werden vom aktualisierten Companion gesendet. Das neue ZIP in denselben Ordner entpacken, damit *Start mit Windows* darauf zeigt; `%LOCALAPPDATA%\Censio` behält Einstellungen, Profile, Puffer und lokale Daten.
+- Den Companion auf dasselbe Release aktualisieren: Ein Companion und ein Server verschiedener Vertragsversionen lehnen einander ab (`Server: unterstützt Vertragsversion <n> nicht, neuer Versuch`). Im Puffer wartende Ticks und Sitzungsereignisse bleiben erhalten und werden vom aktualisierten Companion gesendet. Ein vor dem Server aktualisierter Companion versucht es weiter und verbindet sich von selbst, sobald der Server aktualisiert ist. Das neue ZIP in denselben Ordner entpacken, damit *Start mit Windows* darauf zeigt; `%LOCALAPPDATA%\Censio` behält Einstellungen, Profile, Puffer und lokale Daten.
 - Haben Sie mit `CENSIO__INGEST__TOKENFILE` gestartet, dasselbe `-e` und `--mount` erneut angeben.
 - Ohne `-v` oder mit einem gelöschten Volume ist der nächste Start ein Erststart: Der Server erzeugt ein neues Token, das der Companion braucht.
 - Schlägt `docker run` nach `docker rm` fehl, es mit dem alten Tag ausführen: Das Volume ist unberührt.
@@ -605,7 +605,7 @@ Die eigenen Texte des Companions (Tray-Menü, Tooltip, Einstellungsfenster, Bena
 | `Server: connecting` / `connected` | `Server: verbinde` / `verbunden` |
 | `Server: unreachable, retrying` | `Server: nicht erreichbar, neuer Versuch` |
 | `Server: token refused` | `Server: Token abgelehnt` |
-| `Server: does not support contract version 4` | `Server: unterstützt Vertragsversion 4 nicht` |
+| `Server: does not support contract version 4, retrying` | `Server: unterstützt Vertragsversion 4 nicht, neuer Versuch` |
 | ` (profile <name>)` | ` (Profil <name>)` |
 | `Buffer: <n> waiting, <d> dropped` | `Puffer: <n> wartend, <d> verworfen` |
 | `Replay: <state>` / `Replay finished` | `Wiedergabe: <state>` / `Wiedergabe beendet` |
@@ -740,10 +740,10 @@ Im Weiterleitungsmodus sendet der Companion, was das Spiel meldet, live an einen
 | `Server: ungültige Antwort, neuer Versuch` | Der Server ist kein Censio-Server dieses Releases | Den Server prüfen |
 | `Server: anderer Companion verbunden, neuer Versuch` | Der Server hält eine frühere Verbindung dieses Companions bis zu einer Minute lang, oder ein anderer Companion nutzt ihn | Warten; den anderen Companion schließen |
 | `Server: Token abgelehnt` (kein neuer Versuch) | Der Server akzeptiert `serverToken` nicht | Das Token korrigieren und neu starten |
-| `Server: unterstützt Vertragsversion 4 nicht` (kein neuer Versuch) | Der Server gehört zu einem anderen Release | Einen Server des Releases des Companions betreiben |
+| `Server: unterstützt Vertragsversion 4 nicht, neuer Versuch` | Der Server gehört zu einem anderen Release | Den älteren von beiden aktualisieren; nach einem Update des Servers verbindet sich der Companion von selbst, ohne Neustart |
 | `Server: Einstellungen ungültig` | Eine Einstellung ist falsch; das Log nennt sie | Sie korrigieren |
 
-Der Companion versucht es nach 1, 2, 4, 8 und 16 Sekunden und dann alle 30 Sekunden. In einem Live-Lauf endet jede Zeile auf ` (Profil <Name>)`.
+Der Companion versucht es nach 1, 2, 4, 8 und 16 Sekunden und dann alle 30 Sekunden; nach einer abgelehnten Vertragsversion wartet er schon ab der ersten Ablehnung 30 Sekunden. In einem Live-Lauf endet jede Zeile auf ` (Profil <Name>)`.
 
 **Was gesendet wird.** Jeder Tick mit mindestens einer Insel, Handelsrouten, Sitzungsereignisse und der Pipe-Zustand, in der gelesenen Reihenfolge, dazu der Spielkatalog und die Symbole (unten). Es wird kein Figurenname gesendet; Inselnamen, die Wirtschaft und Handelsrouten schon, die Routen mit den Waren, die sie an einer Station laden und entladen (Ware und Richtung, nie Mengen). Ein Abspielen ohne `--server` bleibt offline.
 
