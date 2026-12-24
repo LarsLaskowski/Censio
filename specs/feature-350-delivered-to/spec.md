@@ -38,12 +38,15 @@ loads the good at a station on the shown island.
 - E6: A route or island name contains markup: it is shown as text.
 - E7: A good loaded here has no row in the goods table (the latest tick lacks it, or it is past the 500 shown rows): no
   row is added; the section `Trade routes` below still lists the route.
+- E8: The tick lists a good more than once for the island, so it has several rows: `Delivered to` is filled in the first of
+  them only and empty in the others, as the trend is. `Delivered by` stays as it is.
 
 ## Non-functional requirements
 
 - N1: The view stays within today's bound: the routes named in both columns and the islands named with them come together
   to at most the goods the set loads and unloads (116,508), because each stands for a different entry of the set. Stops
-  and names are shared, not copied.
+  and names are shared, not copied. The shown `Delivered to` cells stay within the same number, because a good shows its
+  routes once (E8). For the shown `Delivered by` cells it does not hold today, and this feature does not change that.
 - N2: The memory of an open island page is measured with a set at the contract's bounds that fills `Delivered to`, and the
   area document states the case and its figures.
 - N3: No change of the contract, the stored data or the configuration, and no additional read of the database.
@@ -64,10 +67,12 @@ loads the good at a station on the shown island.
   `Unnamed route` / `Unbenannte Route`, and names with markup are shown as text (S1, E4, E6).
 - AC8: The column follows a new trade-routes message and a language switch without a reload, and an unloading island that
   a new tick makes known becomes a link without a reload (S4).
-- AC9: The goods table keeps its rows: a good loaded here without a row gets none (E7).
+- AC9: The goods table keeps its rows: a good loaded here without a row gets none, and a good with several rows shows its
+  routes in `Delivered to` in the first of them only (E7, E8).
 - AC10: The view refers to the stops of the listed routes instead of copying them or their names, and the routes and
   islands of both columns together stay within the goods of the set (N1).
-- AC11: [`web-trade-routes.md`](../../docs/areas/web-trade-routes.md) states the bound of N1 and, beside the existing
+- AC11: [`web-trade-routes.md`](../../docs/areas/web-trade-routes.md) states the bound of N1, for which cells it
+  holds, and, beside the existing
   cases, the island page's memory in at least one case at the contract's bounds in which routes load goods at the shown
   island and other islands unload them, so that `Delivered to` is filled (N2).
 
@@ -76,7 +81,8 @@ loads the good at a station on the shown island.
 - Amounts per route (#349), and any statement whether a route takes the whole surplus.
 - A marker or warning for a surplus without a route.
 - The other pages: island list, trade routes page, goods search and the good's page.
-- Changing `Delivered by`, its restriction to goods in deficit included.
+- Changing `Delivered by`: its restriction to goods in deficit, and that it repeats its routes in every row of a good the tick
+  lists more than once (an issue of its own).
 - N3: a constraint on the solution, checked in the review of the diff.
 
 ## Open questions
