@@ -276,6 +276,11 @@ public sealed class LiveSender : IAsyncDisposable
     public static TimeSpan SwitchRetryDelay { get; } = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
+    /// Gets the time waited before the next attempt after the server refused the contract version.
+    /// </summary>
+    public static TimeSpan VersionRetryDelay { get; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
     /// Gets the current status.
     /// </summary>
     public LiveSendStatus Status
@@ -603,6 +608,26 @@ public sealed class LiveSender : IAsyncDisposable
     }
 
     /// <summary>
+    /// Picks the delay before the next attempt. A refused contract version has a fixed delay and leaves the growing delays alone.
+    /// </summary>
+    /// <param name="problem">The problem that ended the attempt</param>
+    /// <param name="attempts">The number of attempts that used the growing delays</param>
+    /// <returns>The delay</returns>
+    private static TimeSpan NextRetryDelay(ReplaySendProblemKind? problem, ref int attempts)
+    {
+        if (problem is ReplaySendProblemKind.VersionNotSupported)
+        {
+            return VersionRetryDelay;
+        }
+
+        var delay = RetryDelays[Math.Min(attempts, RetryDelays.Count - 1)];
+
+        attempts++;
+
+        return delay;
+    }
+
+    /// <summary>
     /// Gets the profiles the sender sends under.
     /// </summary>
     /// <returns>The profiles, or <see langword="null" /> when the sender sends under <c>Live</c></returns>
@@ -911,7 +936,7 @@ public sealed class LiveSender : IAsyncDisposable
     }
 
     /// <summary>
-    /// Attempts a connection again and again with the delays of <see cref="RetryDelays" />.
+    /// Attempts a connection again and again with the delays of <see cref="RetryDelays" />, and every <see cref="VersionRetryDelay" /> while the server refuses the contract version.
     /// </summary>
     /// <param name="cancellationToken">The token that ends the run</param>
     /// <returns>A task that completes when the server refuses for good</returns>
@@ -944,7 +969,7 @@ public sealed class LiveSender : IAsyncDisposable
 
             _helloProfile = null;
 
-            if (problem is ReplaySendProblemKind.TokenRefused or ReplaySendProblemKind.VersionNotSupported)
+            if (problem is ReplaySendProblemKind.TokenRefused)
             {
                 SetStatus(LiveSendState.Stopped, problem);
                 CompanionLog.LiveSendRefused(_logger, Reason(problem.Value));
@@ -969,11 +994,7 @@ public sealed class LiveSender : IAsyncDisposable
                 lastLogged = problem;
             }
 
-            var delay = RetryDelays[Math.Min(attempts, RetryDelays.Count - 1)];
-
-            attempts++;
-
-            await Task.Delay(delay, _timeProvider, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(NextRetryDelay(problem, ref attempts), _timeProvider, cancellationToken).ConfigureAwait(false);
         }
     }
 
