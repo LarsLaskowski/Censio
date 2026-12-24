@@ -1,6 +1,6 @@
 # 0141: A refused contract version is retried every 30 seconds, a refused token stays final
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Area:** live-sending
 - **Source:** Issue #345
