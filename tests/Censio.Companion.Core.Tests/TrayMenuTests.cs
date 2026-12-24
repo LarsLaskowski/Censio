@@ -1878,7 +1878,7 @@ public sealed class TrayMenuTests
 
     /// <summary>
     /// A profile name of the longest allowed length, 64 code units ending in a surrogate pair, is shown whole after the
-    /// longest server text of each language: 123 characters in English, 124 in German (S11, record 0111).
+    /// longest server text of each language: 128 characters in English, 132 in German (S11, record 0111).
     /// </summary>
     /// <param name="language">The language of the menu</param>
     /// <param name="server">The longest server text of the language</param>
@@ -1886,8 +1886,8 @@ public sealed class TrayMenuTests
     /// <param name="length">The expected length of the line</param>
     [TestMethod]
     [TestCategory("AC12")]
-    [DataRow(CompanionLanguage.English, "Server: another Companion is connected, retrying", " (profile ", 123)]
-    [DataRow(CompanionLanguage.German, "Server: anderer Companion verbunden, neuer Versuch", " (Profil ", 124)]
+    [DataRow(CompanionLanguage.English, "Server: does not support contract version 4, retrying", " (profile ", 128)]
+    [DataRow(CompanionLanguage.German, "Server: unterstützt Vertragsversion 4 nicht, neuer Versuch", " (Profil ", 132)]
     public void TrayMenuFormatServerProfileKeepsLongestNameWhole(CompanionLanguage language, string server, string prefix, int length)
     {
         // Arrange
