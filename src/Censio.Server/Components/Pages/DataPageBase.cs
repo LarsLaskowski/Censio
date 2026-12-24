@@ -100,6 +100,13 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// </summary>
     protected ProfileView? View { get; private set; }
 
+#pragma warning disable S1144 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gets the good links of the shown view, or <see langword="null" /> when none are built.
+    /// </summary>
+    protected RouteGoodLinks? HeldGoodLinks { get; private set; }
+#pragma warning restore S1144 // Skeleton: removed with the implementation
+
     /// <summary>
     /// Gets what the page shows.
     /// </summary>
@@ -256,6 +263,18 @@ public abstract class DataPageBase : ComponentBase, IDisposable
 
         return _addresses;
     }
+
+#pragma warning disable RH2003, S2325 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gives the good links of the page for a view, the same instance while the view and the language stay.
+    /// </summary>
+    /// <param name="view">The view</param>
+    /// <returns>The links, or <see langword="null" /> when the view has no goods to tell</returns>
+    protected RouteGoodLinks? GoodLinksFor(ProfileView view)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003, S2325 // Skeleton: removed with the implementation
 
     /// <summary>
     /// Checks that a read of a ready view reads the details.

@@ -23,6 +23,11 @@ public sealed class TradeRoutesView
     public IReadOnlyList<GoodsItem> Goods { get; init; } = [];
 
     /// <summary>
+    /// Gets a value indicating whether any route of the profile carries a good.
+    /// </summary>
+    public bool HasGoods { get; init; }
+
+    /// <summary>
     /// Gets the delivering routes by product GUID of the goods in deficit, or <see langword="null"/> when there are none to tell.
     /// </summary>
     public IReadOnlyDictionary<int, IReadOnlyList<RouteDelivery>>? Deliveries { get; init; }
