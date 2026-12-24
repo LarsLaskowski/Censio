@@ -216,8 +216,9 @@ public static class ProfileViewBuilder
     }
 
     /// <summary>
-    /// Creates the view of the trade routes, each stop named by the island name map. With a shown island it holds the routes
-    /// that stop there and the deliveries of its goods in deficit, otherwise every route with the goods it carries.
+    /// Creates the view of the trade routes, each stop named by the island name map and each route with the goods it carries.
+    /// With a shown island it holds the routes that stop there and the deliveries of its goods in deficit, otherwise every
+    /// route.
     /// </summary>
     /// <param name="routes">The trade routes, or <see langword="null"/> when none are stored</param>
     /// <param name="names">The names of the islands</param>
@@ -241,13 +242,14 @@ public static class ProfileViewBuilder
         var listed = island is { } shown
                          ? [.. routes.Routes.Where(route => route.Stations.Any(station => KeyOf(station) == shown))]
                          : routes.Routes;
-        var views = listed.Select(route => CreateRoute(route, names, island is null)).ToList();
+        var views = listed.Select(route => CreateRoute(route, names)).ToList();
 
         return new TradeRoutesView
                {
                    AsOf = routes.ReceiveTime,
                    Routes = views,
                    Goods = [.. views.SelectMany(view => view.Goods).Distinct().Select(product => GoodsViewBuilder.CreateItem(product, catalog, missingIcons))],
+                   HasGoods = routes.Routes.Any(route => CarriedGoods(route).Count > 0),
                    Deliveries = island is { } key && HasGoodsToTell(routes)
                                     ? CreateDeliveries(listed, views, key, [.. rows.Where(row => row.IsInDeficit).Select(row => row.ProductGuid)])
                                     : null
@@ -270,9 +272,8 @@ public static class ProfileViewBuilder
     /// </summary>
     /// <param name="route">The route</param>
     /// <param name="names">The names of the islands</param>
-    /// <param name="withGoods">Whether the view holds the goods the route carries</param>
     /// <returns>The view</returns>
-    private static TradeRouteView CreateRoute(ContractTradeRoute route, Dictionary<IslandKey, string> names, bool withGoods)
+    private static TradeRouteView CreateRoute(ContractTradeRoute route, Dictionary<IslandKey, string> names)
     {
         return new TradeRouteView
                {
@@ -284,7 +285,7 @@ public static class ProfileViewBuilder
                    Ships = route.Ships,
                    LostShips = route.LostShips,
                    Stations = [.. route.Stations.Select(station => CreateStop(station, names))],
-                   Goods = withGoods ? CarriedGoods(route) : []
+                   Goods = CarriedGoods(route)
                };
     }
 

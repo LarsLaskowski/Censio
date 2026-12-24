@@ -28,6 +28,12 @@ public partial class TradeRoutesTable
     public IslandAddresses? Addresses { get; set; }
 
     /// <summary>
+    /// Gets or sets the links of the goods column, or <see langword="null" /> to show the table without it.
+    /// </summary>
+    [Parameter]
+    public RouteGoodLinks? GoodLinks { get; set; }
+
+    /// <summary>
     /// Gets or sets the ID of the highlighted route, or <see langword="null"/> for none.
     /// </summary>
     [Parameter]

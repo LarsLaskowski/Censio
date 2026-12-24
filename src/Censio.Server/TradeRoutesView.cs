@@ -18,9 +18,14 @@ public sealed class TradeRoutesView
     public required IReadOnlyList<TradeRouteView> Routes { get; init; }
 
     /// <summary>
-    /// Gets the goods the routes carry.
+    /// Gets the goods the routes of the view carry.
     /// </summary>
     public IReadOnlyList<GoodsItem> Goods { get; init; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether any route of the profile carries a good.
+    /// </summary>
+    public bool HasGoods { get; init; }
 
     /// <summary>
     /// Gets the delivering routes by product GUID of the goods in deficit, or <see langword="null"/> when there are none to tell.

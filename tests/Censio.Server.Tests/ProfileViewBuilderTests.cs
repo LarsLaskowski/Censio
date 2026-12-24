@@ -826,6 +826,63 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// The island page's view holds all goods of the routes that stop at the island, also those handled only at other
+    /// islands, and none of a route that does not stop there.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public void ProfileViewBuilderIslandTradeRoutesHoldAllGoodsOfStoppingRoutes()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "A", Entry(1, 1, 1f)), TickIsland(10, 2, "B", Entry(1, 1, 1f))));
+        var withRoutes = WithRoutes(state,
+                                    TradeRoute(1, "Stops", 0, 0, GoodsStation(10, 1, [1001], []), GoodsStation(10, 2, [1002, 0], [1003])),
+                                    TradeRoute(2, "Elsewhere", 0, 0, GoodsStation(10, 2, [1004], [])));
+
+        // Act
+        var view = ProfileViewBuilder.Build(withRoutes, null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        var shown = view.TradeRoutes;
+
+        Assert.IsNotNull(shown, "The view should carry the trade routes, or the test would prove less");
+        Assert.AreSequenceEqual(PageTestHost.Expect("1001,1002,1003"), [.. shown.Routes.Select(route => string.Join(',', route.Goods))], "The stopping route should hold all its goods");
+        Assert.AreSequenceEqual(PageTestHost.Expect("1001", "1002", "1003"), [.. shown.Goods.Select(good => good.ProductGuid).Order().Select(product => product.ToString(CultureInfo.InvariantCulture))], "The set should hold the goods of the stopping routes only");
+    }
+
+    /// <summary>
+    /// Whether the profile has goods is decided on the whole set, without GUID 0, loads and unloads alike.
+    /// </summary>
+    /// <param name="set">The routes of the set: none, zero, elsewhere, unloads or noRoute</param>
+    /// <param name="expected">Whether the set has goods</param>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow("none", false)]
+    [DataRow("zero", false)]
+    [DataRow("elsewhere", true)]
+    [DataRow("unloads", true)]
+    [DataRow("noRoute", false)]
+    public void ProfileViewBuilderHasGoodsDecidesOnWholeSet(string set, bool expected)
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "A", Entry(1, 1, 1f)), TickIsland(10, 2, "B", Entry(1, 1, 1f))));
+        var routes = set switch
+                     {
+                         "none" => [TradeRoute(1, "R", 0, 0, GoodsStation(10, 1, [], []))],
+                         "zero" => [TradeRoute(1, "R", 0, 0, GoodsStation(10, 1, [0], [0]))],
+                         "elsewhere" => [TradeRoute(1, "R", 0, 0, GoodsStation(10, 1, [], [])), TradeRoute(2, "E", 0, 0, GoodsStation(10, 2, [1001], []))],
+                         "unloads" => [TradeRoute(1, "R", 0, 0, GoodsStation(10, 1, [], [1001]))],
+                         _ => Array.Empty<ContractTradeRoute>()
+                     };
+
+        // Act
+        var view = ProfileViewBuilder.Build(WithRoutes(state, routes), null, null, new IslandKey(10, 1, 0), true);
+
+        // Assert
+        Assert.AreEqual(expected, view.TradeRoutes?.HasGoods, "The whole set should decide whether there are goods");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>

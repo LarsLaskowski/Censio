@@ -104,7 +104,7 @@ else if (View is { } detail)
     }
     else
     {
-        <TradeRoutesTable Routes="stopping.Routes" LinkProfile="linked.ProfileId" Addresses="AddressesFor(linked)" Language="Language" Texts="Texts" />
+        <TradeRoutesTable Routes="stopping.Routes" LinkProfile="linked.ProfileId" Addresses="AddressesFor(linked)" GoodLinks="GoodLinksFor(linked)" Language="Language" Texts="Texts" />
     }
     <AddressScroll @key="Navigation.Uri" Target="@(PageAddress.IsTradeRoutesSection(Navigation.Uri) ? PageAddress.TradeRoutesSection : null)" />
 }

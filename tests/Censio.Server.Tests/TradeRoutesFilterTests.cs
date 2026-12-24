@@ -185,6 +185,104 @@ public sealed class TradeRoutesFilterTests
     }
 
     /// <summary>
+    /// With a chosen good a listed route's cell holds every good of the route, not only the chosen one.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    public async Task TradeRoutesChosenGoodKeepsAllGoodsOfRoute()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync();
+
+        await StoreSetAsync(host, _firstProfile, 0, SampleRoutes());
+
+        var popovers = host.Context.Render<MudPopoverProvider>();
+        var page = Render(host, _firstProfile, UiLanguage.English);
+
+        await WaitForRowsAsync(page, "R2", "R3", "R1", "R4", "R5");
+
+        // Act
+        await ChooseAsync(page, popovers, GoodInput, "Wood");
+
+        // Assert
+        await WaitForRowsAsync(page, "R2", "R3", "R1", "R4");
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Clay, Wood", "Wood", "Wood", "Wood"), [.. page.FindAll("tbody td:nth-child(8)").Select(cell => cell.TextContent.Trim())], "Each listed route should show all its goods");
+    }
+
+    /// <summary>
+    /// The page drops the good links with the view they were built for, also when no table is rendered afterwards.
+    /// </summary>
+    /// <param name="unknownProfile">Whether the address changes to an unknown profile, or a new message arrives under a filter no route meets</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task TradeRoutesReleasesGoodLinksWithTheirView(bool unknownProfile)
+    {
+        // Arrange
+        await using var host = await CreateHostAsync();
+
+        await StoreSetAsync(host, _firstProfile, 0, SampleRoutes());
+
+        var popovers = host.Context.Render<MudPopoverProvider>();
+        var page = Render(host, _firstProfile, UiLanguage.English);
+
+        await WaitForRowsAsync(page, "R2", "R3", "R1", "R4", "R5");
+        await ChooseAsync(page, popovers, FolderInput, "Albion");
+
+        var held = page.Instance.HeldLinks;
+
+        Assert.IsNotNull(held, "The shown table should have held good links, or the test would prove less");
+
+        // Act
+        if (unknownProfile)
+        {
+            page.Render(parameters => parameters.Add(routes => routes.Profile, "3f2504e0-4f89-41d3-9a0c-0305e82c3301"));
+        }
+        else
+        {
+            await StoreRoutesAsync(host, _firstProfile, 10, Route(3, "R3", "Latium", 0, Station(1, Wood)));
+        }
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.IsEmpty(page.FindAll("table"), "No table should be shown afterwards"), PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.IsNull(page.Instance.HeldLinks, "The links should go with their view"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// Choosing a filter renders the table again and keeps the good links of the shown view.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    public async Task TradeRoutesFilterChoiceKeepsGoodLinks()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync();
+
+        await StoreSetAsync(host, _firstProfile, 0, SampleRoutes());
+
+        var popovers = host.Context.Render<MudPopoverProvider>();
+        var page = Render(host, _firstProfile, UiLanguage.English);
+
+        await WaitForRowsAsync(page, "R2", "R3", "R1", "R4", "R5");
+
+        var held = page.Instance.HeldLinks;
+
+        Assert.IsNotNull(held, "The shown table should have held good links, or the test would prove less");
+
+        // Act
+        await ChooseAsync(page, popovers, GoodInput, "Wood");
+
+        // Assert
+        await WaitForRowsAsync(page, "R2", "R3", "R1", "R4");
+
+        Assert.AreSame(held, page.Instance.HeldLinks, "The links should stay while the view and the language stay");
+    }
+
+    /// <summary>
     /// Filters of different fields combine with and, and the listed rows keep the cells, colours and relative order of the
     /// unfiltered table.
     /// </summary>
@@ -270,6 +368,7 @@ public sealed class TradeRoutesFilterTests
         var summary = PageNames.TradeRoutesSummary(routes, language);
         var table = host.Context.Render<TradeRoutesTable>(parameters => parameters.Add(alone => alone.Routes, routes)
                                                                                   .Add(alone => alone.Addresses, new IslandAddresses(_firstProfile, null))
+                                                                                  .Add(alone => alone.GoodLinks, new RouteGoodLinks(_firstProfile, read.View.TradeRoutes, language))
                                                                                   .Add(alone => alone.Language, language)
                                                                                   .Add(alone => alone.Texts, UiTexts.For(language)));
 
@@ -586,7 +685,7 @@ public sealed class TradeRoutesFilterTests
         await ChooseAsync(page, layout, GoodInput, "Wood");
 
         // Act
-        await SwitchToGermanAsync(layout);
+        await PageTestHost.SwitchToGermanAsync(layout);
 
         // Assert
         await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll("button[aria-label='Holz entfernen']"), "The chosen good should be renamed"), PageTestHost.WaitBound);
@@ -727,7 +826,7 @@ public sealed class TradeRoutesFilterTests
         var builds = page.Instance.Builds;
 
         // Act
-        await SwitchToGermanAsync(layout);
+        await PageTestHost.SwitchToGermanAsync(layout);
 
         // Assert
         await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll("label").Where(label => label.TextContent.Trim() == "Ordner").ToList(), "The page should show the German texts"), PageTestHost.WaitBound);
@@ -933,17 +1032,6 @@ public sealed class TradeRoutesFilterTests
         builder.OpenComponent<TradeRoutesProbe>(0);
         builder.AddComponentParameter(1, nameof(TradeRoutes.Profile), _firstProfile.ToString());
         builder.CloseComponent();
-    }
-
-    /// <summary>
-    /// Switches the frame's language to German.
-    /// </summary>
-    /// <param name="layout">The frame</param>
-    /// <returns>A task that completes when the language has been chosen</returns>
-    private static async Task SwitchToGermanAsync(IRenderedComponent<MainLayout> layout)
-    {
-        await layout.Find("button[aria-label='Language']").ClickAsync(new MouseEventArgs()).ConfigureAwait(false);
-        await layout.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == "Deutsch").ClickAsync(new MouseEventArgs()).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -9,10 +9,12 @@ using Censio.Companion.Core;
 using Censio.Contracts;
 using Censio.Pipe;
 using Censio.Server.Components;
+using Censio.Server.Components.Layout;
 using Censio.Server.Components.Pages;
 using Censio.Server.Data;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -73,6 +75,11 @@ public sealed class TradeRoutesTests
     /// </summary>
     private const string StationLinkSelector = "tbody td:last-child a";
 
+    /// <summary>
+    /// The selector of the links of the goods cells, the cells after the stations.
+    /// </summary>
+    private const string GoodLinkSelector = "tbody td:nth-child(8) a";
+
     #endregion // Constants
 
     #region Fields
@@ -121,7 +128,7 @@ public sealed class TradeRoutesTests
     /// <summary>
     /// A replay of the protocol-3 fixture makes the profile's page, headed and titled <c>Trade routes</c>, list the 57
     /// routes of the last trade-routes frame (the repeated name as two rows) with name, folder, ships, lost ships, major
-    /// and minor problems and the stations' island names in route order, under the as-of time of that frame, with the
+    /// and minor problems, the stations' island names in route order and the goods, under the as-of time of that frame, with the
     /// Companion banner and without <c>Delete history</c>.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
@@ -134,6 +141,8 @@ public sealed class TradeRoutesTests
         var last = messages.OfType<ContractTradeRoutes>().Last();
         var lastTick = messages.OfType<ContractTick>().Last();
         var expected = ExpectedFixtureRows(messages, last);
+
+        Assert.Contains(route => route.Stations.Any(station => station.Loads.Count > 0), last.Routes, "The last frame should hold goods, or the test would prove less");
 
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
 
@@ -151,7 +160,7 @@ public sealed class TradeRoutesTests
 
         Assert.AreEqual("Trade routes", page.Find("h1").TextContent.Trim(), "The heading should name the trade routes");
         Assert.AreEqual("Censio – Trade routes", TabTitle(host, page), "The tab title should name the trade routes");
-        Assert.AreSequenceEqual(PageTestHost.Expect("Route", "Folder", "Ships", "Lost ships", "Major problems", "Minor problems", "Stations"), PageTestHost.Headers(page), "The table should have the columns of the plan in order");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Route", "Folder", "Ships", "Lost ships", "Major problems", "Minor problems", "Stations", "Goods"), PageTestHost.Headers(page), "The table should have the columns of the plan in order");
         Assert.AreSequenceEqual(expected, [.. Describe(page).Order(StringComparer.Ordinal)], "Every route of the last frame should be one row with its values and its stations' island names in route order");
         Assert.AreEqual(last.ReceiveTime, page.FindComponent<DataStatus>().Instance.AsOf, "The as-of time should be the receive time of the last trade routes, not the latest tick's");
         Assert.AreEqual("The Companion is not connected.", page.Find(".mud-alert").TextContent.Trim(), "The page should show the Companion banner");
@@ -826,6 +835,169 @@ public sealed class TradeRoutesTests
     }
 
     /// <summary>
+    /// Each good is a link to its result in the goods search of the shown profile, also when the latest tick lacks it and
+    /// when the profile has no tick.
+    /// </summary>
+    /// <param name="hasTick">Whether the profile has a tick</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task TradeRoutesGoodsLinkToGoodsResult(bool hasTick)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(hasTick ? [FirstSessionTick(_firstProfile, 0)] : []);
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "A", "F", (0, 0, 1, 0), GoodsStation([1001], [1002]))));
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect($"Good 1001|{PageTestHost.GoodAddress(_firstProfile, 1001)}", $"Good 1002|{PageTestHost.GoodAddress(_firstProfile, 1002)}"), PageTestHost.Links(page.FindAll(GoodLinkSelector)), "Each good should link to its result of the profile");
+    }
+
+    /// <summary>
+    /// A language switch renames and reorders the goods.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task TradeRoutesLanguageSwitchRenamesAndReordersGoods()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreCatalogAsync(PageTestHost.GoodEntry(1001, "Apple", "Zimt", null), PageTestHost.GoodEntry(1002, "Bread", "Brot", null));
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "A", "F", (0, 0, 1, 0), GoodsStation([1001, 1002], []))));
+
+        var layout = host.Context.Render<MainLayout>(parameters => parameters.AddCascadingValue(UiTheme.Light)
+                                                                             .AddCascadingValue(UiLanguage.English)
+                                                                             .Add(frame => frame.Body, RenderPageBody));
+
+        await layout.WaitForAssertionAsync(() => Assert.AreEqual("Apple, Bread", layout.Find("tbody td:nth-child(8)").TextContent.Trim(), "The English goods should be shown first"), PageTestHost.WaitBound);
+
+        // Act
+        await PageTestHost.SwitchToGermanAsync(layout);
+
+        // Assert
+        await layout.WaitForAssertionAsync(() => Assert.AreEqual("Brot, Zimt", layout.Find("tbody td:nth-child(8)").TextContent.Trim(), "The goods should be renamed and reordered"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// An open page shows the goods of a new trade-routes message and the names of a new catalog without a reload.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task TradeRoutesMessageAndCatalogUpdateGoods()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreCatalogAsync(PageTestHost.GoodEntry(1001, "Wood", "Holz", null));
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "A", "F", (0, 0, 1, 0), GoodsStation([1001], []))));
+
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Wood", page.Find("tbody td:nth-child(8)").TextContent.Trim(), "The page should first show the good"), PageTestHost.WaitBound);
+
+        // Act
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, Route(1, "A", "F", (0, 0, 1, 0), GoodsStation([1001, 1002], []))));
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Good 1002, Wood", page.Find("tbody td:nth-child(8)").TextContent.Trim(), "The page should show the goods of the new message"), PageTestHost.WaitBound);
+        await host.StoreCatalogAsync(PageTestHost.GoodEntry(1001, "Timber", "Holz", null), PageTestHost.GoodEntry(1002, "Clay", "Lehm", null));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Clay, Timber", page.Find("tbody td:nth-child(8)").TextContent.Trim(), "The page should show the names of the new catalog"), PageTestHost.WaitBound);
+        Assert.IsEmpty(host.Context.Services.GetRequiredService<BunitNavigationManager>().History, "The update should not navigate or reload");
+    }
+
+    /// <summary>
+    /// The column is absent while no route of the set has a good other than GUID 0 and appears with the first message that
+    /// has one.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    public async Task TradeRoutesGoodsColumnAppearsWithFirstGood()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "A", "F", (0, 0, 1, 0), GoodsStation([0], []))));
+
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+
+        var before = PageTestHost.Headers(page).Count;
+
+        // Act
+        await StoreRoutesAsync(host, Message(_firstProfile, 10, Route(1, "A", "F", (0, 0, 1, 0), GoodsStation([1001], []))));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Goods", PageTestHost.Headers(page)[^1], "The column should appear with the first good"), PageTestHost.WaitBound);
+        Assert.AreEqual(7, before, "The column should be absent while the set has no good other than GUID 0");
+    }
+
+    /// <summary>
+    /// GUID 0 is never listed, and a route that has nothing else shows a dash.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC8")]
+    public async Task TradeRoutesZeroGoodIsNotListed()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "A", "F", (0, 0, 1, 0), GoodsStation([0, 1001], [0])), Route(2, "B", "F", (0, 0, 1, 0), GoodsStation([0], []))));
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Good 1001", Dash), [.. page.FindAll("tbody td:nth-child(8)").Select(cell => cell.TextContent.Trim())], "GUID 0 should not be listed");
+    }
+
+    /// <summary>
+    /// A good without a catalog name is linked with its fallback name.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="name">The fallback name</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow(UiLanguage.English, "Good 1001")]
+    [DataRow(UiLanguage.German, "Ware 1001")]
+    public async Task TradeRoutesGoodWithoutCatalogShowsFallbackName(UiLanguage language, string name)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(FirstSessionTick(_firstProfile, 0));
+        await StoreRoutesAsync(host, Message(_firstProfile, 5, Route(1, "A", "F", (0, 0, 1, 0), GoodsStation([1001], []))));
+
+        // Act
+        var page = RenderPicked(host, _firstProfile, language);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect($"{name}|{PageTestHost.GoodAddress(_firstProfile, 1001)}"), PageTestHost.Links(page.FindAll(GoodLinkSelector)), "The good should be linked with its fallback name");
+    }
+
+    /// <summary>
     /// Adds the contract message of an item of the assembler, if it is a tick or a set of trade routes.
     /// </summary>
     /// <param name="messages">The messages</param>
@@ -846,7 +1018,7 @@ public sealed class TradeRoutesTests
 
     /// <summary>
     /// Describes the rows a page should show for the last trade routes of the fixture, ordered ordinally: each route's
-    /// name, folder, counts and its stations named by the island names of the ticks.
+    /// name, folder, counts, its stations named by the island names of the ticks and its goods, without a catalog.
     /// </summary>
     /// <param name="messages">The messages of the replay</param>
     /// <param name="last">The last trade routes</param>
@@ -861,10 +1033,30 @@ public sealed class TradeRoutesTests
         }
 
         return [
-                   .. last.Routes.Select(route => $"{route.Name}|{(route.Folder.Length == 0 ? Dash : route.Folder)}|{route.Ships}|{route.LostShips}|{route.MajorProblems}|{route.MinorProblems}|{string.Join(Arrow, route.Stations.Select(station => names[(station.SessionGuid, station.IslandId, station.AreaIndex)]))}")
+                   .. last.Routes.Select(route => $"{route.Name}|{(route.Folder.Length == 0 ? Dash : route.Folder)}|{route.Ships}|{route.LostShips}|{route.MajorProblems}|{route.MinorProblems}|{string.Join(Arrow, route.Stations.Select(station => names[(station.SessionGuid, station.IslandId, station.AreaIndex)]))}|{ExpectedGoods(route)}")
                                  .Select(Normalize)
                                  .Order(StringComparer.Ordinal)
                ];
+    }
+
+    /// <summary>
+    /// Gives the text of the goods cell of a route without a catalog: its distinct goods without GUID 0, ordered by name,
+    /// letter case ignored, then by GUID.
+    /// </summary>
+    /// <param name="route">The route</param>
+    /// <returns>The text</returns>
+    private static string ExpectedGoods(ContractTradeRoute route)
+    {
+        var goods = route.Stations.SelectMany(station => station.Loads.Concat(station.Unloads))
+                                  .Where(product => product != 0)
+                                  .Distinct()
+                                  .Select(product => (Product: product, Name: $"Good {product}"))
+                                  .OrderBy(good => good.Name, StringComparer.OrdinalIgnoreCase)
+                                  .ThenBy(good => good.Product)
+                                  .Select(good => good.Name)
+                                  .ToList();
+
+        return goods.Count == 0 ? Dash : string.Join(", ", goods);
     }
 
     /// <summary>
@@ -967,6 +1159,35 @@ public sealed class TradeRoutesTests
                    Loads = [],
                    Unloads = []
                };
+    }
+
+    /// <summary>
+    /// Creates a station of the first island that loads and unloads goods.
+    /// </summary>
+    /// <param name="loads">The products loaded</param>
+    /// <param name="unloads">The products unloaded</param>
+    /// <returns>The station</returns>
+    private static ContractTradeRouteStation GoodsStation(IReadOnlyList<int> loads, IReadOnlyList<int> unloads)
+    {
+        return new ContractTradeRouteStation
+               {
+                   SessionGuid = FirstSession,
+                   IslandId = 1,
+                   AreaIndex = 0,
+                   Loads = loads,
+                   Unloads = unloads
+               };
+    }
+
+    /// <summary>
+    /// Renders the page of the first profile as the body of the frame.
+    /// </summary>
+    /// <param name="builder">The render tree builder</param>
+    private static void RenderPageBody(RenderTreeBuilder builder)
+    {
+        builder.OpenComponent<TradeRoutes>(0);
+        builder.AddComponentParameter(1, nameof(TradeRoutes.Profile), _firstProfile.ToString());
+        builder.CloseComponent();
     }
 
     /// <summary>

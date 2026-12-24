@@ -101,6 +101,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     protected ProfileView? View { get; private set; }
 
     /// <summary>
+    /// Gets the good links of the shown view, or <see langword="null" /> when none are built.
+    /// </summary>
+    protected RouteGoodLinks? HeldGoodLinks { get; private set; }
+
+    /// <summary>
     /// Gets what the page shows.
     /// </summary>
     protected PageMode Mode { get; private set; } = PageMode.Loading;
@@ -255,6 +260,26 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         }
 
         return _addresses;
+    }
+
+    /// <summary>
+    /// Gives the good links of the page for a view, the same instance while the view and the language stay.
+    /// </summary>
+    /// <param name="view">The view</param>
+    /// <returns>The links, or <see langword="null" /> when the view has no goods to tell</returns>
+    protected RouteGoodLinks? GoodLinksFor(ProfileView view)
+    {
+        if (view.TradeRoutes is not { HasGoods: true } routes)
+        {
+            return null;
+        }
+
+        if (HeldGoodLinks?.Language != Language)
+        {
+            HeldGoodLinks = new RouteGoodLinks(view.ProfileId, routes, Language);
+        }
+
+        return HeldGoodLinks;
     }
 
     /// <summary>
@@ -444,6 +469,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     {
         Mode = mode;
         View = view;
+        HeldGoodLinks = null;
 
         OnShown(mode, view);
         StateHasChanged();

@@ -370,6 +370,96 @@ public sealed class PageTestHost : IAsyncDisposable
     }
 
     /// <summary>
+    /// Creates a good of a view without icon.
+    /// </summary>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="english">The English name</param>
+    /// <param name="german">The German name</param>
+    /// <returns>The good</returns>
+    public static GoodsItem Item(int productGuid, string english, string german)
+    {
+        return new GoodsItem
+               {
+                   ProductGuid = productGuid,
+                   Name = new ShownName
+                          {
+                              English = english,
+                              German = german
+                          },
+                   IconReference = null
+               };
+    }
+
+    /// <summary>
+    /// Builds the good links of a profile for routes and their goods.
+    /// </summary>
+    /// <param name="profileId">The profile</param>
+    /// <param name="routes">The routes</param>
+    /// <param name="language">The language shown</param>
+    /// <param name="goods">The goods of the view</param>
+    /// <returns>The links</returns>
+    public static RouteGoodLinks GoodLinks(Guid profileId, IReadOnlyList<TradeRouteView> routes, UiLanguage language, params GoodsItem[] goods)
+    {
+        var view = new TradeRoutesView
+                   {
+                       AsOf = DateTimeOffset.UnixEpoch,
+                       Routes = routes,
+                       Goods = goods,
+                       HasGoods = true
+                   };
+
+        return new RouteGoodLinks(profileId, view, language);
+    }
+
+    /// <summary>
+    /// Creates a route view of one ship without problems.
+    /// </summary>
+    /// <param name="id">The route ID</param>
+    /// <param name="name">The name</param>
+    /// <param name="stations">The stations</param>
+    /// <param name="goods">The product GUIDs the route carries</param>
+    /// <returns>The route</returns>
+    public static TradeRouteView RouteView(int id, string name, IReadOnlyList<TradeRouteStop> stations, IReadOnlyList<int> goods)
+    {
+        return new TradeRouteView
+               {
+                   Id = id,
+                   Name = name,
+                   Folder = "F",
+                   MajorProblems = 0,
+                   MinorProblems = 0,
+                   Ships = 1,
+                   LostShips = 0,
+                   Stations = stations,
+                   Goods = goods
+               };
+    }
+
+    /// <summary>
+    /// Gives the address the goods search of a good has, written out.
+    /// </summary>
+    /// <param name="profileId">The profile</param>
+    /// <param name="productGuid">The product GUID</param>
+    /// <returns>The address</returns>
+    public static string GoodAddress(Guid profileId, int productGuid)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"/profiles/{profileId}/goods/{productGuid}");
+    }
+
+    /// <summary>
+    /// Switches the language of a rendered frame to German through its language menu.
+    /// </summary>
+    /// <typeparam name="TComponent">The type of the rendered frame</typeparam>
+    /// <param name="layout">The frame</param>
+    /// <returns>A task that completes when the language has been chosen</returns>
+    public static async Task SwitchToGermanAsync<TComponent>(IRenderedComponent<TComponent> layout)
+        where TComponent : IComponent
+    {
+        await layout.Find("button[aria-label='Language']").ClickAsync(new MouseEventArgs()).ConfigureAwait(false);
+        await layout.FindAll(".mud-menu-item").Single(item => item.TextContent.Trim() == "Deutsch").ClickAsync(new MouseEventArgs()).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Describes each body row of the page's tables as its cell texts joined by <c>|</c>.
     /// </summary>
     /// <typeparam name="TPage">The type of the page</typeparam>
