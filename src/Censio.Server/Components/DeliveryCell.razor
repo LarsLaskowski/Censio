@@ -8,7 +8,7 @@ else
 {
     @foreach (var delivery in PageNames.OrderDeliveries(Deliveries, Language).Take(MaxRoutes))
     {
-        <div>
+        <div class="censio-island-links">
             <MudLink Href="@PageAddress.TradeRouteLink(ProfileId, delivery.Route.Id)">@PageNames.TradeRoute(delivery.Route.Name, Language)</MudLink>
             @if (delivery.Sources.Count > 0)
             {
@@ -19,7 +19,17 @@ else
                     {
                         @(", ")
                     }
-                    @PageNames.Station(delivery.Sources[index], Language)
+                    var source = delivery.Sources[index];
+                    var name = PageNames.Station(source, Language);
+                    var address = Addresses?.Find(source);
+                    @if (address is null)
+                    {
+                        @name
+                    }
+                    else
+                    {
+                        <a href="@address">@name</a>
+                    }
                 }
             }
         </div>

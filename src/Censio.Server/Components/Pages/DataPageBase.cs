@@ -62,6 +62,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// </summary>
     private Guid _readProfile;
 
+    /// <summary>
+    /// The island addresses of the page's links, or <see langword="null" /> before the first view that needs them.
+    /// </summary>
+    private IslandAddresses? _addresses;
+
     #endregion // Fields
 
     #region Properties
@@ -237,7 +242,6 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         return PageNames.Profiles(profiles, Language, profiles.Count).First(profile => profile.Key == view.ProfileId).Value;
     }
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gives the island addresses of the page for a view, the same instance while its profile and island stay.
     /// </summary>
@@ -245,9 +249,13 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <returns>The addresses</returns>
     protected IslandAddresses AddressesFor(ProfileView view)
     {
-        throw new NotImplementedException();
+        if (_addresses?.IsFor(view.ProfileId, view.Island) != true)
+        {
+            _addresses = new IslandAddresses(view.ProfileId, view.Island);
+        }
+
+        return _addresses;
     }
-#pragma warning restore S2325, RH2003
 
     /// <summary>
     /// Checks that a read of a ready view reads the details.

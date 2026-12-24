@@ -7,19 +7,20 @@ public sealed class IslandAddresses
 {
     #region Fields
 
-#pragma warning disable S4487 // Skeleton: removed with the implementation
     /// <summary>
     /// The profile the addresses belong to.
     /// </summary>
     private readonly Guid _profileId;
-#pragma warning restore S4487
 
-#pragma warning disable S4487 // Skeleton: removed with the implementation
     /// <summary>
     /// The island the page shows, or <see langword="null" /> when it shows none.
     /// </summary>
     private readonly IslandKey? _shownIsland;
-#pragma warning restore S4487
+
+    /// <summary>
+    /// The addresses built so far, one instance per island for all links that lead to it.
+    /// </summary>
+    private readonly Dictionary<IslandKey, string> _addresses = [];
 
     #endregion // Fields
 
@@ -40,7 +41,6 @@ public sealed class IslandAddresses
 
     #region Methods
 
-#pragma warning disable S2325 // Skeleton: removed with the implementation
     /// <summary>
     /// Gives the address of the island page of a stop.
     /// </summary>
@@ -48,11 +48,20 @@ public sealed class IslandAddresses
     /// <returns>The address, or <see langword="null" /> for a stop without a name and for the shown island</returns>
     public string? Find(TradeRouteStop stop)
     {
-        return null;
-    }
-#pragma warning restore S2325
+        if (stop.Name is null || stop.Island == _shownIsland)
+        {
+            return null;
+        }
 
-#pragma warning disable S2325 // Skeleton: removed with the implementation
+        if (_addresses.TryGetValue(stop.Island, out var address) == false)
+        {
+            address = PageAddress.IslandLink(_profileId, stop.Island);
+            _addresses.Add(stop.Island, address);
+        }
+
+        return address;
+    }
+
     /// <summary>
     /// Tells whether the addresses are those of a profile and a shown island.
     /// </summary>
@@ -61,9 +70,8 @@ public sealed class IslandAddresses
     /// <returns><see langword="true" /> when both are the ones of this instance</returns>
     public bool IsFor(Guid profileId, IslandKey? shownIsland)
     {
-        return false;
+        return _profileId == profileId && _shownIsland == shownIsland;
     }
-#pragma warning restore S2325
 
     #endregion // Methods
 }
