@@ -246,7 +246,7 @@ The column is measured apart, by another harness than the table above, so compar
 directions*, two routes each have one station at the island that loads and unloads the same 128 goods, different per route
 (256 goods, all in deficit and shown), and each route's other stations, each on another of the other 255 islands, load and
 unload the same 128 goods until the set holds 116,508 (228 stations a route); `Delivered by` and `Delivered to` each name
-57,998 islands. *Two routes* is run before and with the column, which is empty there.
+57,998 islands. *Two routes*, here with 454 other stations, is run before and with the column, which is empty there.
 
 | Island page | Two routes, before | Two routes, with the column | Both directions |
 | ----------- | ------------------ | --------------------------- | --------------- |
