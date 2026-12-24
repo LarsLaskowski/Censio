@@ -1,6 +1,6 @@
 # 0142: Station links are plain anchors that share one address text per island
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Area:** web-trade-routes
 - **Source:** Issue #347

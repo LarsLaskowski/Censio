@@ -207,5 +207,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0139](0139-trade-routes-filtered-in-the-open-page-by-exact-folder-and-all-chosen-stations-and-goods.md) | The trade routes are filtered in the open page, by the exact folder and by all chosen stations and goods | Accepted | 2026-12-22 |
 | [0140](0140-filter-fields-on-mudblazors-autocomplete-with-100-options-and-own-chosen-values.md) | The filter fields use MudBlazor's autocomplete with at most 100 options and show the chosen values themselves | Accepted | 2026-12-22 |
 | [0141](0141-refused-contract-version-retried-every-30-seconds.md) | A refused contract version is retried every 30 seconds, a refused token stays final | Accepted | 2026-12-24 |
-| [0142](0142-station-links-as-plain-anchors-sharing-one-address-per-island.md) | Station links are plain anchors that share one address text per island | Proposed | 2026-12-24 |
+| [0142](0142-station-links-as-plain-anchors-sharing-one-address-per-island.md) | Station links are plain anchors that share one address text per island | Accepted | 2026-12-24 |
 <!-- project:end index -->
