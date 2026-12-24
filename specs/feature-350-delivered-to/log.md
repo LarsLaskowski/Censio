@@ -28,3 +28,4 @@ are quoted in full.
 | 2026-12-24 20:36 | 8 Review delta | Reviewer | VERDICT: APPROVE on 447fef6efa4687298ea82c0849fd9c6c3894d316 (opus/medium · 4,481 tokens · 2 tool uses · 7 s · 6 in · 757 out · 110,585 cache read · 114,093 cache write · 303,873 weighted · continued) |
 | 2026-12-24 20:36 | 9 PR approval | Lead | RESULT: APPROVED — area document growth and separate measurement table accepted (opus/medium · 37,707 tokens · 4 tool uses · 18 s · 6 in · 1,806 out · 54,942 cache read · 36,765 cache write · 115,479 weighted) |
 | 2026-12-24 20:37 | 7 Gate stamp | Orchestrator | PASS on 6fb1845d20a4c36f9128d3df22bfb0c5014c9399 (tier standard, verbatim): Format check pass; decision-check.py pass; scope-check.py pass |
+| 2026-12-24 20:37 | 10 Triage | Triage | RESULT: MILESTONES 1 same, 0 existing, 0 new — #366 -> v1.2.1 - Minor fixes (sonnet/medium · 18,585 tokens · 2 tool uses · 6 s · 4 in · 707 out · 14,693 cache read · 18,054 cache write · 27,576 weighted) |
