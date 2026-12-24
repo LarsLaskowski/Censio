@@ -170,3 +170,92 @@ No guarantee of `.squad/project.md` is touched: no route, message, stored data o
 ## Out of scope / follow-ups
 
 As in [spec.md](spec.md). No follow-up issue.
+
+## Challenge notes
+
+Challenge of plan.md, issue #347 (branch head 99940b1). The plan holds up: 0 major, 2 minor.
+
+I built the plan's design as a throwaway prototype in a scratch clone and ran it. The repository is untouched. The prototype has no `censio.css` rule and did not go through the format or analyzer gates.
+
+**What I checked**
+- **Facts 1 to 7, 10 and 11** hold in the code and in `MudBlazor.min.css` 9.17.0. I did not re-check fact 12 (contrast test).
+- **Existing tests.** With the links in place, `Censio.Server.Tests` gave 4 failures and 2,072 passes. They match the two tests the plan adapts, in both languages: `IslandDetailSectionListsRoutesThatStop` and `TradeRoutesWithoutFilterRendersSummaryAndTableUnchanged`. I found no third test that needs adapting.
+- **Fact 9 (unverified in the plan)** looks achievable. I rendered the whole real pages in a discarding renderer over `PageTestHost` services, one process per run. The island page ran twice, the trade routes page once.
+
+| Page and set, retained MiB (first render / update 1 / update 2) | Without links | With links | N4 limit |
+| - | - | - | - |
+| Island page, two routes | 49.9 / 52.6 / 54.0 | 89.6 / 92.2 / 93.5 | 99.8 / 105.2 / 108.0 |
+| Island page, every route stops | 85.2 / 102.9 / 102.9 to 113.4 | 95.1 / 112.7 / 123.2 | 175.8 / 210.2 / 231.2 |
+| Trade routes page, bound set, no filter | 33.5 / 49.1 / 59.2 | 33.6 / 49.2 / 59.2 | 68.0 / 96.8 / 104.0 |
+
+- The two-routes baseline reproduces the documented values, so that comparison is sound.
+- On an approximate *distinct* set (52,428 islands, but far fewer goods than the documented set), the links added about 10 MiB: 42.9 to 52.4 at first render.
+- Not measured: the *equal name* set, the rows with a filter chosen, and the time of a filter change. Task 6 still has to cover these.
+
+**Minor objections**
+
+1. **minor: record 0142 shows the chosen option as free, but it is not on the island page.** Option 1 says "30.1 MiB for the same table", which holds for the trade routes table only. In the *two routes* case the links add about 40 MiB per tab (49.9 to 89.6), which leaves about 10 MiB under N4. The likely cause is the `DeliveryCell`s, which name up to 227 sources each.
+   - Instruction (Dev, with task 6): add this bullet under *Consequences* of `docs/decisions/0142-station-links-as-plain-anchors-sharing-one-address-per-island.md`, using the final measured values: "The links are not free everywhere: at the bounds, an island page whose goods each name hundreds of loading islands retains about 90 MiB instead of 50; the values are in the area document."
+   - Instruction (Dev, task 4): add no further attribute, wrapper element or component per source in `DeliveryCell`. Measure the *two routes* set first in task 6, because it is the cell closest to the limit.
+   - Why minor: the design meets N4 and no code in the plan changes.
+
+2. **minor: a helper in `DeliveryCellTests` miscounts once sources are links.** `Blocks` (`tests/Censio.Server.Tests/DeliveryCellTests.cs:266`) returns the enclosing block of every `a` in the cell. With `Addresses` set, a route with two known sources is therefore returned three times.
+   - Instruction (Tester): in the new `DeliveryCell` tests that pass `Addresses`, select the route's `div`s, or only the first link of each. Do not reuse `Blocks` as it stands. The existing tests pass no `Addresses` and stay valid.
+   - Why minor: it affects only how the new tests are written.
+
+The prototype and measurement test are in `/tmp/claude-0/s/070267699368/scratchpad/proto` (test: `/tmp/claude-0/s/070267699368/scratchpad/proto/tests/Censio.Server.Tests/ProtoMeasure.cs`). The Dev can use the test as a starting point for task 6. In that clone `IslandAddresses.Find` returns links only when the environment variable `PL=1` is set, so do not copy that file.
+
+## Security notes
+
+Security plan review, round 1: `spec.md` and `plan.md` of `/home/user/Censio/specs/feature-347-island-links/`, head 99940b1408c4bbd66460163e781d6cce8bfd5223. No blocking findings, 1 non-blocking.
+
+### Checks
+
+- **Tier `standard`: correct.** The change relies on output escaping but does not alter it. It adds no route, listener, header, redirect, stored data or dependency. `AllowedHosts`, deletion and the ingest token are untouched.
+- **Security areas touched: complete.** *Logging and showing external data* is the only one. `PageAddress` is called, not changed, and nothing new is logged.
+- **Link target.** `PageAddress.IslandLink` formats a `Guid`, an `int` and two `byte` with the invariant culture behind a fixed `/profiles/` prefix (`PageAddress.cs:226-229`). No game text, scheme or host can enter it. The links are plain GET navigation to an existing page.
+- **Null versus empty name.** `CreateStop` uses `names.GetValueOrDefault(key)` (`ProfileViewBuilder.cs:382-391`), so null means exactly "unknown island". This confirms facts 2 and 3.
+- **Address lifetime.** Bound to profile and shown island, so no link to an earlier profile survives a switch.
+
+### Measurements
+
+I built the design in an export of the head outside the repository: the bare anchor in both components and a dictionary per page. I ran it with `dotnet bin/Release/net11.0/probe.dll <args>`.
+
+**1. Encoding (`markup`).** Both components were rendered through `HtmlRenderer`. The names were a script tag, a quote breakout with `<img onerror>`, `javascript:alert(1)`, `</a><a href=//evil.example>x`, an empty name and null. Output of `TradeRoutesTable`, profile GUID shortened:
+
+```
+<a href="/profiles/…/islands/-5/0/255">&lt;script&gt;alert(1)&lt;/script&gt;</a> &#x2192; <a href="/profiles/…/islands/-5/1/255">&quot;&gt;&lt;img src=x onerror=alert(1)&gt;</a> &#x2192; <a href="/profiles/…/islands/-5/2/255">javascript:alert(1)</a> &#x2192; <a href="/profiles/…/islands/-5/3/255">&lt;/a&gt;&lt;a href=//evil.example&gt;x</a> &#x2192; <a href="/profiles/…/islands/-5/4/255">Unnamed island</a> &#x2192; Island 1/2/3
+```
+
+`DeliveryCell` encoded the same names the same way. On the interactive path, the three `alert` names in `TradeRoutesTable` are `Text` frames, not `Markup` (`frame Text: <script>alert(1)</script>`).
+
+**2. Resource bound (`plain|links bound|distinct`).** This covers `TradeRoutesTable` alone: 1,024 routes, 52,428 stations, names of 765 characters, one process per run, three runs. Memory was identical in all three.
+
+| Set | Variant | Table and data | After 2 updates | Show all routes, median |
+| --- | ------- | -------------- | --------------- | ----------------------- |
+| bound | plain | 34.0 MiB | 42.0 MiB | 8 to 10 ms |
+| bound | links | 34.0 MiB | 42.0 MiB | 20 to 23 ms |
+| distinct | plain | 111.2 MiB | 273.6 MiB | 13 to 15 ms |
+| distinct | links | 120.8 MiB | 283.2 MiB | 20 to 39 ms |
+
+- This supports fact 8 for the chosen variant. With 52,428 distinct islands the addresses cost about 10 MiB once and did not grow with updates.
+- **Not run:** the whole pages, the *equal name* set and the island page. Fact 9 therefore stays unverified. Task 6 with its escalation to the Lead covers it, which is acceptable because no security property depends on it.
+- `TradeRoutesTableSharesOneAddressPerIsland` pins the sharing that the bound rests on.
+
+### Findings
+
+**[NON-BLOCKING, verbatim] The stated upper bound of the retained addresses is false after a history deletion.**
+
+- **Where:** `/home/user/Censio/docs/decisions/0142-station-links-as-plain-anchors-sharing-one-address-per-island.md`, *Consequences*, second item. The same claim is in `plan.md`, *Approach*, *Lifetime* ("at most the known islands of the profile").
+- **Defect:** by reading, `AddressesFor` replaces its instance only when a view of another profile or island arrives. After a deletion the open page gets no view (`ShowRead` calls `Show(PageMode.NotFound, null)`), so the instance stays. If the same profile identity is sent again with other islands, `IsFor` is true and the new addresses join the old ones. The page then holds more than the profile's islands.
+- **Impact:** low. Filling it needs the ingest token (or the token switched off), and island lists without a bound are already an accepted risk (`docs/areas/server-state.md`, *Memory*). Only the claim is wrong, so no code change is needed.
+- **Fix:** replace the second *Consequences* item of record 0142 with:
+
+```
+- A page keeps an address for each known island it has shown until it shows another profile or island: at most the
+  islands its profile has had while the page was open, those from before a deletion of its history included.
+```
+
+The planned sentence in *Limits and errors* of `web-trade-routes.md` should not claim the tighter bound either.
+
+Recommendation: fix now
