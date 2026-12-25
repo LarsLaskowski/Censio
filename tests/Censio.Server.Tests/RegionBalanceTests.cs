@@ -216,7 +216,8 @@ public sealed class RegionBalanceTests
     }
 
     /// <summary>
-    /// The page offers no <c>Delete history</c> button, and the navigation of the frame has no entry of its own for it.
+    /// The page offers no <c>Delete history</c> button, and the navigation of the frame holds, beside its four entries, the
+    /// open group of the page's region with its button and five entries, one of them leading to the goods balance.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
@@ -239,11 +240,12 @@ public sealed class RegionBalanceTests
         // Assert
         await layout.WaitForStateAsync(() => layout.FindAll(RowSelector).Count == 1, PageTestHost.WaitBound);
 
+        await layout.WaitForAssertionAsync(() => Assert.HasCount(10, layout.FindAll(".mud-nav-link"), "The navigation should hold its four entries, the region's button and its five entries"), PageTestHost.WaitBound);
+
         var navigation = layout.FindAll(".mud-nav-link").Select(link => link.GetAttribute("href") ?? string.Empty).ToList();
 
         Assert.IsEmpty(layout.FindAll("button").Where(button => button.TextContent.Trim() == "Delete history").ToList(), "The page should offer no Delete history button");
-        Assert.HasCount(4, navigation, "The navigation should keep its four entries");
-        Assert.IsEmpty(navigation.Where(link => link.EndsWith("/balance", StringComparison.Ordinal)).ToList(), "The navigation should have no entry of the goods balance");
+        Assert.HasCount(1, navigation.Where(link => link.EndsWith("/balance", StringComparison.Ordinal)).ToList(), "The group of the page's region should hold one entry of the goods balance");
     }
 
     /// <summary>

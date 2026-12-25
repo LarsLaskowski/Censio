@@ -86,6 +86,12 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
     /// </summary>
     public CatalogHold CatalogHold { get; set; } = CatalogHold.None;
 
+    /// <summary>
+    /// Gets a value indicating whether a held read waits on its calling thread until <see cref="ReleaseReads" /> and
+    /// ignores its token, as the real source does past its last check of it.
+    /// </summary>
+    public bool BlocksCaller { get; init; }
+
     #endregion // Properties
 
     #region Methods
@@ -151,6 +157,14 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
     }
 
     /// <summary>
+    /// Waits on the calling thread until the held reads may end.
+    /// </summary>
+    private void BlockUntilReleased()
+    {
+        _release?.Task.Wait(CancellationToken.None);
+    }
+
+    /// <summary>
     /// Raises the greatest number of reads in flight to a count.
     /// </summary>
     /// <param name="active">The count</param>
@@ -204,7 +218,11 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
 
         try
         {
-            if (_release is not null)
+            if (BlocksCaller)
+            {
+                BlockUntilReleased();
+            }
+            else if (_release is not null)
             {
                 await _release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
