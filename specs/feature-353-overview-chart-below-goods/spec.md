@@ -32,13 +32,14 @@ lines hardly change on a well organised island.
 ## Non-functional requirements
 
 - N1: The chart's heading keeps the same distance from what stands above it as the heading `Trade routes` does.
+- N2: The goods table stands 16 pixels below the as-of line, as on the region overview.
 
 ## Acceptance criteria
 
 - AC1: With goods and trade routes, the island's page shows, in this order, the as-of line, the goods table with its
   notes, the section `Trade routes` and the chart `Overview` with its controls under its heading; the chart's heading has
-  the spacing of the section's heading, and the chart headings of the good's page keep their present spacing
-  (S1, E1, E3, N1).
+  the spacing of the section's heading, the goods table stands 16 pixels below the as-of line, and the chart headings of
+  the good's page keep their present spacing (S1, E1, E3, N1, N2).
 - AC2: Without trade routes the chart follows the goods table and its notes; without values for the island it follows
   the text that replaces the table and the section, where there is one; while the page shows a status text instead of
   its figures there is no chart (S2, E2, E5).
@@ -49,16 +50,15 @@ lines hardly change on a well organised island.
 
 - The chart's content, controls, stored choice, reads and their order, and live updates: unchanged.
 - The good's page with its two charts and their spacing, still reached by the good's name in the goods table.
-- Collapsing or hiding the chart, a link to it, or a setting for its position.
+- Collapsing the chart, or a setting for its position.
 - Holding the chart in place when a live update adds or removes rows above it.
 
 ## Open questions
 
 - Where does the chart stand relative to the section `Trade routes`? Answered: after it, last on the page (Lead). The
   section belongs to the table (`Delivered by` and `Delivered to` name its routes), the chart is what the player needs
-  least often, and the chart can then no longer push the target of the island list's link down. The other order,
-  between table and section, would push the routes down as the table is pushed down today. The cost: on an island with
-  many routes the chart is far down.
+  least often, and the chart can then no longer push the target of the island list's link down. The options weighed are in
+  record 0147.
 - Does the shift of #351 remain? Answered: no longer while a chart loads (#369, record 0145); a chart that ends
   without values or with a failed read still gives its space back. Below the section it pushes nothing down; on
   a short page the browser may still adjust the scroll position when the chart gives its space back.
@@ -75,9 +75,15 @@ lines hardly change on a well organised island.
 
 ## Challenge
 
-1. S3 and two answers claimed that the section never moves: accepted. The three sentences now say only that the chart no
-   longer pushes the section down; the area documents make no absolute claim either.
+1. S3 and two answers claimed that the section never moves: accepted. They now say only that the chart no longer
+   pushes the section down.
 2. AC1 would pass on a build that shifts the good's page: accepted. AC1 now fixes the spacing of that page's chart
    headings, with a test of its own in the plan.
 3. The spec did not say whether the picture is renewed: accepted. It is renewed in this change, together with both
    texts, because either one alone would contradict the other.
+
+## Amendments
+
+| Criterion | Change | Reason | Step | Decided by |
+| --------- | ------ | ------ | ---- | ---------- |
+| AC1 | added: the goods table stands 16 pixels below the as-of line (N2) | the chart's legend gave the table its gap, which the move takes away | 2 | Lead |
