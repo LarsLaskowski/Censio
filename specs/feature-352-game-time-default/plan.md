@@ -152,3 +152,30 @@ default as before.
 
 - Follow-up issue: `[UI] Keep the game time axis readable after loading an older savegame` (text in the Lead's spec result).
 - The two screenshots stay (spec, *Out of scope*).
+
+## Challenge notes
+
+Plan challenge, issue #352, head 3ffb2f6. The plan holds up, with one minor objection.
+
+**m1 (minor, tightens the check of AC5 without changing its text): the German guide names the range `Alle` twice, and the plan changes only one.**
+- Evidence: `/home/user/Censio/docs/USER_GUIDE.md` line 801 has `Alle` in the list of periods and again in "`Letzte 7 Tage` und `Alle` zeigen einen Punkt je Stunde (`Stundenmittel`)".
+- `plan.md` (*Documentation updates*) changes only "the list of periods" and says "The rest of both paragraphs stays". The AC5 test asserts only the listed sentences, so it would pass with the second `Alle` left in. The button reads `Gesamt`.
+- Why minor: it is a one-word fix that the Dev and Tester can make without a plan change.
+- Instruction for the Dev: in the *Diagramme* paragraph, replace both occurrences of `Alle` as a range name with `Gesamt`.
+- Instruction for the Tester: in the German row of `UserGuideDescribesTimeAxesInBothLanguages`, also assert that the German part no longer contains `Alle` in backticks. Those two are its only occurrences in the guide today.
+
+**What I checked**
+- **Facts 1 to 6:** confirmed in the code. I did not recheck facts 7 and 8, and fact 9 stays unverified, as the plan says.
+- **Trial of the plan:** in a scratch worktree I made both production edits, gave `CreateGoodTrend`, `HourlyTrend` and `CreateFiguresTrend` game times, and pointed the three axis tests at `Real time`.
+  - `Censio.Server.Tests` ran with 2,155 passed, 12 failed and 1 skipped. Analyzers were off, so this says nothing about diagnostics.
+  - All 12 failures are existing rows of `AppPassesStoredChartChoiceOfRequest` (4), `TrendControlsClickInvokesChooseChartWithChoice` (6) and `UiPreferencesReadChartChoiceUnknownPartKeepsOtherPart` (2). The plan already names all three tests, and no other test broke.
+  - The planned assertion "time labels appear" on `Real time` works with the three-point fixtures on both pages.
+- **Not tried:** the new AC3, AC4 and AC5 tests.
+- **Need, alternatives, scope and tier:** no objection.
+
+**Incident for the orchestrator: I edited a scratch directory that was not mine.**
+- **What happened:** at about 10:33 UTC my first trial tried to create a worktree at `/tmp/claude-0/s/955089925222/scratchpad/wt`. That path already existed, so the create failed, but my command carried on inside it.
+- **What I changed there:** my script was set to change the default axis in `src/Censio.Server/ChartChoice.cs` and the fallback in `src/Censio.Server/UiPreferences.cs`. I then started a Release build of `tests/Censio.Server.Tests` there.
+- **State now:** the directory was gone when I looked at 10:43. I did not remove it and do not know who owned it.
+- **What to do:** if another member (perhaps Security) was using `scratchpad/wt` around 10:33, treat any build, test or measurement it took there from then on as suspect, and have it repeated.
+- **Cleanup:** I stopped only my own stalled build. I ran the trial above in a separate new worktree, which I have removed. I edited nothing in the repository working tree; its only change is `specs/feature-352-game-time-default/log.md`, which is not mine.
