@@ -63,6 +63,7 @@ data is in [`web-pages.md`](web-pages.md).
   | `censio-chart-range` | `hour`, `day`, `week`, `all` | the range of the charts ([`web-charts.md`](web-charts.md), *Range*) |
   | `censio-chart-axis` | `real`, `game` | the time axis of the charts |
 
+- A choice of the range or the axis writes both chart cookies, so a range choice also stores the axis shown.
 - A cookie lives 365 days (`Max-Age=31536000`), has `Path=/` and `SameSite=Lax`. It is neither `HttpOnly` (a script
   writes it) nor `Secure` (the server speaks plain HTTP, [record 0006](../decisions/0006-server-plain-http-and-open-health.md)); it carries no identity. Only the
   constants above are ever written.
