@@ -134,8 +134,11 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
 | the charts' read has not answered, or the page is prerendered, or the browser's offset has not answered for the first drawing | `Loading…` | `Wird geladen…` |
 | a failed read | the reload text of [`web-pages.md`](web-pages.md), for every chart of the page | the German text there |
 
-- The `Loading…` text of a chart keeps the chart's 300 pixels of height, so what follows it, such as the trade routes
-  section of an island's page ([`web-trade-routes.md`](web-trade-routes.md)), moves less when the chart appears.
+- The `Loading…` text of a chart keeps the chart's 300 pixels of height and the legend stands under it as under the drawn
+  chart, so what follows the chart, such as the trade routes section of an island's page
+  ([`web-trade-routes.md`](web-trade-routes.md)), does not move when the chart appears, is read again or its range changes.
+  Three things still move it: a chart that ends without values or with a failed read gives the space back, and the cap
+  line stands only under a drawn chart.
 - A page whose read failed shows the reload text in every chart and reads no chart again until it is loaded again or a
   new range is chosen; a notice of the server state does not retry it. A cancelled read (the page is disposed, or its
   address or range changed) shows and logs nothing: a read of an address or range the page has left is cancelled at its
@@ -186,7 +189,7 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
   `All` a daylight-saving change inside the period shows every point before it one hour off, and an offset that is no whole
   hour (+5:30) puts the hourly points between the labels (`:30`). The value axis shows numbers formatted as the
   pages do: two decimals for the good's lines, whole numbers for the overview's counts. The axes carry no title, and the legend sits
-  under the chart.
+  under the chart: it is the page's own, not MudBlazor's.
 - No number or time is formatted with a culture ([record 0072](../decisions/0072-web-ui-texts-from-an-own-table-without-culture-data.md)).
 - **Markup.** MudBlazor writes the labels of its axes as raw markup, so nothing but the number and time texts above ever
   reaches an axis label; the legend and the tooltip pass their texts through the render tree, which escapes them. A name that
@@ -286,6 +289,7 @@ trend read, which the reader does not see, is shown as a failed read and logs no
 - [`decisions/0088-charts-show-the-day-up-to-the-latest-tick-with-gaps-after-15-minutes.md`](../decisions/0088-charts-show-the-day-up-to-the-latest-tick-with-gaps-after-15-minutes.md) — the default range is the day up to the latest tick, and a line breaks after 15 minutes without a point.
 - [`decisions/0089-chart-ranges-wide-ones-as-hourly-means-read-at-request.md`](../decisions/0089-chart-ranges-wide-ones-as-hourly-means-read-at-request.md) — four ranges kept in the browser; the wide ones show hourly means computed when read, and a new tick reads only the newest hour.
 - [`decisions/0090-game-time-axis-places-points-without-time-labels.md`](../decisions/0090-game-time-axis-places-points-without-time-labels.md) — the game-time axis places points at their game time without time labels.
+- [`decisions/0145-chart-legend-drawn-by-the-page-in-every-loading-state.md`](../decisions/0145-chart-legend-drawn-by-the-page-in-every-loading-state.md) — the page draws the chart legend itself, under the loading text as under the drawn chart.
 
 ## Not here
 

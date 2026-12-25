@@ -133,12 +133,14 @@ public sealed partial class TrendChartTests
 
     /// <summary>
     /// While the chart shows its loading text, before the read or before the browser's offset, the text reserves the
-    /// chart's height, so that a target below the chart stays where the page scrolled to it.
+    /// chart's height and the legend stands directly under it, so that a target below the chart stays where the page
+    /// scrolled to it.
     /// </summary>
     /// <param name="hasRead">Whether the chart has a read and waits for the browser's offset</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC6")]
+    [TestCategory("AC1")]
     [DataRow(false)]
     [DataRow(true)]
     public async Task TrendChartLoadingTextReservesChartHeight(bool hasRead)
@@ -158,6 +160,86 @@ public sealed partial class TrendChartTests
 
         Assert.AreEqual(UiTexts.For(UiLanguage.English).Loading, loading.TextContent.Trim(), "The reserved element should be the loading text");
         Assert.MatchesRegex(@"\.censio-chart-loading\s*\{[^{}]*min-height\s*:\s*300px", style, "The loading text should reserve the chart's height");
+
+        var legend = chart.Find(".censio-chart-legend");
+
+        Assert.AreEqual("censio-chart-loading", legend.PreviousElementSibling?.ClassName, "The legend should follow the loading text directly");
+        Assert.AreSequenceEqual(["Production", "Consumption", "Delta"], LegendNames(legend), "The legend should name the three lines while loading");
+    }
+
+    /// <summary>
+    /// The legend of a chart is the same while the chart waits for the browser's offset and once it is drawn: the names of
+    /// the kind's lines in the language shown, directly under the chart's area, and MudBlazor's own legend is not drawn.
+    /// </summary>
+    /// <param name="kind">The kind of the chart</param>
+    /// <param name="language">The language shown</param>
+    /// <param name="names">The names of the lines, joined by <c>|</c></param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(TrendKind.Good, UiLanguage.English, "Production|Consumption|Delta")]
+    [DataRow(TrendKind.Good, UiLanguage.German, "Produktion|Verbrauch|Delta")]
+    [DataRow(TrendKind.Figures, UiLanguage.English, "Buildings|Produced goods|Goods in deficit")]
+    [DataRow(TrendKind.Figures, UiLanguage.German, "Gebäude|Produzierte Waren|Waren im Defizit")]
+    public async Task TrendChartLoadingAndDrawnShowSameLegend(TrendKind kind, UiLanguage language, string names)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        var pending = SetupOffsetFor(host, _asOf);
+        var chart = RenderChart(host, language, kind, CreateRead(TickView(3, 3)), _asOf, 1);
+        var loadingLegend = chart.Find(".censio-chart-legend");
+        var loadingMarkup = loadingLegend.OuterHtml;
+        var loadingArea = loadingLegend.PreviousElementSibling?.ClassName;
+        var loadingNames = LegendNames(loadingLegend);
+
+        // Act
+        pending.SetResult(60);
+
+        // Assert
+        await chart.WaitForAssertionAsync(() => Assert.HasCount(1, chart.FindAll(ChartSelector), "The chart should be drawn"), PageTestHost.WaitBound);
+
+        var drawnLegends = chart.FindAll(".censio-chart-legend");
+
+        Assert.AreSequenceEqual(names.Split('|'), loadingNames, "The legend should name the lines in line order while loading");
+        Assert.AreEqual("censio-chart-loading", loadingArea, "The legend should follow the loading text directly");
+        Assert.HasCount(1, drawnLegends, "The drawn chart should have one legend");
+        Assert.AreEqual("censio-chart", drawnLegends[0].PreviousElementSibling?.ClassName, "The legend should follow the drawn chart directly");
+        Assert.AreEqual(loadingMarkup, drawnLegends[0].OuterHtml, "The legend should not change when the chart is drawn");
+        Assert.IsEmpty(chart.FindAll(".mud-chart-legend"), "MudBlazor's own legend should not be drawn");
+    }
+
+    /// <summary>
+    /// A chart with a failed read, or whose read holds no value, shows its text and neither a legend nor a loading text.
+    /// </summary>
+    /// <param name="isFailed">Whether the read failed; otherwise it holds no point</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task TrendChartWithoutDrawingShowsNoLegend(bool isFailed)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        var texts = UiTexts.For(UiLanguage.English);
+        var read = isFailed
+                       ? new TrendRead
+                         {
+                             View = null,
+                             IsFailed = true
+                         }
+                       : CreateRead(TickView(0, 0));
+
+        // Act
+        var chart = RenderChart(host, UiLanguage.English, TrendKind.Good, read, _asOf, 1);
+
+        // Assert
+        var expected = isFailed ? texts.ReadFailed : texts.ChartNoValues;
+
+        Assert.AreSequenceEqual([expected], [.. chart.FindAll("p").Select(paragraph => paragraph.TextContent.Trim())], "The chart should show only its text");
+        Assert.IsEmpty(chart.FindAll(".censio-chart-legend"), "A chart without a drawing should have no legend");
     }
 
     /// <summary>
@@ -306,6 +388,7 @@ public sealed partial class TrendChartTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC10")]
+    [TestCategory("AC2")]
     [DataRow(TrendKind.Good, UiTheme.Light)]
     [DataRow(TrendKind.Good, UiTheme.Dark)]
     [DataRow(TrendKind.Figures, UiTheme.Light)]
@@ -326,7 +409,7 @@ public sealed partial class TrendChartTests
         var expected = TrendPalette.For(kind, theme).ToList();
 
         Assert.AreSequenceEqual(expected, [.. chart.FindAll("path.mud-chart-line").Select(line => line.GetAttribute("stroke")!)], $"The lines should take the {theme} palette in line order");
-        Assert.AreSequenceEqual(expected, [.. chart.FindAll(".mud-chart-legend-marker").Select(marker => MarkerColor().Match(marker.GetAttribute("style") ?? string.Empty).Groups[1].Value.Trim())], $"The legend should take the {theme} palette in line order");
+        Assert.AreSequenceEqual(expected, LegendColours(chart.FindAll(".censio-chart-legend .censio-legend-marker")), $"The legend should take the {theme} palette in line order");
         Assert.HasCount(1, chart.FindAll(".censio-chart svg.mud-chart-line"), "The chart should sit in the element that animates its lines");
     }
 
@@ -510,6 +593,26 @@ public sealed partial class TrendChartTests
         Assert.IsNotEmpty(labels, "The time axis should have labels");
         Assert.IsLessThanOrEqualTo(9, labels.Count, "A step of a day should give at most nine labels over the week");
         Assert.IsTrue(labels.All(label => DateTimeText().IsMatch(label)), $"Each label should be a date and a time, but the labels are '{string.Join("', '", labels)}'");
+    }
+
+    /// <summary>
+    /// Gives the background colours of legend markers, in their order.
+    /// </summary>
+    /// <param name="markers">The markers</param>
+    /// <returns>The colours</returns>
+    internal static List<string> LegendColours(IEnumerable<IElement> markers)
+    {
+        return [.. markers.Select(marker => MarkerColor().Match(marker.GetAttribute("style") ?? string.Empty).Groups[1].Value.Trim())];
+    }
+
+    /// <summary>
+    /// Gives the names a legend shows, in their order.
+    /// </summary>
+    /// <param name="legend">The legend</param>
+    /// <returns>The names</returns>
+    internal static List<string> LegendNames(IElement legend)
+    {
+        return [.. legend.QuerySelectorAll(".censio-legend-item").Select(item => item.TextContent.Trim())];
     }
 
     /// <summary>

@@ -140,6 +140,7 @@ public sealed partial class GoodTrendTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC5")]
+    [TestCategory("AC2")]
     [DataRow(UiLanguage.English, "Wood", "Latium", "Last 24 hours up to the latest tick", "This island|All islands of the region", "Production|Consumption|Delta")]
     [DataRow(UiLanguage.German, "Holz", "Latium DE", "Letzte 24 Stunden bis zum letzten Tick", "Diese Insel|Alle Inseln der Region", "Produktion|Verbrauch|Delta")]
     public async Task GoodTrendShowsHeadingLinksAndChartHeadings(UiLanguage language, string goodName, string regionName, string range, string headings, string legend)
@@ -166,7 +167,7 @@ public sealed partial class GoodTrendTests
         Assert.AreSequenceEqual([PageAddress.IslandLink(_profile, new IslandKey(Session, 1, 0)), PageAddress.RegionLink(_profile, Session)], line.QuerySelectorAll("a").Select(link => link.GetAttribute("href")).ToList(), "The island should link to its detail and the region to its islands");
         Assert.Contains(range, page.FindAll("p").Select(paragraph => paragraph.TextContent.Trim()).ToList(), $"The page should show the range line '{range}'");
         Assert.AreSequenceEqual(headings.Split('|'), page.FindAll("h2").Select(heading => heading.TextContent.Trim()).ToList(), "The page should show the heading of each chart");
-        Assert.AreSequenceEqual(legend.Split('|'), page.FindAll(ChartSelector)[0].ParentElement!.QuerySelectorAll(".mud-chart-legend-item").Select(item => item.TextContent.Trim()).ToList(), "The chart should name its three lines in the language shown");
+        Assert.AreSequenceEqual(legend.Split('|'), TrendChartTests.LegendNames(page.Find(".censio-chart-legend")), "The chart should name its three lines in the language shown");
     }
 
     /// <summary>
@@ -664,6 +665,7 @@ public sealed partial class GoodTrendTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC8")]
+    [TestCategory("AC2")]
     public async Task GoodTrendThemeSwitchRedrawsWithoutRead()
     {
         // Arrange
@@ -689,6 +691,7 @@ public sealed partial class GoodTrendTests
         await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual(TrendPalette.For(TrendKind.Good, UiTheme.Dark), LineColours(layout, 0), "The first chart should take the dark palette"), PageTestHost.WaitBound);
 
         Assert.AreSequenceEqual(TrendPalette.For(TrendKind.Good, UiTheme.Dark), LineColours(layout, 1), "The second chart should take the dark palette");
+        Assert.AreSequenceEqual([.. TrendPalette.For(TrendKind.Good, UiTheme.Dark), .. TrendPalette.For(TrendKind.Good, UiTheme.Dark)], TrendChartTests.LegendColours(layout.FindAll(".censio-chart-legend .censio-legend-marker")), "The legends of both charts should take the dark palette");
         Assert.AreEqual(callsBefore, fake.CallCount, "A theme switch should read no chart");
     }
 
@@ -698,6 +701,7 @@ public sealed partial class GoodTrendTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC8")]
+    [TestCategory("AC2")]
     public async Task GoodTrendLanguageSwitchRedrawsWithoutRead()
     {
         // Arrange
@@ -723,7 +727,7 @@ public sealed partial class GoodTrendTests
         // Assert
         await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_germanHeadings, layout.FindAll("h2").Select(heading => heading.TextContent.Trim()).ToList(), "The headings should be German after the switch"), PageTestHost.WaitBound);
 
-        Assert.AreSequenceEqual(_germanLegend, layout.FindAll(ChartSelector)[0].ParentElement!.QuerySelectorAll(".mud-chart-legend-item").Select(item => item.TextContent.Trim()).ToList(), "The legend should be German after the switch");
+        Assert.AreSequenceEqual(_germanLegend, TrendChartTests.LegendNames(layout.Find(".censio-chart-legend")), "The legend should be German after the switch");
         Assert.AreEqual(callsBefore, fake.CallCount, "A language switch should read no chart");
     }
 

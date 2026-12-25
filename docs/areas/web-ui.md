@@ -186,9 +186,9 @@ those of the charts in [`web-charts.md`](web-charts.md).
   into view, and `focusField(id)` focuses an element without scrolling and keeps the keyup of the Enter press that caused the
   focus from reaching it ([`web-trade-routes.md`](web-trade-routes.md)). `utcOffsetMinutes` reads the browser's clock
   settings and catches nothing.
-- The charts are MudBlazor's own and add no chart package, script or style beyond MudBlazor's; the rule of our own for them
-  is the reveal in `css/censio.css` ([`web-charts.md`](web-charts.md)). A page that shows a chart loads nothing from another
-  site either.
+- The charts are MudBlazor's own and add no chart package, script or style beyond MudBlazor's; the rules of our own for them
+  are the reveal, the loading height and the legend in `css/censio.css` ([`web-charts.md`](web-charts.md)). A page that
+  shows a chart loads nothing from another site either.
 
 ## Limits and errors
 
