@@ -22,3 +22,4 @@ are quoted in full.
 | 2026-12-25 14:20 | 8 Review | Reviewer | VERDICT: APPROVE on 827e89dca996ba87e30b4426dbd1b135677dae72 — no findings (opus/medium · 89,454 tokens · 12 tool uses · 30 s · 12 in · 3,209 out · 225,564 cache read · 78,243 cache write · 250,278 weighted) |
 | 2026-12-25 14:21 | 7 Gate stamp | Orchestrator | PASS on c4bbb857878f6e1e51aa0b78a27707a141833106 (tier standard, verbatim): Format check pass; decision-check.py pass; scope-check.py pass |
 | 2026-12-25 14:21 | 9 PR approval | Orchestrator | approved by checklist |
+| 2026-12-25 14:21 | 10 Triage skipped | Orchestrator | no follow-up issues |
