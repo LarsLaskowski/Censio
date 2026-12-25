@@ -158,7 +158,7 @@ public static class UiPreferences
                                AllValue => ChartRange.All,
                                _ => ChartRange.LastDay
                            },
-                   Axis = string.Equals(storedAxis, GameValue, StringComparison.Ordinal) ? ChartAxis.GameTime : ChartAxis.RealTime
+                   Axis = string.Equals(storedAxis, RealValue, StringComparison.Ordinal) ? ChartAxis.RealTime : ChartAxis.GameTime
                };
     }
 

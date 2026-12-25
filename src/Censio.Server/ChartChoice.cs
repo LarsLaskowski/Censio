@@ -8,12 +8,12 @@ public sealed record ChartChoice
     #region Properties
 
     /// <summary>
-    /// Gets the default choice: the last day on the real-time axis.
+    /// Gets the default choice: the last day on the game-time axis.
     /// </summary>
     public static ChartChoice Default { get; } = new()
                                                  {
                                                      Range = ChartRange.LastDay,
-                                                     Axis = ChartAxis.RealTime
+                                                     Axis = ChartAxis.GameTime
                                                  };
 
     /// <summary>
