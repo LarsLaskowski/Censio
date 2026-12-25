@@ -26,8 +26,8 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
   | The good in the region | `All islands of the region` | `Alle Inseln der Region` | the same three lines, each value the sum over the islands of the island's region ([record 0073](../decisions/0073-islands-grouped-by-the-catalog-region-of-their-session.md)) that carry a value at that point |
 
   The region's islands are those its island list shows ([`web-pages.md`](web-pages.md), *Regions*).
-- **The island's overview** is the chart `Overview` / `Übersicht` on the island's page, between the as-of line and the
-  goods table, with the controls under its heading. Its lines are `Buildings`, `Produced goods` and `Goods in deficit`
+- **The island's overview** is the chart `Overview` / `Übersicht` on the island's page, last on the page
+  ([`web-pages.md`](web-pages.md), *Island detail*), with the controls under its heading. Its lines are `Buildings`, `Produced goods` and `Goods in deficit`
   (German `Gebäude`, `Produzierte Waren`, `Waren im Defizit`, the table columns). It shows also for an island the latest
   tick lacks, from the history in the range.
 - The good segment of the address is parsed like the session segment: an integer of at most ten ASCII digits with an
@@ -142,8 +142,7 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
 | a failed read | the reload text of [`web-pages.md`](web-pages.md), for every chart of the page | the German text there |
 
 - The `Loading…` text of a chart keeps the chart's 300 pixels of height and the legend stands under it as under the drawn
-  chart, so what follows the chart, such as the trade routes section of an island's page
-  ([`web-trade-routes.md`](web-trade-routes.md)), does not move when the chart appears, is read again or its range changes.
+  chart, so what follows the chart, such as the second chart of a good's page, does not move when the chart appears, is read again or its range changes.
   Three things still move it: a chart that ends without values or with a failed read gives the space back, and the cap
   line stands only under a drawn chart.
 - A page whose read failed shows the reload text in every chart and reads no chart again until it is loaded again or a

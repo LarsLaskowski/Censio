@@ -176,6 +176,29 @@ public sealed partial class GoodTrendTests
     }
 
     /// <summary>
+    /// The headings of both charts keep their spacing: neither they nor an element around them carries the spacing class
+    /// the island page gives its chart.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task GoodTrendChartHeadingsKeepTheirSpacing()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreProfileAsync(host);
+
+        // Act
+        var page = RenderGood(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("h2").Count == 2, PageTestHost.WaitBound);
+
+        Assert.IsEmpty(page.FindAll("h2").Where(heading => IslandDetailTests.SpacedBy(heading) is not null).ToList(), "No chart heading of a good's page should be spaced down");
+    }
+
+    /// <summary>
     /// A stored icon reads neither chart and keeps both charts' read numbers and chart components.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>

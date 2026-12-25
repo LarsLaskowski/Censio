@@ -1842,6 +1842,234 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// The page shows the as-of line, the goods table with its note, the trade routes section and then the overview chart
+    /// with its controls under its heading.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="routesHeading">The heading of the section</param>
+    /// <param name="overviewHeading">The heading of the chart</param>
+    /// <param name="rangeLine">The range line of the chart</param>
+    /// <param name="isStopping">Whether the route of the latest set stops at the island</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(UiLanguage.English, "Trade routes", "Overview", "Last 24 hours up to the latest tick", true)]
+    [DataRow(UiLanguage.English, "Trade routes", "Overview", "Last 24 hours up to the latest tick", false)]
+    [DataRow(UiLanguage.German, "Handelsrouten", "Übersicht", "Letzte 24 Stunden bis zum letzten Tick", true)]
+    [DataRow(UiLanguage.German, "Handelsrouten", "Übersicht", "Letzte 24 Stunden bis zum letzten Tick", false)]
+    public async Task IslandDetailOverviewStandsBelowTableAndTradeRoutes(UiLanguage language, string routesHeading, string overviewHeading, string rangeLine, bool isStopping)
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       FiguresTrend = CreateFiguresTrend(3),
+                       GoodsFailure = new InvalidOperationException("The history is gone")
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, isStopping ? (byte)1 : (byte)2, [], [])));
+
+        var texts = UiTexts.For(language);
+        var section = isStopping ? "table" : texts.NoIslandTradeRoutes;
+        var expected = PageTestHost.Expect("as-of", "table", texts.TrendsReadFailed, $"h2:{routesHeading}", section, $"h2:{overviewHeading}", "controls", rangeLine, "chart", "legend");
+
+        // Act
+        var page = RenderIsland(host, language);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(expected, Outline(page), "The chart should stand below the goods table and the trade routes section"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// The chart's heading has the spacing of the section's heading, and the spacing does not reach the section.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IslandDetailOverviewHeadingHasSectionSpacing()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("h2").Count == 2, PageTestHost.WaitBound);
+
+        var section = page.Find("h2#trade-routes");
+        var overview = page.FindAll("h2").Single(heading => heading.TextContent.Trim() == "Overview");
+        var spaced = SpacedBy(overview);
+
+        Assert.IsTrue(section.ClassList.Contains("mt-4"), "The section's heading should carry the 16-pixel spacing");
+        Assert.IsNotNull(spaced, "The chart's heading should carry the spacing itself or stand in an element that does");
+        Assert.IsEmpty(spaced.QuerySelectorAll("h2#trade-routes, table"), "The spacing of the chart should not wrap the section or the goods table");
+    }
+
+    /// <summary>
+    /// The goods table stands 16 pixels below the as-of line.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IslandDetailGoodsTableStandsBelowAsOfLine()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.Entry(1001, 1f, 1f, 0f, 1, 100f));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
+
+        Assert.IsTrue(page.FindAll(".mud-simple-table")[0].ClassList.Contains("mt-4"), "The goods table should stand 16 pixels below the as-of line");
+    }
+
+    /// <summary>
+    /// Without trade routes the chart follows the goods table and the line with the count of the shown goods.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task IslandDetailOverviewFollowsTableWithoutTradeRoutes()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       FiguresTrend = CreateFiguresTrend(3)
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreIslandAsync(host, "Isle A", [.. Enumerable.Range(1, 501).Select(guid => PageTestHost.Entry(guid, 1f, 1f, 0f, 1, 100f))]);
+
+        var expected = PageTestHost.Expect("as-of", "table", "Showing 500 of 501 goods.", "h2:Overview", "controls", "Last 24 hours up to the latest tick", "chart", "legend");
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(expected, Outline(page), "The chart should follow the goods table and its note"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// Without values for the island the chart follows the no-values text and the trade routes section, where there is one.
+    /// </summary>
+    /// <param name="hasRoutes">Whether the profile has trade routes</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task IslandDetailOverviewFollowsNoValuesText(bool hasRoutes)
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       FiguresTrend = CreateFiguresTrend(3)
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreNeighboursAsync(host);
+
+        if (hasRoutes)
+        {
+            await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Calm", 0, CreateStation(Session, 1, [], [])));
+        }
+
+        List<string> section = hasRoutes ? ["h2:Trade routes", "table"] : [];
+        List<string> expected = ["as-of", "No values for this island in the latest tick.", .. section, "h2:Overview", "controls", "Last 24 hours up to the latest tick", "chart", "legend"];
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(expected, Outline(page), "The chart should follow the text in the table's place and the section"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// While the page shows a status text instead of its figures there is no chart.
+    /// </summary>
+    /// <param name="state">The state of the page</param>
+    /// <param name="text">The status text</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow("Loading", "Loading…")]
+    [DataRow("NoData", "No data yet. The pages fill once the Companion sends data.")]
+    [DataRow("NotFound", "Not found.")]
+    [DataRow("Failed", "The data cannot be read right now. Reload the page to try again.")]
+    public async Task IslandDetailStatusTextShowsNoOverview(string state, string text)
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(state == "Loading");
+
+        source.Store(_profile,
+                     new ProfileStateRead
+                     {
+                         State = null,
+                         Failure = state == "Failed" ? new InvalidOperationException("The state is gone") : null
+                     });
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, state is "Loading" or "Failed" ? source : null);
+
+        await host.StoreProfileAsync(_profile, "Hello only");
+
+        // Act
+        var page = RenderIsland(host, state == "NotFound" ? "9999x" : "3245", "1", "0");
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains(text, PageTestHost.Text(page), "The page should show the status text"), PageTestHost.WaitBound);
+
+        Assert.IsEmpty(page.FindAll("h2, .censio-chart-controls, .censio-chart, .censio-chart-loading, .censio-chart-legend"), "A page with a status text should show no chart");
+    }
+
+    /// <summary>
+    /// The address of the trade routes section scrolls to it once, and in every state of the chart no part of the chart
+    /// stands above the section.
+    /// </summary>
+    /// <param name="chartState">The state of the chart</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow("Loading")]
+    [DataRow("Drawn")]
+    [DataRow("NoValues")]
+    [DataRow("Failed")]
+    public async Task IslandDetailRoutesLinkScrollsToSectionAboveOverview(string chartState)
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends();
+        var texts = UiTexts.For(UiLanguage.English);
+        var content = ArrangeChartState(fake, texts, chartState);
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "First", 0, CreateStation(Session, 1, [], [])));
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo(PageAddress.IslandRoutesLink(_profile, new IslandKey(Session, 1, 0)));
+
+        List<string> expected = ["as-of", "table", "h2:Trade routes", "table", "h2:Overview", "controls", "Last 24 hours up to the latest tick", .. content];
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(expected, Outline(page), "No part of the chart should stand above the section"), PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.scrollToElement"], "The page should scroll once"), PageTestHost.WaitBound);
+        Assert.AreEqual("trade-routes", host.Context.JSInterop.Invocations["censio.scrollToElement"][0].Arguments[0], "The page should scroll to the routes section");
+    }
+
+    /// <summary>
     /// A source island of a good in deficit is a link to its page in the column of the deliveries.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
@@ -2251,6 +2479,24 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// Finds the element that gives an element the 16-pixel spacing above it: itself or its nearest ancestor with the
+    /// class <c>mt-4</c>.
+    /// </summary>
+    /// <param name="element">The element</param>
+    /// <returns>The element with the class, or <see langword="null" /> when there is none</returns>
+    internal static IElement? SpacedBy(IElement element)
+    {
+        var current = element;
+
+        while (current is not null && current.ClassList.Contains("mt-4") == false)
+        {
+            current = current.ParentElement;
+        }
+
+        return current;
+    }
+
+    /// <summary>
     /// Stores a tick with the shown island (session 3245, island 1, area 0).
     /// </summary>
     /// <param name="host">The host</param>
@@ -2548,6 +2794,83 @@ public sealed class IslandDetailTests
     private static string IconReference(int number)
     {
         return Convert.ToHexStringLower(SHA256.HashData(BitConverter.GetBytes(number)));
+    }
+
+    /// <summary>
+    /// Sets the reads of a fake so that the overview chart reaches a state.
+    /// </summary>
+    /// <param name="fake">The fake chart reads</param>
+    /// <param name="texts">The texts of the language shown</param>
+    /// <param name="chartState">The state</param>
+    /// <returns>What the outline of the page shows of the chart below its range line</returns>
+    private static List<string> ArrangeChartState(FakeHistoryTrends fake, UiTexts texts, string chartState)
+    {
+        switch (chartState)
+        {
+            case "Loading":
+                {
+                    fake.Hold();
+
+                    return [texts.Loading, "legend"];
+                }
+
+            case "Drawn":
+                {
+                    fake.FiguresTrend = CreateFiguresTrend(3);
+
+                    return ["chart", "legend"];
+                }
+
+            case "Failed":
+                {
+                    fake.FiguresFailure = new InvalidOperationException("The history is gone");
+
+                    return [texts.ReadFailed];
+                }
+
+            default:
+                {
+                    return [texts.ChartNoValues];
+                }
+        }
+    }
+
+    /// <summary>
+    /// Gives the blocks of a page in document order from the as-of line on: <c>as-of</c>, <c>table</c>,
+    /// <c>h2:</c> and its text, <c>controls</c>, <c>chart</c>, <c>legend</c> and the text of every other paragraph.
+    /// </summary>
+    /// <typeparam name="TComponent">The type of the rendered component</typeparam>
+    /// <param name="component">The rendered component</param>
+    /// <returns>The blocks</returns>
+    private static List<string> Outline<TComponent>(IRenderedComponent<TComponent> component)
+        where TComponent : IComponent
+    {
+        var blocks = component.FindAll("p, h2, table, .censio-chart-controls, .censio-chart, .censio-chart-legend")
+                              .Where(element => element.ParentElement?.Closest("table, .censio-chart, .censio-chart-controls, .censio-chart-legend") is null)
+                              .Select(DescribeBlock);
+
+        return [.. blocks.SkipWhile(block => block != "as-of")];
+    }
+
+    /// <summary>
+    /// Names a block of a page for <see cref="Outline{TComponent}" />.
+    /// </summary>
+    /// <param name="element">The element of the block</param>
+    /// <returns>The name</returns>
+    private static string DescribeBlock(IElement element)
+    {
+        var text = string.Join(' ', element.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+        return element switch
+               {
+                   { LocalName: "table" } => "table",
+                   { LocalName: "h2" } => $"h2:{text}",
+                   _ when element.ClassList.Contains("censio-chart-controls") => "controls",
+                   _ when element.ClassList.Contains("censio-chart") => "chart",
+                   _ when element.ClassList.Contains("censio-chart-legend") => "legend",
+                   _ when text.StartsWith("As of ", StringComparison.Ordinal) || text.StartsWith("Stand: ", StringComparison.Ordinal) => "as-of",
+                   _ => text
+               };
     }
 
     /// <summary>
