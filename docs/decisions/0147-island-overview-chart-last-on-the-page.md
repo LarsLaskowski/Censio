@@ -1,6 +1,6 @@
 # 0147: The overview chart of the island page stands last, after the trade routes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Area:** web-pages
 - **Source:** Issue #353

@@ -212,5 +212,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0144](0144-goods-table-names-taking-routes-in-a-second-column-whatever-the-balance.md) | The goods table names the routes that take a good away in a second column, whatever the balance | Accepted | 2026-12-24 |
 | [0145](0145-chart-legend-drawn-by-the-page-in-every-loading-state.md) | The chart legend is the page's own, shown while the chart loads too | Accepted | 2026-12-24 |
 | [0146](0146-charts-start-on-the-game-time-axis-without-time-labels.md) | The charts start on the game-time axis, without time labels and with the runs of an older savegame as they fall | Accepted | 2026-12-25 |
-| [0147](0147-island-overview-chart-last-on-the-page.md) | The overview chart of the island page stands last, after the trade routes | Proposed | 2026-12-25 |
+| [0147](0147-island-overview-chart-last-on-the-page.md) | The overview chart of the island page stands last, after the trade routes | Accepted | 2026-12-25 |
 <!-- project:end index -->
