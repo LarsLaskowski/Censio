@@ -52,6 +52,11 @@ public sealed partial class GoodTrendTests
     /// </summary>
     private const int NegativeWaitMilliseconds = 400;
 
+    /// <summary>
+    /// The accessible name of the time-axis switch.
+    /// </summary>
+    private const string TimeAxisGroup = "Time axis";
+
     #endregion // Constants
 
     #region Fields
@@ -251,8 +256,75 @@ public sealed partial class GoodTrendTests
     }
 
     /// <summary>
-    /// Choosing the game-time axis redraws both charts from the reads they hold: no chart is read again, the charts stay
-    /// drawn and their time axis carries no label.
+    /// Without an initial choice the frame selects the game-time axis and both charts are drawn on it: their time axis
+    /// carries no label.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task GoodTrendDefaultChoiceDrawsGameTimeAxis()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, 3)
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreProfileAsync(host);
+
+        // Act
+        var layout = RenderGoodInFrame(host);
+
+        // Assert
+        await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_twoLargerCharts, PointCounts(layout), "Both charts should be drawn"), PageTestHost.WaitBound);
+
+        var axes = layout.FindComponents<TrendChart>().Select(chart => chart.Instance.Axis).ToList();
+
+        Assert.AreEqual("Game time", string.Join('|', PageTestHost.Selected(layout, TimeAxisGroup)), "The game-time axis should be selected");
+        Assert.AreSequenceEqual([ChartAxis.GameTime, ChartAxis.GameTime], axes, "Both charts should be given the game-time axis");
+        Assert.IsEmpty(layout.FindAll(".mud-charts-xaxis > *").Where(label => label.TextContent.Length > 0).ToList(), "The game-time axis should carry no time label");
+    }
+
+    /// <summary>
+    /// Choosing only a range from the default choice keeps the game-time axis selected and stores it with the range.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task GoodTrendRangeChoiceKeepsAndStoresGameTime()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, 2)
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreProfileAsync(host);
+
+        var layout = RenderGoodInFrame(host);
+
+        await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_twoSmallCharts, PointCounts(layout), "Both charts should be drawn"), PageTestHost.WaitBound);
+
+        // Act
+        await PageTestHost.ChooseAsync(layout, "Period", "Last 7 days");
+
+        // Assert
+        await layout.WaitForAssertionAsync(() => Assert.HasCount(2, host.Context.JSInterop.Invocations["censio.storePreference"], "The choice should store both chart cookies"), PageTestHost.WaitBound);
+
+        var stored = host.Context.JSInterop.Invocations["censio.storePreference"].Select(invocation => $"{invocation.Arguments[0]}={invocation.Arguments[1]}").Order().ToList();
+        var expected = new[] { $"{UiPreferences.ChartAxisCookieName}=game", $"{UiPreferences.ChartRangeCookieName}=week" };
+
+        Assert.AreEqual("Game time", string.Join('|', PageTestHost.Selected(layout, TimeAxisGroup)), "The game-time axis should stay selected");
+        Assert.AreSequenceEqual(expected, stored, "The range choice should store the range and the game-time axis");
+    }
+
+    /// <summary>
+    /// Choosing the real-time axis redraws both charts from the reads they hold: no chart is read again, the charts stay
+    /// drawn and their time axis carries time labels.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
@@ -262,7 +334,7 @@ public sealed partial class GoodTrendTests
         // Arrange
         var fake = new FakeHistoryTrends
                    {
-                       GoodTrend = GameTimeTrend(3)
+                       GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, 3)
                    };
 
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
@@ -276,15 +348,15 @@ public sealed partial class GoodTrendTests
         var callsBefore = fake.CallCount;
 
         // Act
-        await PageTestHost.ChooseAsync(layout, "Time axis", "Game time");
+        await PageTestHost.ChooseAsync(layout, TimeAxisGroup, "Real time");
 
         // Assert
-        await layout.WaitForAssertionAsync(() => Assert.IsTrue(layout.FindAll(".mud-charts-xaxis > *").All(label => label.TextContent.Length == 0), "The game-time axis should carry no time label"), PageTestHost.WaitBound);
+        await layout.WaitForAssertionAsync(() => Assert.Contains(label => label.TextContent.Contains(':'), layout.FindAll(".mud-charts-xaxis > *"), "The real-time axis should carry time labels"), PageTestHost.WaitBound);
         await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
 
         Assert.AreEqual(callsBefore, fake.CallCount, "An axis change should read no chart");
         Assert.AreSequenceEqual(_twoLargerCharts, PointCounts(layout), "Both charts should stay drawn");
-        Assert.AreEqual("Game time", string.Join('|', PageTestHost.Selected(layout, "Time axis")), "The new axis should be selected");
+        Assert.AreEqual("Real time", string.Join('|', PageTestHost.Selected(layout, TimeAxisGroup)), "The new axis should be selected");
     }
 
     /// <summary>
@@ -1011,32 +1083,6 @@ public sealed partial class GoodTrendTests
     }
 
     /// <summary>
-    /// Creates a good trend of ticks two minutes apart that end at the time of the tests, each with a game time.
-    /// </summary>
-    /// <param name="count">The number of points</param>
-    /// <returns>The trend</returns>
-    private static HistoryTrend<HistoryGoodPoint> GameTimeTrend(int count)
-    {
-        var trend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, count);
-
-        return new HistoryTrend<HistoryGoodPoint>
-               {
-                   Points = [
-                                .. trend.Points.Select((point, index) => new HistoryGoodPoint
-                                                                         {
-                                                                             Time = point.Time,
-                                                                             IsHourly = false,
-                                                                             Generation = point.Generation,
-                                                                             Consumption = point.Consumption,
-                                                                             Delta = point.Delta,
-                                                                             GameTime = 1_750_000_000 + (index * 120_000)
-                                                                         })
-                            ],
-                   TotalCount = count
-               };
-    }
-
-    /// <summary>
     /// Creates a good trend of hourly points.
     /// </summary>
     /// <param name="hours">The hours of the day of the tests</param>
@@ -1052,7 +1098,9 @@ public sealed partial class GoodTrendTests
                                                             IsHourly = true,
                                                             Generation = hour,
                                                             Consumption = 1,
-                                                            Delta = 0
+                                                            Delta = 0,
+                                                            FirstGameTime = 1_750_000_000 + (hour * 3_600_000),
+                                                            GameTime = 1_750_000_000 + (hour * 3_600_000) + 3_000_000
                                                         })
                             ],
                    TotalCount = hours.Length

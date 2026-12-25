@@ -120,6 +120,7 @@ public sealed class UiPreferencesTests
     /// <param name="expectedRange">The expected range</param>
     /// <param name="expectedAxis">The expected axis</param>
     [TestMethod]
+    [TestCategory("AC2")]
     [TestCategory("AC5")]
     [DataRow("hour", "real", ChartRange.LastHour, ChartAxis.RealTime)]
     [DataRow("day", "game", ChartRange.LastDay, ChartAxis.GameTime)]
@@ -140,6 +141,7 @@ public sealed class UiPreferencesTests
     /// </summary>
     /// <param name="storedValue">The stored value</param>
     [TestMethod]
+    [TestCategory("AC1")]
     [TestCategory("AC5")]
     [DynamicData(nameof(UnknownChartValues))]
     public void UiPreferencesReadChartChoiceUnknownValueGivesDefault(string? storedValue)
@@ -148,6 +150,8 @@ public sealed class UiPreferencesTests
         var choice = UiPreferences.ReadChartChoice(storedValue, storedValue);
 
         // Assert
+        Assert.AreEqual(ChartRange.LastDay, choice.Range, "An absent or unknown stored range should give the last 24 hours");
+        Assert.AreEqual(ChartAxis.GameTime, choice.Axis, "An absent or unknown stored axis should give the game time");
         Assert.AreEqual(ChartChoice.Default, choice, "An absent or unknown stored value should give the default choice");
     }
 
@@ -159,11 +163,15 @@ public sealed class UiPreferencesTests
     /// <param name="expectedRange">The expected range</param>
     /// <param name="expectedAxis">The expected axis</param>
     [TestMethod]
+    [TestCategory("AC1")]
+    [TestCategory("AC2")]
     [TestCategory("AC5")]
     [DataRow("Week", "game", ChartRange.LastDay, ChartAxis.GameTime)]
     [DataRow(null, "game", ChartRange.LastDay, ChartAxis.GameTime)]
-    [DataRow("week", "Game", ChartRange.LastWeek, ChartAxis.RealTime)]
-    [DataRow("all", null, ChartRange.All, ChartAxis.RealTime)]
+    [DataRow("week", "Game", ChartRange.LastWeek, ChartAxis.GameTime)]
+    [DataRow("all", null, ChartRange.All, ChartAxis.GameTime)]
+    [DataRow("Week", "real", ChartRange.LastDay, ChartAxis.RealTime)]
+    [DataRow(null, "real", ChartRange.LastDay, ChartAxis.RealTime)]
     public void UiPreferencesReadChartChoiceUnknownPartKeepsOtherPart(string? storedRange, string? storedAxis, ChartRange expectedRange, ChartAxis expectedAxis)
     {
         // Act

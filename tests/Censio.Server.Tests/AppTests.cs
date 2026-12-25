@@ -102,14 +102,17 @@ public sealed class AppTests
     /// <param name="expectedAxis">The axis the router should be told</param>
     /// <returns>A task that completes when the test is done</returns>
     [TestMethod]
+    [TestCategory("AC1")]
+    [TestCategory("AC2")]
     [TestCategory("AC5")]
     [DataRow("week", "game", ChartRange.LastWeek, ChartAxis.GameTime)]
     [DataRow("hour", "real", ChartRange.LastHour, ChartAxis.RealTime)]
-    [DataRow("all", null, ChartRange.All, ChartAxis.RealTime)]
+    [DataRow("all", null, ChartRange.All, ChartAxis.GameTime)]
     [DataRow(null, "game", ChartRange.LastDay, ChartAxis.GameTime)]
-    [DataRow("Week", "GAME", ChartRange.LastDay, ChartAxis.RealTime)]
-    [DataRow("%3Cb%3E", "x", ChartRange.LastDay, ChartAxis.RealTime)]
-    [DataRow(null, null, ChartRange.LastDay, ChartAxis.RealTime)]
+    [DataRow("Week", "GAME", ChartRange.LastDay, ChartAxis.GameTime)]
+    [DataRow("%3Cb%3E", "x", ChartRange.LastDay, ChartAxis.GameTime)]
+    [DataRow(null, null, ChartRange.LastDay, ChartAxis.GameTime)]
+    [DataRow(null, "real", ChartRange.LastDay, ChartAxis.RealTime)]
     public async Task AppPassesStoredChartChoiceOfRequest(string? storedRange, string? storedAxis, ChartRange expectedRange, ChartAxis expectedAxis)
     {
         // Arrange

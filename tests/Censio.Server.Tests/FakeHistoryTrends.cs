@@ -269,7 +269,8 @@ public sealed class FakeHistoryTrends : IHistoryTrends
                                                                                   IsHourly = false,
                                                                                   Generation = index + 1.5,
                                                                                   Consumption = index + 0.5,
-                                                                                  Delta = index - 1
+                                                                                  Delta = index - 1,
+                                                                                  GameTime = 1_750_000_000 + (index * 120_000)
                                                                               })
                             ],
                    TotalCount = count

@@ -102,12 +102,12 @@ public sealed class TrendControlsTests
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC4")]
-    [DataRow(UiLanguage.English, "Period", "Last hour", ChartRange.LastHour, ChartAxis.RealTime)]
-    [DataRow(UiLanguage.English, "Period", "Last 7 days", ChartRange.LastWeek, ChartAxis.RealTime)]
-    [DataRow(UiLanguage.English, "Period", "All", ChartRange.All, ChartAxis.RealTime)]
-    [DataRow(UiLanguage.English, "Time axis", "Game time", ChartRange.LastDay, ChartAxis.GameTime)]
-    [DataRow(UiLanguage.German, "Zeitraum", "Gesamt", ChartRange.All, ChartAxis.RealTime)]
-    [DataRow(UiLanguage.German, "Zeitachse", "Spielzeit", ChartRange.LastDay, ChartAxis.GameTime)]
+    [DataRow(UiLanguage.English, "Period", "Last hour", ChartRange.LastHour, ChartAxis.GameTime)]
+    [DataRow(UiLanguage.English, "Period", "Last 7 days", ChartRange.LastWeek, ChartAxis.GameTime)]
+    [DataRow(UiLanguage.English, "Period", "All", ChartRange.All, ChartAxis.GameTime)]
+    [DataRow(UiLanguage.English, "Time axis", "Real time", ChartRange.LastDay, ChartAxis.RealTime)]
+    [DataRow(UiLanguage.German, "Zeitraum", "Gesamt", ChartRange.All, ChartAxis.GameTime)]
+    [DataRow(UiLanguage.German, "Zeitachse", "Echtzeit", ChartRange.LastDay, ChartAxis.RealTime)]
     public async Task TrendControlsClickInvokesChooseChartWithChoice(UiLanguage language, string group, string item, ChartRange expectedRange, ChartAxis expectedAxis)
     {
         // Arrange
