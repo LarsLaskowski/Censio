@@ -1,6 +1,6 @@
 # 0146: The charts start on the game-time axis, without time labels and with the runs of an older savegame as they fall
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Area:** web-charts
 - **Source:** Issue #352
