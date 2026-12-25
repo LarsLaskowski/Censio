@@ -96,6 +96,12 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     public HttpContext? HttpContext { get; set; }
 
     /// <summary>
+    /// Gets or sets the region groups of the navigation, or <see langword="null" /> when the page is rendered without them.
+    /// </summary>
+    [CascadingParameter]
+    public RegionGroups? RegionGroups { get; set; }
+
+    /// <summary>
     /// Gets the shown view, or <see langword="null" /> when the page shows none.
     /// </summary>
     protected ProfileView? View { get; private set; }
@@ -126,6 +132,21 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// Gets the key of the page's address: two keys of the same address are equal.
     /// </summary>
     protected abstract object AddressKey { get; }
+
+    /// <summary>
+    /// Gets the key of the opened page: a change of it opens a page anew.
+    /// </summary>
+    protected virtual object PageKey => AddressKey;
+
+    /// <summary>
+    /// Gets the session of the address, or <see langword="null" /> when the address names none.
+    /// </summary>
+    protected virtual int? NavigationSession => null;
+
+    /// <summary>
+    /// Gets the region page of the address, or <see langword="null" /> for the island list and pages of no region.
+    /// </summary>
+    protected virtual RegionPage? NavigationPage => null;
 
     /// <summary>
     /// Gets a value that indicates whether the page shows the newest profile and follows it.
@@ -167,6 +188,18 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     #endregion // Properties
 
     #region Methods
+
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Parses the session segment of an address.
+    /// </summary>
+    /// <param name="text">The segment</param>
+    /// <returns>The session GUID, or <see langword="null" /> when the segment is none</returns>
+    protected static int? SessionOf(string? text)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
 
     /// <summary>
     /// Resolves the address into what to read.

@@ -146,7 +146,7 @@ public static class PageNames
     /// <param name="region">The region of an item</param>
     /// <param name="language">The language</param>
     /// <returns>The ordered items</returns>
-    public static IReadOnlyList<T> OrderRegions<T>(IEnumerable<T> items, Func<T, RegionView> region, UiLanguage language)
+    public static IReadOnlyList<T> OrderRegions<T>(IEnumerable<T> items, Func<T, INamedRegion> region, UiLanguage language)
     {
         return [.. items.OrderBy(item => region(item).Name.For(language), StringComparer.OrdinalIgnoreCase).ThenBy(item => region(item).RegionGuid)];
     }
@@ -191,7 +191,7 @@ public static class PageNames
     /// <param name="regions">All regions</param>
     /// <param name="language">The language</param>
     /// <returns>The text</returns>
-    public static string RegionText(RegionView region, IReadOnlyList<RegionView> regions, UiLanguage language)
+    public static string RegionText(INamedRegion region, IReadOnlyList<INamedRegion> regions, UiLanguage language)
     {
         var name = region.Name.For(language);
         var equal = regions.Count(other => string.Equals(other.Name.For(language), name, StringComparison.OrdinalIgnoreCase));
