@@ -14,12 +14,6 @@
 {
     <DataStatus AsOf="View?.AsOf" />
 }
-@if (Mode == PageMode.Ready && View is { } overviewView)
-{
-    <TrendChart Heading="@Texts.ChartOverview" Kind="TrendKind.Figures" Read="@(_isOverviewFailed ? _failedRead : _overviewRead)" AsOf="overviewView.AsOf" ReadNumber="_overviewNumber" Axis="ChartChoice.Axis">
-        <TrendControls />
-    </TrendChart>
-}
 @if (StatusText is { } status)
 {
     <p>@status</p>
@@ -33,7 +27,7 @@ else if (View is { } detail)
     var deliveries = detail.TradeRoutes?.Deliveries;
     var outgoing = detail.TradeRoutes?.OutgoingDeliveries;
 
-    <MudSimpleTable Dense="true" Hover="true">
+    <MudSimpleTable Dense="true" Hover="true" Class="mt-4">
         <thead>
             <tr>
                 <th class="censio-icon"></th>
@@ -118,4 +112,12 @@ else if (View is { } detail)
         <TradeRoutesTable Routes="stopping.Routes" LinkProfile="linked.ProfileId" Addresses="AddressesFor(linked)" GoodLinks="GoodLinksFor(linked)" Language="Language" Texts="Texts" />
     }
     <AddressScroll @key="Navigation.Uri" Target="@(PageAddress.IsTradeRoutesSection(Navigation.Uri) ? PageAddress.TradeRoutesSection : null)" />
+}
+@if (Mode == PageMode.Ready && View is { } overviewView)
+{
+    <div class="mt-4">
+        <TrendChart Heading="@Texts.ChartOverview" Kind="TrendKind.Figures" Read="@(_isOverviewFailed ? _failedRead : _overviewRead)" AsOf="overviewView.AsOf" ReadNumber="_overviewNumber" Axis="ChartChoice.Axis">
+            <TrendControls />
+        </TrendChart>
+    </div>
 }
