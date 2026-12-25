@@ -31,6 +31,7 @@
             <MudNavMenu>
                 <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@_texts.HomeEntry</MudNavLink>
                 <MudNavLink Href="@_regionsLink" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Map">@_texts.RegionsEntry</MudNavLink>
+                <RegionNavigation Groups="_regionGroups" Language="_language" Texts="_texts" />
                 <MudNavLink Href="@_goodsLink" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Search">@_texts.GoodsEntry</MudNavLink>
                 <MudNavLink Href="@_tradeRoutesLink" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.DirectionsBoat">@_texts.TradeRoutesEntry</MudNavLink>
             </MudNavMenu>
@@ -42,7 +43,9 @@
                         <CascadingValue Value="_theme">
                             <CascadingValue Value="_choice">
                                 <CascadingValue Value="_chooseChart" Name="ChooseChart">
-                                    @Body
+                                    <CascadingValue Value="_regionGroups" IsFixed="true">
+                                        @Body
+                                    </CascadingValue>
                                 </CascadingValue>
                             </CascadingValue>
                         </CascadingValue>

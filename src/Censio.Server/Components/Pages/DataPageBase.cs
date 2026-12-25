@@ -58,6 +58,16 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     private object? _addressKey;
 
     /// <summary>
+    /// The key of the page last opened, or <see langword="null" /> before the first.
+    /// </summary>
+    private object? _openedPage;
+
+    /// <summary>
+    /// A value that indicates whether the read for the region groups failed, which stops the reads of notices.
+    /// </summary>
+    private bool _isGroupsFailed;
+
+    /// <summary>
     /// The profile the page last read, <see cref="Guid.Empty" /> for none.
     /// </summary>
     private Guid _readProfile;
@@ -189,7 +199,6 @@ public abstract class DataPageBase : ComponentBase, IDisposable
 
     #region Methods
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Parses the session segment of an address.
     /// </summary>
@@ -197,9 +206,8 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <returns>The session GUID, or <see langword="null" /> when the segment is none</returns>
     protected static int? SessionOf(string? text)
     {
-        throw new NotImplementedException();
+        return PageAddress.TryParseSession(text, out var sessionGuid) ? sessionGuid : null;
     }
-#pragma warning restore RH2003
 
     /// <summary>
     /// Resolves the address into what to read.
@@ -328,6 +336,28 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     }
 
     /// <summary>
+    /// Gives the region groups what a read of a profile found.
+    /// </summary>
+    /// <param name="groups">The region groups</param>
+    /// <param name="profileId">The profile read</param>
+    /// <param name="read">The read</param>
+    private static void HandOver(RegionGroups groups, Guid profileId, PageRead read)
+    {
+        if (read.IsFailed)
+        {
+            groups.Fail(profileId);
+        }
+        else if (read.View is { } view)
+        {
+            groups.Show(view);
+        }
+        else
+        {
+            groups.Clear(profileId);
+        }
+    }
+
+    /// <summary>
     /// Determines whether the shown view belongs to another address than the one read.
     /// </summary>
     /// <param name="view">The shown view</param>
@@ -362,6 +392,8 @@ public abstract class DataPageBase : ComponentBase, IDisposable
 
         _isReading = true;
 
+        var groupsRead = Task.CompletedTask;
+
         try
         {
             do
@@ -371,7 +403,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
                 _isDetailsDue = false;
                 _isPending = false;
 
-                await ReadOnceAsync(details).ConfigureAwait(true);
+                groupsRead = await ReadOnceAsync(details).ConfigureAwait(true);
             }
             while (_isPending && _cancellationToken.IsCancellationRequested == false);
         }
@@ -383,14 +415,106 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         {
             _isReading = false;
         }
+
+        // Awaited once the page is free to read again, so that this read never delays the one of a later address
+        await groupsRead.ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Tells the region groups that a page is opened, unless the address still names the page opened last.
+    /// </summary>
+    private void OpenPage()
+    {
+        var key = PageKey;
+
+        if (key.Equals(_openedPage))
+        {
+            return;
+        }
+
+        _openedPage = key;
+        _isGroupsFailed = false;
+
+        if (RegionGroups is { } groups)
+        {
+            ResolveTarget(out var profileId, out _);
+            groups.Open(profileId, NavigationSession, NavigationPage);
+        }
+    }
+
+    /// <summary>
+    /// Shows the outcome of an address that is not read, and reads for the region groups what the page does not.
+    /// </summary>
+    /// <param name="target">The mode to show</param>
+    /// <param name="profileId">The profile of the address, <see cref="Guid.Empty" /> for none</param>
+    /// <returns>The read for the region groups, completed when none is made</returns>
+    private Task ShowWithoutRead(PageMode target, Guid profileId)
+    {
+        var token = _detailsToken;
+
+        Show(target, null);
+
+        if (target == PageMode.NotFound && profileId != Guid.Empty)
+        {
+            _readProfile = profileId;
+
+            return RendererInfo.IsInteractive && RegionGroups is { } groups
+                       ? ReadGroupsAsync(groups, profileId, token)
+                       : Task.CompletedTask;
+        }
+
+        RegionGroups?.Clear(Guid.Empty);
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Drops the region groups of another profile than the one about to be read.
+    /// </summary>
+    /// <param name="profileId">The profile read</param>
+    private void ClearGroupsOfAnother(Guid profileId)
+    {
+        if (RegionGroups is { } groups && groups.ProfileId != profileId)
+        {
+            groups.Clear(profileId);
+        }
+    }
+
+    /// <summary>
+    /// Reads the profile of an address the page does not read, for the region groups only.
+    /// </summary>
+    /// <param name="groups">The region groups</param>
+    /// <param name="profileId">The profile of the address</param>
+    /// <param name="token">The token that a new address and disposal cancel</param>
+    /// <returns>A task that completes when the groups took the read, or it was dropped</returns>
+    private async Task ReadGroupsAsync(RegionGroups groups, Guid profileId, CancellationToken token)
+    {
+        try
+        {
+            // The read of a profile not held blocks its thread, which must not be the one of the circuit
+            var read = await Task.Run(() => Reader.ReadAsync(profileId, null, false, null, null, token), token).ConfigureAwait(true);
+
+            if (_isDisposed || token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _isGroupsFailed = read.IsFailed;
+
+            HandOver(groups, profileId, read);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Another address is shown or the page is disposed
+        }
     }
 
     /// <summary>
     /// Reads the profile of the address once and shows the result.
     /// </summary>
     /// <param name="readsDetails"><see langword="true" /> when the details are read whatever the shown view</param>
-    /// <returns>A task that completes when the result is shown</returns>
-    private async Task ReadOnceAsync(bool readsDetails)
+    /// <returns>A task that completes when the result is shown, and gives the read for the region groups still running</returns>
+    private async Task<Task> ReadOnceAsync(bool readsDetails)
     {
         var target = ResolveTarget(out var profileId, out var island);
         var region = RegionRequest;
@@ -400,10 +524,10 @@ public abstract class DataPageBase : ComponentBase, IDisposable
 
         if (target != PageMode.Loading)
         {
-            Show(target, null);
-
-            return;
+            return ShowWithoutRead(target, profileId);
         }
+
+        ClearGroupsOfAnother(profileId);
 
         if (View is not null && IsShownViewStale(View, profileId, island, region, goods))
         {
@@ -422,7 +546,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
 
         if (_isDisposed)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         if (ResolveTarget(out var profileAgain, out var islandAgain) != target || profileAgain != profileId || islandAgain != island || RegionRequest != region || GoodsRequest != goods)
@@ -430,7 +554,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
             _isPending = true;
             _isDetailsDue |= readsDetails;
 
-            return;
+            return Task.CompletedTask;
         }
 
         if (ShowRead(read) is { } ready && RendererInfo.IsInteractive && IsDetailsRead(readsDetails, shownAsOf, ready))
@@ -444,6 +568,8 @@ public abstract class DataPageBase : ComponentBase, IDisposable
                 // A new address cancelled the details' read: the pending read shows the new one
             }
         }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -467,6 +593,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <returns>The view when the page shows it, otherwise <see langword="null" /></returns>
     private ProfileView? ShowRead(PageRead read)
     {
+        if (RegionGroups is { } groups)
+        {
+            HandOver(groups, _readProfile, read);
+        }
+
         if (read.IsFailed)
         {
             Show(PageMode.Failed, null);
@@ -530,7 +661,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <returns>A task that completes when the page shows the newest state</returns>
     private async Task ReadAfterNoticeAsync(ServerStateChangedEventArgs arguments)
     {
-        if (_isDisposed || Mode == PageMode.Failed)
+        if (_isDisposed || Mode == PageMode.Failed || _isGroupsFailed)
         {
             return;
         }
@@ -571,6 +702,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
 
         _addressKey = key;
 
+        OpenPage();
         ReplaceDetailsCancellation();
         ClearDetails();
 

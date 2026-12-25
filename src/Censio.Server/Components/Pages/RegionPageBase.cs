@@ -34,6 +34,12 @@ public abstract class RegionPageBase : DataPageBase
     protected override object AddressKey => ValueTuple.Create(Profile, Session);
 
     /// <inheritdoc />
+    protected override int? NavigationSession => SessionOf(Session);
+
+    /// <inheritdoc />
+    protected override RegionPage? NavigationPage => Page;
+
+    /// <inheritdoc />
     protected override RegionPageRequest? RegionRequest => PageAddress.TryParseSession(Session, out var sessionGuid)
                                                                ? new RegionPageRequest(sessionGuid, Page)
                                                                : null;

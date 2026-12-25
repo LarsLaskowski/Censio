@@ -35,6 +35,11 @@ public sealed partial class MainLayout : IDisposable
     private readonly MudTheme _mudTheme = CensioTheme.Create();
 
     /// <summary>
+    /// The region groups of the navigation, fed by the pages.
+    /// </summary>
+    private readonly RegionGroups _regionGroups = new();
+
+    /// <summary>
     /// The theme shown.
     /// </summary>
     private UiTheme _theme;

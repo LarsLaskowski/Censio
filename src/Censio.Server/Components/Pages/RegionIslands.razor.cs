@@ -101,6 +101,9 @@ public partial class RegionIslands
     protected override object AddressKey => ValueTuple.Create(Profile, Session);
 
     /// <inheritdoc />
+    protected override int? NavigationSession => SessionOf(Session);
+
+    /// <inheritdoc />
     protected override bool FollowsTradeRoutes => true;
 
     /// <inheritdoc />

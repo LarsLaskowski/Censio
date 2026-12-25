@@ -29,12 +29,55 @@ public sealed partial class RegionNavigation : IDisposable
 
     #endregion // Properties
 
+    #region Methods
+
+    /// <summary>
+    /// Gives the entries of a region's group, each leading to the page of the region's smallest session.
+    /// </summary>
+    /// <param name="region">The region</param>
+    /// <returns>The region page, the address and the text of each entry</returns>
+    private IReadOnlyList<(RegionPage? Page, string Address, string Text)> EntriesOf(NavigationRegion region)
+    {
+        var profileId = Groups.ProfileId;
+        var sessionGuid = region.SessionGuids[0];
+
+        return [
+                   (null, PageAddress.RegionLink(profileId, sessionGuid), Texts.ColumnIslands),
+                   (RegionPage.Balance, PageAddress.BalanceLink(profileId, sessionGuid), Texts.GoodsBalance),
+                   (RegionPage.Efficiency, PageAddress.EfficiencyLink(profileId, sessionGuid), Texts.Efficiency),
+                   (RegionPage.Economics, PageAddress.EconomicsLink(profileId, sessionGuid), Texts.Economics),
+                   (RegionPage.Workforce, PageAddress.WorkforceLink(profileId, sessionGuid), Texts.Workforce)
+               ];
+    }
+
+    /// <summary>
+    /// Follows the groups: it only hands the work to the component's context.
+    /// </summary>
+    /// <param name="sender">The region groups</param>
+    /// <param name="arguments">Nothing</param>
+    private void OnGroupsChanged(object? sender, EventArgs arguments)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    #endregion // Methods
+
+    #region ComponentBase
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        Groups.Changed += OnGroupsChanged;
+    }
+
+    #endregion // ComponentBase
+
     #region IDisposable
 
     /// <inheritdoc />
     public void Dispose()
     {
-        // Skeleton: nothing is subscribed yet
+        Groups.Changed -= OnGroupsChanged;
     }
 
     #endregion // IDisposable

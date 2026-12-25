@@ -140,6 +140,12 @@ public partial class GoodTrend
     protected override object AddressKey => ValueTuple.Create(Profile, Session, Island, Area, Good, ChartChoice.Range);
 
     /// <inheritdoc />
+    protected override object PageKey => ValueTuple.Create(Profile, Session, Island, Area, Good);
+
+    /// <inheritdoc />
+    protected override int? NavigationSession => SessionOf(Session);
+
+    /// <inheritdoc />
     protected override PageMode ResolveTarget(out Guid profileId, out IslandKey? island)
     {
         island = null;
