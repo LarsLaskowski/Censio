@@ -1,7 +1,7 @@
 # Spec: Game time as the default time axis of the charts
 
 Source: Issue #352
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
