@@ -119,3 +119,30 @@ No guarantee is touched.
 ## Out of scope / follow-ups
 
 - `docs/images/web-good-charts.png` is left to a release preparation (record 0121); this change does not affect its page.
+
+## Challenge notes
+
+Plan challenge, issue #353, head a6d5e9ef. The plan holds up on need, position, scope and tests. There is one minor objection.
+
+**Checked against the code**
+- Facts 1 to 5 are correct (`IslandDetail.razor`, `TrendChart.razor`, `GoodTrend.razor`, `AddressScroll.cs`, record 0145).
+- Fact 6 (the chart and section headings have the same gap) stays unverified. The MudBlazor package is not in this session's NuGet cache, so I could not read its style sheet. The plan's browser measurement is the right check.
+- No existing `IslandDetailTests` assertion I read depends on the chart standing above the table.
+- `FakeHistoryTrends.GoodsFailure` lets the trends read fail while the chart is still drawn, so the planned AC1 case can be built.
+- I found no other text in `docs/` or `README.md` that states the chart's old position, beyond the files the plan names.
+
+**Objections**
+
+1. **minor, changes AC1: the goods table loses the space above it, and the plan does not mention it.**
+   - **Evidence:**
+     - The goods table in `src/Censio.Server/Components/Pages/IslandDetail.razor` (line 36) is `<MudSimpleTable Dense="true" Hover="true">`, with no spacing class.
+     - Today its space comes from the chart legend above it (`.censio-chart-legend`, `padding: 26px 0 16px` in `wwwroot/css/censio.css`).
+     - After the move it directly follows the as-of `<p>` of `DataStatus`. The current `docs/images/web-island-goods.png` shows consecutive paragraphs with almost no gap, so the table's card will probably sit right against the as-of line. I inferred this from the picture and did not measure it.
+     - `Regions.razor` line 23 uses `Class="mt-4"` for the same position, and `docs/areas/web-pages.md` line 60 documents those 16 pixels.
+     - `RegionIslands.razor` and the region balance, efficiency, economics and workforce tables have no such class, so the application does not follow one rule here.
+   - **Instruction:**
+     - Dev: add `Class="mt-4"` to the goods table in `IslandDetail.razor`, and state the 16 pixels below the as-of line in `web-pages.md`, *Island detail*.
+     - Tester: assert the class on the goods table, as `RegionsLayoutSpacesTableAndDeleteBlock` does in `tests/Censio.Server.Tests/RegionsTests.cs`.
+     - Orchestrator: look at this gap in the picture run too, next to fact 6.
+     - Leave the other pages' tables as they are.
+   - **Why minor:** it is one class on an element of the same file, and neither the chosen order nor the approach changes.
