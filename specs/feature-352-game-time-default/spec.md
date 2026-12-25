@@ -25,10 +25,16 @@ a readable line, but the player has to find the switch first.
 - E2: The browser keeps no cookies: every page opens on `Game time`; the switch still changes the open page.
 - E3: A browser that has only ever changed the range holds a stored `real`, because each choice stores range and axis
   together. It cannot be told from a deliberate choice, so it stays on `Real time` until the player switches.
-- E4: The player loaded an older savegame, so the game time went back. Each measure stays one line in game-time order:
-  where both runs cover the same game time, their points alternate and the line zigzags if the values differ; the newest
-  points lie inside the line, not at its right end, until the game time passes the earlier run. `Real time` shows the
-  runs one after the other. Unchanged by this feature, and the user guide says it.
+- E4: The player loaded an older savegame, so the game time went back. `Game time` orders all points of the range by game
+  time, whichever run they belong to, so the newest points need not be at the right end:
+  - Where both runs cover the same game time, their points alternate in one line, which zigzags if the values differ.
+  - Where they do not (a savegame from before the oldest point of the range), the runs stand apart, the new one on the
+    left, with an empty stretch as wide as the game time between them; the chart can be mostly empty.
+  - On `Last 7 days` and `All`, an hour with ticks of both runs is one mean of both at its largest game time, and
+    because its smallest is the other run's, a line can be drawn across the empty stretch.
+
+  `Real time` shows the runs one after the other (such an hour is a mean of both there too). This feature changes none
+  of it, and the user guide describes it.
 
 ## Non-functional requirements
 
@@ -43,14 +49,18 @@ a readable line, but the player has to find the switch first.
 - AC3: With the default choice, the good's page and the island's page show `Game time` selected in the time-axis switch
   and draw their charts on the game-time axis (S1).
 - AC4: Choosing only a range from the default choice keeps `Game time` and stores `game` as the time axis (S3).
-- AC5: The user guide says, in English and in German, that `Game time` is the default, that the time of a point is in
-  its tooltip, that the period counts real time on both axes, and that after loading an older savegame the points of
-  both runs mix on `Game time` while `Real time` keeps them apart (E4).
+- AC5: The user guide says, in English and in German: `Game time` is the default; the time of a point is in its tooltip;
+  the game time is not the play time the game shows for a savegame; the period counts real time on both axes; a line
+  breaks after more than 15 minutes of the time of the chosen axis; and after loading an older savegame `Game time`
+  orders the points by game time, so the runs can mix or stand apart with an empty stretch and the newest points need
+  not be at the right end, while `Real time` shows the runs one after the other. The German text names the fourth range
+  `Gesamt`, as its button does (E4).
 
 ## Out of scope
 
 - Time labels on the game-time axis (*Open questions*).
-- Separating or hiding the overwritten run after an older savegame was loaded: a follow-up issue.
+- Drawing the runs apart, hiding the earlier one or closing the empty stretch after an older savegame was loaded: a
+  follow-up issue.
 - Any change to the ranges, the order of the two buttons, the sparklines of the tables (always real time) or how
   either axis draws its points.
 - New screenshots: both images show `Real time` selected, which stays a valid view; record 0121 leaves renewing a
@@ -63,10 +73,14 @@ a readable line, but the player has to find the switch first.
   with labels is one remembered click away. Labels would reopen
   [record 0090](../../docs/decisions/0090-game-time-axis-places-points-without-time-labels.md), which found none that
   are not misleading or a larger rework.
-- How do overlapping runs look? Answered: from the code (`TrendSeriesBuilder.Build` sorts all points by game time into
-  one series per measure): as in E4, one zigzagging line and not two lines. Accepted for the default (Lead): it affects
-  only the overlapping stretch, while real-time gaps affect everyone who pauses. That the game time goes back on such a
-  load is the issue's statement; no recording in [`protocol.md`](../../docs/protocol.md) shows it.
+- How do the runs look after an older savegame was loaded? Answered: as in E4, from the code
+  (`TrendSeriesBuilder.Build`, `BuildGameLine`, `HourTotals.AddGameTimes`). `Game time` stays the default (Lead),
+  although such a chart can be as empty as the one the issue complains about: pauses open gaps on `Real time` for every
+  player who takes a break, while this needs a load of an older savegame within the shown range. On the default range it
+  is gone once the earlier run is more than 24 hours before the latest tick; on `All` it stays. `Real time` is one
+  remembered click away, and another playthrough belongs in a profile of its own, as the user guide says. That the
+  game time goes back on such a load is the issue's statement; no recording in
+  [`protocol.md`](../../docs/protocol.md) shows it.
 - Does the range count real time on both axes? Answered: yes, the period of receive time up to the latest tick
   ([`web-charts.md`](../../docs/areas/web-charts.md), *Range*); it stays.
 - Which documents name `Real time` as the default? Answered: only `web-charts.md` (*The controls*, twice). The user
@@ -76,5 +90,17 @@ a readable line, but the player has to find the switch first.
 ## Area documents
 
 - `docs/areas/web-charts.md`: *The controls* names `Game time` as the default, also for an unknown stored value;
-  *Game-time axis* says how the points of two runs mix after an older savegame was loaded.
+  *Game-time axis* says what E4 says: runs that mix, runs that stand apart with an empty stretch, the place of the
+  newest points, and the hour that holds ticks of both runs.
 - `docs/areas/web-ui.md`: *Stored choices* says that a range choice stores the axis shown with it.
+
+## Challenge
+
+- M1 (major), the effect of an older savegame is not limited to an overlap: accepted. The code confirms both missing
+  cases, and E4 now has them. The question on the runs is decided again on the real effect: the default stays, with a
+  new reason. AC5, *Out of scope* and *Area documents* follow, and the follow-up issue covers runs that stand apart
+  and the mixed hour.
+- m1 (minor), the game time is not the play time the game shows: accepted, in AC5. The guide gives no factor: the 3.7
+  of `protocol.md` is one measurement.
+- m2 (minor), the 15-minute rule names no clock: accepted, in AC5, for both axes.
+- m3 (minor), the German guide calls the range `Alle`, the button `Gesamt`: accepted, in AC5.
