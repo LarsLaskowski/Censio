@@ -92,9 +92,6 @@ application rely on it.
 ### Island detail
 
 - The heading is the island's name; under it `<region> · <profile>`, the region a link back to its island list.
-- Above the goods table, under the as-of line, the chart `Overview` / `Übersicht` shows the island's key figures over the
-  range of the chart choice (by default the last 24 hours) up to the latest tick, with the range picker and the time-axis
-  switch under its heading ([`web-charts.md`](web-charts.md)).
 - The table lists one row per entry of a good of the island in the latest tick (not the GUID 0 entry, *Key figures*), with the columns (an unlabelled icon column of
   24 pixels, then) `Good`, `Production`, `Consumption`, `Delta`, `Trend`, `Buildings`, `Productivity` (German `Ware`,
   `Produktion`, `Verbrauch`, `Delta`, `Trend`, `Gebäude`, `Produktivität`). The `Trend` cell of a row is the sparkline of the
@@ -114,6 +111,11 @@ application rely on it.
   `No values for this island in the latest tick.` / `Keine Werte für diese Insel im letzten Tick.` instead of the table.
 - With trade routes the table gets the columns `Delivered by` and `Delivered to` and a section lists the routes that stop at the island:
   [`web-trade-routes.md`](web-trade-routes.md).
+- The table stands 16 pixels (MudBlazor's `mt-4`) below the as-of line.
+- Last on the page, after the goods table (or the text in its place) and, with trade routes, their section, the chart
+  `Overview` / `Übersicht` shows the island's key figures over the range of the chart choice (by default the last 24
+  hours) up to the latest tick, with the range picker and the time-axis switch under its heading
+  ([`web-charts.md`](web-charts.md)). Its heading has the 16 pixels of space above that the section's heading has.
 
 ### Trade routes
 
@@ -335,6 +337,7 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
 - [`decisions/0085-deletion-only-from-pages-opened-by-a-trusted-host.md`](../decisions/0085-deletion-only-from-pages-opened-by-a-trusted-host.md) — the deletion of a profile's history only from a page opened by a trusted host.
 - [`decisions/0086-charts-drawn-with-mudblazors-own-time-series-chart.md`](../decisions/0086-charts-drawn-with-mudblazors-own-time-series-chart.md) — the charts of the good's page and the island overview are MudBlazor's own time-series chart.
 - [`decisions/0129-delete-history-button-below-the-regions-table.md`](../decisions/0129-delete-history-button-below-the-regions-table.md) — the delete-history button stands below the regions table, its hint below the button.
+- [`decisions/0147-island-overview-chart-last-on-the-page.md`](../decisions/0147-island-overview-chart-last-on-the-page.md) — the overview chart of the island page stands last, after the trade routes.
 
 ## Not here
 

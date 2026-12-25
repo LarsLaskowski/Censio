@@ -117,7 +117,8 @@ application rely on it.
   each station links to its island's page, the shown island's stations being plain text; a goods cell holds all goods of the
   route, also those loaded or unloaded only at other islands), or
   `No trade route stops at this island.` / `Keine Handelsroute hält auf dieser Insel.` There is no summary and no as-of time.
-  Without trade routes neither heading nor table is shown.
+  Without trade routes neither heading nor table is shown. The island's overview chart follows the section, or without
+  trade routes the goods table or the text in its place ([`web-pages.md`](web-pages.md), *Island detail*).
 - The goods table gets a column `Delivered by` / `Geliefert von`, unless the set has routes and not one good at any
   station (a set stored by an earlier release): then it is absent until the next trade-routes message with goods. A set
   without a route shows the column.
