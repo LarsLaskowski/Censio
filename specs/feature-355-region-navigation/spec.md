@@ -1,7 +1,7 @@
 # Spec: List the regions and their pages in the navigation
 
 Source: Issue #355
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
@@ -38,8 +38,8 @@ island list, for another region through `Regions` first, and choosing the page a
   decides: an unknown or malformed island or good in a known region opens the group and marks `Islands`, although the
   page shows `Not found.`
 - E3: The profile's regions are still being read, or the read fails: no region group and no text about it in the
-  navigation; the four entries of today work. After a failure only the next page the user opens tries again, no tick or
-  catalog does, as on the pages. Groups already shown for the same profile stay while they are read again and when that
+  navigation; the four entries of today work. After a failure only the next page the user opens, or a chart range chosen
+  on the page (which reads the page again), tries again; no tick or catalog does, as on the pages. Groups already shown for the same profile stay while they are read again and when that
   read fails.
 - E4: Another profile is chosen: the groups of the earlier profile disappear at once, so no entry leads to a profile that
   is not shown.
