@@ -1,7 +1,7 @@
 # Spec: Overview chart of the island page below the goods table
 
 Source: Issue #353
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
@@ -16,7 +16,8 @@ lines hardly change on a well organised island.
   `Übersicht` is last, with its heading, controls, range line, drawing and legend together.
 - S2: Given a profile without trade routes, when the player opens the island's page, then the chart follows the goods table.
 - S3: Given the island list, when the player follows an island's number in the column `Trade routes`, then the island's
-  page opens at its section `Trade routes`, and nothing of the chart stands above the section, so its loading, drawing or failing does not push the section down the page.
+  page opens at its section `Trade routes`, and nothing of the chart stands above the section, so its loading, drawing
+  or failing does not push the section down the page.
 
 ## Errors and edge cases
 
@@ -36,7 +37,8 @@ lines hardly change on a well organised island.
 
 - AC1: With goods and trade routes, the island's page shows, in this order, the as-of line, the goods table with its
   notes, the section `Trade routes` and the chart `Overview` with its controls under its heading; the chart's heading has
-  the spacing of the section's heading (S1, E1, E3, N1).
+  the spacing of the section's heading, and the chart headings of the good's page keep their present spacing
+  (S1, E1, E3, N1).
 - AC2: Without trade routes the chart follows the goods table and its notes; without values for the island it follows
   the text that replaces the table and the section, where there is one; while the page shows a status text instead of
   its figures there is no chart (S2, E2, E5).
@@ -46,7 +48,7 @@ lines hardly change on a well organised island.
 ## Out of scope
 
 - The chart's content, controls, stored choice, reads and their order, and live updates: unchanged.
-- The good's page with its two charts, still reached by the good's name in the goods table.
+- The good's page with its two charts and their spacing, still reached by the good's name in the goods table.
 - Collapsing or hiding the chart, a link to it, or a setting for its position.
 - Holding the chart in place when a live update adds or removes rows above it.
 
@@ -58,7 +60,8 @@ lines hardly change on a well organised island.
   between table and section, would push the routes down as the table is pushed down today. The cost: on an island with
   many routes the chart is far down.
 - Does the shift of #351 remain? Answered: no longer while a chart loads (#369, record 0145); a chart that ends
-  without values or with a failed read still gives its space back. Below the section it pushes nothing down; on a short page the browser may still adjust the scroll position when the chart gives its space back.
+  without values or with a failed read still gives its space back. Below the section it pushes nothing down; on
+  a short page the browser may still adjust the scroll position when the chart gives its space back.
 
 ## Area documents
 
@@ -67,31 +70,14 @@ lines hardly change on a well organised island.
 - `docs/areas/web-pages.md`: *Island detail* places the chart last, after the table and the section.
 - `docs/areas/web-trade-routes.md`: *Island list and island page* says that the chart follows the section.
 - Not an area document, but also untrue afterwards: the picture `docs/images/web-island-goods.png` and its text in
-  `docs/USER_GUIDE.md`, English and German (record 0121).
+  `docs/USER_GUIDE.md`, English and German. This change renews both: the picture is generated as record 0121 says and
+  shows everything its text names.
 
-## Challenge notes
+## Challenge
 
-Mode: spec, issue #353. The order (table, `Trade routes`, `Overview` last), the scope and E1-E5 hold against the code. In particular, E5 "as today" is right: `StatusText` is null exactly in `PageMode.Ready` (`DataPageBase.cs:116-123`), so no status text shows together with a chart today. No major objection.
-
-**Minor objections**
-
-1. **S3 and two "Answered" sentences claim too much; the section can still move.**
-   - Evidence, chart below the section:
-     - A chart that ends without values or with a failed read drops its 300 px and its legend (`TrendChart.razor:5-12`, record 0145 *Consequences*).
-     - If the page is then too short below the section, the browser clamps the scroll position and the section slides down in the window.
-     - I reproduced this in headless Chrome with a synthetic page: a 713 px viewport, 300 px of routes, and a chart area shrinking from 360 to 24 px. The section heading went from 80 px to 279 px from the top. This was not measured on the real page.
-   - Evidence, content above the section: the line `The trends cannot be read right now. …` is added under the table, above the section, when the trends read fails later (`IslandDetail.razor`, `_sparklines.IsFailedFor`). So "nothing that loads later can then move the target" is false independently of the chart.
-   - Neither case is worse than today, and AC3's order check stays valid.
-   - Instruction for the Lead:
-     - In S3, replace "the chart's loading, drawing or failing does not move the section" with "nothing of the chart stands above the section, so its loading, drawing or failing does not push the section down the page".
-     - In the first open question, replace "nothing that loads later can then move the target of the island list's link" with "the chart can then no longer push the target of the island list's link down".
-     - In the second, replace "Below the section it moves nothing on this page" with "Below the section it pushes nothing down; on a short page the browser may still adjust the scroll position when the chart gives its space back".
-     - Do not write an absolute "does not move" into `web-charts.md` or `web-trade-routes.md`.
-
-2. **AC1 would pass on a build that changes the good's page (changes AC1).**
-   - Evidence: the chart's heading is in the shared component (`TrendChart.razor:3`, no `mt-4`), which `GoodTrend.razor:23-24` uses twice. The section's heading has `mt-4` (`IslandDetail.razor:111`). The quickest way to meet N1 is to add `mt-4` in `TrendChart`, which shifts both charts of the good's page. *Out of scope* names that page but does not say its spacing stays.
-   - Instruction: add to AC1 "the headings of the good's page keep their present spacing", and have a test assert that the good page's chart headings do not get the new spacing.
-
-3. **The spec does not say whether the picture is renewed in this change.**
-   - Evidence: *Area documents* calls `docs/images/web-island-goods.png` and its text untrue afterwards but names no action. The alt texts say "above the goods table" / "über der Warentabelle" (`docs/USER_GUIDE.md:349` and `:786`). Record 0121 leaves a misleading image to a release-preparation pull request. Changing only the alt text would make it contradict the image.
-   - Instruction: state one outcome. Either regenerate the image as record 0121 describes and change both alt texts in the same pull request (`/usr/bin/google-chrome` is present in this session), or leave image and alt texts together for the release preparation. If regenerated, check that the crop still shows everything the alt text names, since the chart now stands at the end of the page.
+1. S3 and two answers claimed that the section never moves: accepted. The three sentences now say only that the chart no
+   longer pushes the section down; the area documents make no absolute claim either.
+2. AC1 would pass on a build that shifts the good's page: accepted. AC1 now fixes the spacing of that page's chart
+   headings, with a test of its own in the plan.
+3. The spec did not say whether the picture is renewed: accepted. It is renewed in this change, together with both
+   texts, because either one alone would contradict the other.
