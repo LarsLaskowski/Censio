@@ -76,6 +76,11 @@ public sealed class IslandDetailTests
     /// </summary>
     private const int NegativeWaitMilliseconds = 400;
 
+    /// <summary>
+    /// The accessible name of the time-axis switch.
+    /// </summary>
+    private const string TimeAxisGroup = "Time axis";
+
     #endregion // Constants
 
     #region Fields
@@ -876,8 +881,40 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
-    /// Choosing the game-time axis redraws the overview from the read it holds: nothing is read again and the time axis
-    /// carries no label.
+    /// Without an initial choice the frame selects the game-time axis and the overview chart is drawn on it: its time
+    /// axis carries no label.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task IslandDetailDefaultChoiceDrawsGameTimeAxis()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       FiguresTrend = CreateFiguresTrend(3)
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.Entry(1001, 1f, 1f, 0f, 1, 100f));
+
+        // Act
+        var layout = RenderIslandInFrame(host);
+
+        // Assert
+        await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual([9], [.. layout.FindAll(ChartSelector).Select(chart => chart.QuerySelectorAll("circle").Length)], "The overview chart should be drawn with its three points per line"), PageTestHost.WaitBound);
+
+        var axes = layout.FindComponents<TrendChart>().Select(chart => chart.Instance.Axis).ToList();
+
+        Assert.AreEqual("Game time", string.Join('|', PageTestHost.Selected(layout, TimeAxisGroup)), "The game-time axis should be selected");
+        Assert.AreSequenceEqual([ChartAxis.GameTime], axes, "The overview chart should be given the game-time axis");
+        Assert.IsEmpty(layout.FindAll(".mud-charts-xaxis > *").Where(label => label.TextContent.Length > 0).ToList(), "The game-time axis should carry no time label");
+    }
+
+    /// <summary>
+    /// Choosing the real-time axis redraws the overview from the read it holds: nothing is read again and the time axis
+    /// carries time labels.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
@@ -885,24 +922,9 @@ public sealed class IslandDetailTests
     public async Task IslandDetailAxisChangeRedrawsWithoutRead()
     {
         // Arrange
-        var trend = CreateFiguresTrend(3);
         var fake = new FakeHistoryTrends
                    {
-                       FiguresTrend = new HistoryTrend<HistoryFiguresPoint>
-                                      {
-                                          Points = [
-                                                       .. trend.Points.Select((point, index) => new HistoryFiguresPoint
-                                                                                                {
-                                                                                                    Time = point.Time,
-                                                                                                    IsHourly = false,
-                                                                                                    Buildings = point.Buildings,
-                                                                                                    ProducedGoods = point.ProducedGoods,
-                                                                                                    GoodsInDeficit = point.GoodsInDeficit,
-                                                                                                    GameTime = 1_750_000_000 + (index * 120_000)
-                                                                                                })
-                                                   ],
-                                          TotalCount = 3
-                                      }
+                       FiguresTrend = CreateFiguresTrend(3)
                    };
 
         await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
@@ -916,10 +938,10 @@ public sealed class IslandDetailTests
         var callsBefore = fake.FiguresQueries.Count;
 
         // Act
-        await PageTestHost.ChooseAsync(layout, "Time axis", "Game time");
+        await PageTestHost.ChooseAsync(layout, TimeAxisGroup, "Real time");
 
         // Assert
-        await layout.WaitForAssertionAsync(() => Assert.IsTrue(layout.FindAll(".mud-charts-xaxis > *").All(label => label.TextContent.Length == 0), "The game-time axis should carry no time label"), PageTestHost.WaitBound);
+        await layout.WaitForAssertionAsync(() => Assert.Contains(label => label.TextContent.Contains(':'), layout.FindAll(".mud-charts-xaxis > *"), "The real-time axis should carry time labels"), PageTestHost.WaitBound);
         await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
 
         Assert.HasCount(callsBefore, fake.FiguresQueries, "An axis change should read nothing");
@@ -1539,7 +1561,7 @@ public sealed class IslandDetailTests
         await layout.WaitForAssertionAsync(() => Assert.HasCount(1, layout.FindAll(SparklineSelector), "The sparkline should be drawn"), PageTestHost.WaitBound);
 
         // Act
-        await PageTestHost.ChooseAsync(layout, "Time axis", "Game time");
+        await PageTestHost.ChooseAsync(layout, TimeAxisGroup, "Real time");
 
         // Assert
         await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
@@ -2336,7 +2358,8 @@ public sealed class IslandDetailTests
                                                                                   IsHourly = false,
                                                                                   Buildings = 10 + index,
                                                                                   ProducedGoods = 5 + index,
-                                                                                  GoodsInDeficit = index
+                                                                                  GoodsInDeficit = index,
+                                                                                  GameTime = 1_750_000_000 + (index * 120_000)
                                                                               })
                             ],
                    TotalCount = count

@@ -46,10 +46,10 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
   | last week | `Last 7 days` | `Letzte 7 Tage` | `Last 7 days up to the latest tick` | `Letzte 7 Tage bis zum letzten Tick` |
   | all | `All` | `Gesamt` | `All history up to the latest tick` | `Gesamter Verlauf bis zum letzten Tick` |
 
-  The axes are `Real time` / `Echtzeit` (default) and `Game time` / `Spielzeit`. One choice serves every chart of the page
+  The axes are `Real time` / `Echtzeit` and `Game time` / `Spielzeit` (default). One choice serves every chart of the page
   and, through the cookies of [`web-ui.md`](web-ui.md) (*Stored choices*), every chart page of the browser, also after a
   reload and on the next day. A browser without a stored choice, or with an unknown stored value, opens `Last 24 hours`
-  on `Real time`; a choice the browser fails to store stays on the open page and the next page opens with the defaults.
+  on `Game time`; a choice the browser fails to store stays on the open page and the next page opens with the defaults.
   Every chart text is a fixed text of `UiTexts`; no name is a line name, heading or note ([`web-ui.md`](web-ui.md), *Texts*).
 
 ### Range
@@ -116,11 +116,18 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
 - **Gaps.** A pause of the game leaves no gap. A line breaks only where a value is missing or more than 15 minutes of game
   time pass between two points; the rule compares the places of the points, never the raw numbers, so no game time wraps it.
   A pause of 15 minutes of game time exactly does not break.
-- **Labels.** The time axis carries no labels and no guide lines of its own: MudBlazor 9.13.0 writes time labels only
+- **Labels.** The time axis carries no labels and no guide lines of its own: MudBlazor 9.17.0 writes time labels only
   through a `DateTime` format, which wraps at 24 hours and with days at a month, so the format is empty (`''`) and its axis
   group stays empty; it draws no vertical grid lines on either axis. The value axis keeps its horizontal grid lines as on
   `Real time`. Reading a time needs the tooltip, which names the real time and the game time
   ([record 0090](../decisions/0090-game-time-axis-places-points-without-time-labels.md)).
+- **After an older savegame.** Where the game time goes back, as after loading an older savegame, the points of both runs
+  are still drawn in game-time order, so the newest points need not be at the right end. Where the runs cover the same game
+  time, their points alternate in one line, which zigzags if the values differ. Where they do not (a savegame from before
+  the oldest point of the range), the runs stand apart, the new one on the left, with an empty stretch as wide as the game
+  time between them, and the chart can be mostly empty. On `Last 7 days` and `All`, an hour with ticks of both runs is one
+  mean of both at its largest game time, and because its smallest is the other run's, a line can be drawn across the empty
+  stretch. `Real time` shows the runs one after the other (such an hour is a mean of both there too).
 - **Limit of a folded hour.** The smallest game time of a folded hour covers all its folded ticks, a no-entry tick included,
   so it can be that tick's; on `All` such an hour then joins the point before it, because the rule measures from the
   earlier point's largest game time to this hour's smallest. A break the player expects there may not show.
@@ -290,6 +297,7 @@ trend read, which the reader does not see, is shown as a failed read and logs no
 - [`decisions/0089-chart-ranges-wide-ones-as-hourly-means-read-at-request.md`](../decisions/0089-chart-ranges-wide-ones-as-hourly-means-read-at-request.md) — four ranges kept in the browser; the wide ones show hourly means computed when read, and a new tick reads only the newest hour.
 - [`decisions/0090-game-time-axis-places-points-without-time-labels.md`](../decisions/0090-game-time-axis-places-points-without-time-labels.md) — the game-time axis places points at their game time without time labels.
 - [`decisions/0145-chart-legend-drawn-by-the-page-in-every-loading-state.md`](../decisions/0145-chart-legend-drawn-by-the-page-in-every-loading-state.md) — the page draws the chart legend itself, under the loading text as under the drawn chart.
+- [`decisions/0146-charts-start-on-the-game-time-axis-without-time-labels.md`](../decisions/0146-charts-start-on-the-game-time-axis-without-time-labels.md) — the charts start on the game-time axis, without time labels and with the runs of an older savegame as they fall.
 
 ## Not here
 
