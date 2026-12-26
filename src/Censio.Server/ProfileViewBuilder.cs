@@ -84,6 +84,7 @@ public static class ProfileViewBuilder
 
         var regions = CreateRegions(names, tickIslands, catalog, CountRoutes(state.LatestTradeRoutes));
         var requested = FindRegion(regions, region);
+        var filter = region?.Filter ?? RegionFilter.None;
         var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
                           ? ShownEntries.Of(shownIsland)
                           : [];
@@ -100,9 +101,9 @@ public static class ProfileViewBuilder
                    Rows = rows,
                    RowCount = entries.Count,
                    TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names, island, rows, catalog, missingIcons) : null,
-                   Balance = BuildRegionPage(RegionPage.Balance, region, requested, shown => RegionBalanceBuilder.Build(shown, tickIslands, catalog, missingIcons)),
-                   Efficiency = BuildRegionPage(RegionPage.Efficiency, region, requested, shown => RegionEfficiencyBuilder.Build(shown, tickIslands, catalog, missingIcons)),
-                   Economics = BuildRegionPage(RegionPage.Economics, region, requested, shown => RegionEconomicsBuilder.Build(shown, tickIslands, catalog, missingIcons)),
+                   Balance = BuildRegionPage(RegionPage.Balance, region, requested, shown => RegionBalanceBuilder.Build(shown, tickIslands, catalog, missingIcons, filter)),
+                   Efficiency = BuildRegionPage(RegionPage.Efficiency, region, requested, shown => RegionEfficiencyBuilder.Build(shown, tickIslands, catalog, missingIcons, filter)),
+                   Economics = BuildRegionPage(RegionPage.Economics, region, requested, shown => RegionEconomicsBuilder.Build(shown, tickIslands, catalog, missingIcons, filter)),
                    Workforce = BuildRegionPage(RegionPage.Workforce, region, requested, shown => RegionWorkforceBuilder.Build(shown, tickIslands, catalog, missingIcons, region?.Selected)),
                    Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
                };

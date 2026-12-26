@@ -28,6 +28,20 @@ public static class RegionEconomicsBuilder
     /// <returns>The economics</returns>
     public static RegionEconomicsView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
+        return Build(region, tickIslands, catalog, missingIcons, RegionFilter.None);
+    }
+
+    /// <summary>
+    /// Builds the economics of a region with the rows that pass a filter.
+    /// </summary>
+    /// <param name="region">The region</param>
+    /// <param name="tickIslands">The islands of the latest tick by key</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="filter">The filter of the rows</param>
+    /// <returns>The economics</returns>
+    public static RegionEconomicsView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, RegionFilter filter)
+    {
         var candidates = new List<RegionEntry>();
         var islands = new List<EconomicsIsland>();
         var regionSums = new EconomicsAccumulator();
@@ -50,23 +64,34 @@ public static class RegionEconomicsBuilder
 
         AddIsland(islands, currentIsland, current);
 
-        var rows = candidates.OrderBy(candidate => candidate.Entry.Profit)
-                             .ThenBy(candidate => candidate.Island.Key.SessionGuid)
-                             .ThenBy(candidate => candidate.Island.Key.IslandId)
-                             .ThenBy(candidate => candidate.Island.Key.AreaIndex)
-                             .ThenBy(candidate => candidate.Entry.ProductGuid)
-                             .Take(MaxRows)
-                             .Select(candidate => CreateRow(candidate, catalog, missingIcons))
-                             .ToList();
+        // FindAll instead of Where and ToList, because those leave buffers of the full row count in the shared array pool
+        var matches = candidates.FindAll(candidate => filter.ListsGood(candidate.Entry.ProductGuid) && filter.ListsIsland(candidate.Island.Key));
+        var rows = matches.OrderBy(candidate => candidate.Entry.Profit)
+                          .ThenBy(candidate => candidate.Island.Key.SessionGuid)
+                          .ThenBy(candidate => candidate.Island.Key.IslandId)
+                          .ThenBy(candidate => candidate.Island.Key.AreaIndex)
+                          .ThenBy(candidate => candidate.Entry.ProductGuid)
+                          .Take(MaxRows)
+                          .Select(candidate => CreateRow(candidate, catalog, missingIcons))
+                          .ToList();
 
         return new RegionEconomicsView
                {
                    Region = region,
                    HasValues = RegionEntries.HasValues(region, tickIslands),
                    Rows = rows,
-                   RowCount = candidates.Count,
-                   Islands = islands,
-                   Total = regionSums.ToSums()
+                   RowCount = matches.Count,
+                   Islands = [.. islands.Where(island => filter.ListsIsland(island.Key))],
+                   Total = regionSums.ToSums(),
+                   Filter = new RegionFilterView
+                            {
+                                IsSet = filter.IsSet,
+                                TotalCount = candidates.Count,
+                                Options = RegionFilterOptionsBuilder.ForRows(candidates.CountBy(candidate => candidate.Entry.ProductGuid),
+                                                                             candidates.CountBy(candidate => candidate.Island),
+                                                                             catalog,
+                                                                             missingIcons)
+                            }
                };
     }
 

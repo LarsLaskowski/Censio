@@ -53,6 +53,11 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     private bool _isDetailsDue;
 
     /// <summary>
+    /// A value that indicates whether the next read of the profile runs off the circuit.
+    /// </summary>
+    private bool _isReadAside;
+
+    /// <summary>
     /// The address the page last read, or <see langword="null" /> before the first.
     /// </summary>
     private object? _addressKey;
@@ -261,6 +266,17 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <returns>A task that completes when the read is shown</returns>
     protected Task ReadAgainAsync()
     {
+        return LoadAsync(false);
+    }
+
+    /// <summary>
+    /// Reads the page again off the circuit, so that a read that blocks its thread does not keep the page from rendering.
+    /// </summary>
+    /// <returns>A task that completes when the read is shown</returns>
+    protected Task ReadAgainAsideAsync()
+    {
+        _isReadAside = true;
+
         return LoadAsync(false);
     }
 
@@ -577,7 +593,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         }
 
         var detailsToken = _detailsToken;
-        var read = await Reader.ReadAsync(profileId, island, ReadsTradeRoutes, region, goods, _cancellationToken).ConfigureAwait(true);
+        var read = await ReadProfileAsync(profileId, island, region, goods).ConfigureAwait(true);
 
         if (_isDisposed)
         {
@@ -605,6 +621,29 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Reads the profile, off the circuit when the next read is marked so, and takes the mark.
+    /// </summary>
+    /// <param name="profileId">The profile to read</param>
+    /// <param name="island">The island of the address, or <see langword="null" /></param>
+    /// <param name="region">The region page of the address, or <see langword="null" /></param>
+    /// <param name="goods">The goods search of the address, or <see langword="null" /></param>
+    /// <returns>The read</returns>
+    private Task<PageRead> ReadProfileAsync(Guid profileId, IslandKey? island, RegionPageRequest? region, GoodsRequest? goods)
+    {
+        var readsTradeRoutes = ReadsTradeRoutes;
+        var token = _cancellationToken;
+
+        if (_isReadAside == false)
+        {
+            return Reader.ReadAsync(profileId, island, readsTradeRoutes, region, goods, token);
+        }
+
+        _isReadAside = false;
+
+        return Task.Run(() => Reader.ReadAsync(profileId, island, readsTradeRoutes, region, goods, token), token);
     }
 
     /// <summary>
@@ -758,6 +797,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         }
 
         _addressKey = key;
+        _isReadAside = false;
 
         OpenPage();
         ReplaceDetailsCancellation();

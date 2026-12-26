@@ -154,7 +154,13 @@ public sealed class UiTexts
                                                    FilteredRoutesFormat = "{0} of {1} trade routes",
                                                    FilteredRoutesOneFormat = "{0} of {1} trade route",
                                                    FilteredSummaryFormat = "{0} of {1} trade routes, {2} with problems or lost ships.",
-                                                   FilteredSummaryOneFormat = "{0} of {1} trade route, {2} with problems or lost ships."
+                                                   FilteredSummaryOneFormat = "{0} of {1} trade route, {2} with problems or lost ships.",
+                                                   NoFilteredGood = "No good matches the filters.",
+                                                   NoFilteredRow = "No row matches the filters.",
+                                                   FilteredGoodsFormat = "{0} of {1} goods",
+                                                   FilteredGoodsOneFormat = "{0} of {1} good",
+                                                   FilteredRowsFormat = "{0} of {1} rows",
+                                                   FilteredRowsOneFormat = "{0} of {1} row"
                                                };
 
     /// <summary>
@@ -304,7 +310,13 @@ public sealed class UiTexts
                                                   FilteredRoutesFormat = "{0} von {1} Handelsrouten",
                                                   FilteredRoutesOneFormat = "{0} von {1} Handelsroute",
                                                   FilteredSummaryFormat = "{0} von {1} Handelsrouten, {2} mit Problemen oder verlorenen Schiffen.",
-                                                  FilteredSummaryOneFormat = "{0} von {1} Handelsroute, {2} mit Problemen oder verlorenen Schiffen."
+                                                  FilteredSummaryOneFormat = "{0} von {1} Handelsroute, {2} mit Problemen oder verlorenen Schiffen.",
+                                                  NoFilteredGood = "Keine Ware passt zu den Filtern.",
+                                                  NoFilteredRow = "Keine Zeile passt zu den Filtern.",
+                                                  FilteredGoodsFormat = "{0} von {1} Waren",
+                                                  FilteredGoodsOneFormat = "{0} von {1} Ware",
+                                                  FilteredRowsFormat = "{0} von {1} Zeilen",
+                                                  FilteredRowsOneFormat = "{0} von {1} Zeile"
                                               };
 
     #endregion // Fields
@@ -1025,6 +1037,36 @@ public sealed class UiTexts
     /// Gets the format of the summary sentence while a filter is set on a set with one route.
     /// </summary>
     public required string FilteredSummaryOneFormat { get; init; }
+
+    /// <summary>
+    /// Gets the text in place of the table when no good matches the filters.
+    /// </summary>
+    public required string NoFilteredGood { get; init; }
+
+    /// <summary>
+    /// Gets the text in place of the table when no row matches the filters.
+    /// </summary>
+    public required string NoFilteredRow { get; init; }
+
+    /// <summary>
+    /// Gets the format of the number of listed goods while a filter is set.
+    /// </summary>
+    public required string FilteredGoodsFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the number of listed goods of a set with one good.
+    /// </summary>
+    public required string FilteredGoodsOneFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the number of listed rows while a filter is set.
+    /// </summary>
+    public required string FilteredRowsFormat { get; init; }
+
+    /// <summary>
+    /// Gets the format of the number of listed rows of a set with one row.
+    /// </summary>
+    public required string FilteredRowsOneFormat { get; init; }
 
     #endregion // Properties
 

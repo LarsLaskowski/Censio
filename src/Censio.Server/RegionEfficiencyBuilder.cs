@@ -28,6 +28,20 @@ public static class RegionEfficiencyBuilder
     /// <returns>The efficiency</returns>
     public static RegionEfficiencyView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
+        return Build(region, tickIslands, catalog, missingIcons, RegionFilter.None);
+    }
+
+    /// <summary>
+    /// Builds the efficiency of a region with the rows that pass a filter.
+    /// </summary>
+    /// <param name="region">The region</param>
+    /// <param name="tickIslands">The islands of the latest tick by key</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="filter">The filter of the rows</param>
+    /// <returns>The efficiency</returns>
+    public static RegionEfficiencyView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, RegionFilter filter)
+    {
         var candidates = new List<EfficiencyCandidate>();
         var islands = new List<(IslandView Island, EfficiencySum Sum)>();
         var regionSum = new EfficiencySum();
@@ -48,31 +62,43 @@ public static class RegionEfficiencyBuilder
             candidates.Add(new EfficiencyCandidate(island, entry.ProductGuid, entry.Generation, entry.PerfectGeneration, GetEfficiency(entry), entry.AverageProductivity, entry.BuildingCount));
         }
 
-        var rows = candidates.OrderBy(candidate => candidate.Efficiency is null)
-                             .ThenBy(candidate => candidate.Efficiency is { } efficiency ? PageFormat.RoundPercent(efficiency) : 0)
-                             .ThenBy(candidate => candidate.Island.Key.SessionGuid)
-                             .ThenBy(candidate => candidate.Island.Key.IslandId)
-                             .ThenBy(candidate => candidate.Island.Key.AreaIndex)
-                             .ThenBy(candidate => candidate.ProductGuid)
-                             .Take(MaxRows)
-                             .Select(candidate => CreateRow(candidate, catalog, missingIcons))
-                             .ToList();
+        // FindAll instead of Where and ToList, because those leave buffers of the full row count in the shared array pool
+        var matches = candidates.FindAll(candidate => filter.ListsGood(candidate.ProductGuid) && filter.ListsIsland(candidate.Island.Key));
+        var rows = matches.OrderBy(candidate => candidate.Efficiency is null)
+                          .ThenBy(candidate => candidate.Efficiency is { } efficiency ? PageFormat.RoundPercent(efficiency) : 0)
+                          .ThenBy(candidate => candidate.Island.Key.SessionGuid)
+                          .ThenBy(candidate => candidate.Island.Key.IslandId)
+                          .ThenBy(candidate => candidate.Island.Key.AreaIndex)
+                          .ThenBy(candidate => candidate.ProductGuid)
+                          .Take(MaxRows)
+                          .Select(candidate => CreateRow(candidate, catalog, missingIcons))
+                          .ToList();
 
         return new RegionEfficiencyView
                {
                    Region = region,
                    HasValues = RegionEntries.HasValues(region, tickIslands),
                    Rows = rows,
-                   RowCount = candidates.Count,
+                   RowCount = matches.Count,
                    Islands = [
-                                 .. islands.Select(pair => new EfficiencyIsland
+                                 .. islands.Where(pair => filter.ListsIsland(pair.Island.Key))
+                                           .Select(pair => new EfficiencyIsland
                                                            {
                                                                Key = pair.Island.Key,
                                                                Name = pair.Island.Name,
                                                                Productivity = pair.Sum.Value
                                                            })
                              ],
-                   Productivity = regionSum.Value
+                   Productivity = regionSum.Value,
+                   Filter = new RegionFilterView
+                            {
+                                IsSet = filter.IsSet,
+                                TotalCount = candidates.Count,
+                                Options = RegionFilterOptionsBuilder.ForRows(candidates.CountBy(candidate => candidate.ProductGuid),
+                                                                             candidates.CountBy(candidate => candidate.Island),
+                                                                             catalog,
+                                                                             missingIcons)
+                            }
                };
     }
 

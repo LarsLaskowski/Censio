@@ -23,9 +23,14 @@ public sealed class RegionBalanceView
     public required IReadOnlyList<BalanceRow> Rows { get; init; }
 
     /// <summary>
-    /// Gets the number of listed goods before the limit.
+    /// Gets the number of listed goods that pass the filter, before the limit.
     /// </summary>
     public required int RowCount { get; init; }
+
+    /// <summary>
+    /// Gets the filter of the rows and the values it offers.
+    /// </summary>
+    public required RegionFilterView Filter { get; init; }
 
     #endregion // Properties
 }

@@ -325,6 +325,50 @@ public static class PageNames
     }
 
     /// <summary>
+    /// Gets the text of the number of listed goods while a filter is set, or the text of no match when none is listed.
+    /// </summary>
+    /// <param name="listed">The number of listed goods</param>
+    /// <param name="total">The number of all goods</param>
+    /// <param name="language">The language</param>
+    /// <returns>The text</returns>
+    public static string FilteredGoods(int listed, int total, UiLanguage language)
+    {
+        var texts = UiTexts.For(language);
+
+        if (listed == 0)
+        {
+            return texts.NoFilteredGood;
+        }
+
+        return string.Format(CultureInfo.InvariantCulture,
+                             total == 1 ? texts.FilteredGoodsOneFormat : texts.FilteredGoodsFormat,
+                             PageFormat.Number(listed, language),
+                             PageFormat.Number(total, language));
+    }
+
+    /// <summary>
+    /// Gets the text of the number of listed rows while a filter is set, or the text of no match when none is listed.
+    /// </summary>
+    /// <param name="listed">The number of listed rows</param>
+    /// <param name="total">The number of all rows</param>
+    /// <param name="language">The language</param>
+    /// <returns>The text</returns>
+    public static string FilteredRows(int listed, int total, UiLanguage language)
+    {
+        var texts = UiTexts.For(language);
+
+        if (listed == 0)
+        {
+            return texts.NoFilteredRow;
+        }
+
+        return string.Format(CultureInfo.InvariantCulture,
+                             total == 1 ? texts.FilteredRowsOneFormat : texts.FilteredRowsFormat,
+                             PageFormat.Number(listed, language),
+                             PageFormat.Number(total, language));
+    }
+
+    /// <summary>
     /// Creates a summary of trade routes.
     /// </summary>
     /// <param name="routes">The routes whose problems are counted</param>

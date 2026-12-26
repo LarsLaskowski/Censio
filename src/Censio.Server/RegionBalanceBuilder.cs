@@ -33,6 +33,20 @@ public static class RegionBalanceBuilder
     /// <returns>The balance</returns>
     public static RegionBalanceView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
+        return Build(region, tickIslands, catalog, missingIcons, RegionFilter.None);
+    }
+
+    /// <summary>
+    /// Builds the balance of a region with the rows that pass a filter.
+    /// </summary>
+    /// <param name="region">The region</param>
+    /// <param name="tickIslands">The islands of the latest tick by key</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="filter">The filter of the rows</param>
+    /// <returns>The balance</returns>
+    public static RegionBalanceView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, RegionFilter filter)
+    {
         var goods = new Dictionary<int, BalanceAccumulator>();
 
         foreach (var (island, entry) in RegionEntries.FirstEntries(region, tickIslands))
@@ -47,19 +61,29 @@ public static class RegionBalanceBuilder
         }
 
         var listed = goods.Values.Where(IsListed).Select(accumulator => (Accumulator: accumulator, Status: GetStatus(accumulator))).ToList();
-        var rows = listed.OrderBy(item => item.Status)
-                         .ThenBy(item => item.Status == BalanceStatus.Deficit ? RoundedDelta(item.Accumulator) : -RoundedDelta(item.Accumulator))
-                         .ThenBy(item => item.Accumulator.ProductGuid)
-                         .Take(MaxRows)
-                         .Select(item => CreateRow(item.Accumulator, item.Status, catalog, missingIcons))
-                         .ToList();
+        var matches = listed.Where(item => filter.ListsStatus(item.Status) && filter.ListsGood(item.Accumulator.ProductGuid)).ToList();
+        var rows = matches.OrderBy(item => item.Status)
+                          .ThenBy(item => item.Status == BalanceStatus.Deficit ? RoundedDelta(item.Accumulator) : -RoundedDelta(item.Accumulator))
+                          .ThenBy(item => item.Accumulator.ProductGuid)
+                          .Take(MaxRows)
+                          .Select(item => CreateRow(item.Accumulator, item.Status, catalog, missingIcons))
+                          .ToList();
 
         return new RegionBalanceView
                {
                    Region = region,
                    HasValues = RegionEntries.HasValues(region, tickIslands),
                    Rows = rows,
-                   RowCount = listed.Count
+                   RowCount = matches.Count,
+                   Filter = new RegionFilterView
+                            {
+                                IsSet = filter.IsSet,
+                                TotalCount = listed.Count,
+                                Options = RegionFilterOptionsBuilder.ForBalance(listed.CountBy(item => item.Status),
+                                                                                listed.Select(item => item.Accumulator.ProductGuid),
+                                                                                catalog,
+                                                                                missingIcons)
+                            }
                };
     }
 

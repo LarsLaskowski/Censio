@@ -454,6 +454,56 @@ public sealed class PageNamesTests
     }
 
     /// <summary>
+    /// While a filter is set, the text of the goods gives the listed and the total number, the singular for a total of one, and
+    /// the text of no match when none is listed.
+    /// </summary>
+    /// <param name="language">The language</param>
+    /// <param name="listed">The number of listed goods</param>
+    /// <param name="total">The number of all goods</param>
+    /// <param name="expected">The expected text</param>
+    [TestMethod]
+    [TestCategory("AC14")]
+    [DataRow(UiLanguage.English, 0, 5, "No good matches the filters.")]
+    [DataRow(UiLanguage.German, 0, 5, "Keine Ware passt zu den Filtern.")]
+    [DataRow(UiLanguage.English, 1, 1, "1 of 1 good")]
+    [DataRow(UiLanguage.German, 1, 1, "1 von 1 Ware")]
+    [DataRow(UiLanguage.English, 3, 5, "3 of 5 goods")]
+    [DataRow(UiLanguage.German, 2, 1000, "2 von 1.000 Waren")]
+    public void PageNamesFilteredGoodsTexts(UiLanguage language, int listed, int total, string expected)
+    {
+        // Act
+        var text = PageNames.FilteredGoods(listed, total, language);
+
+        // Assert
+        Assert.AreEqual(expected, text, "The text should give the numbers or say that no good matches");
+    }
+
+    /// <summary>
+    /// While a filter is set, the text of the rows gives the listed and the total number, the singular for a total of one, and
+    /// the text of no match when none is listed.
+    /// </summary>
+    /// <param name="language">The language</param>
+    /// <param name="listed">The number of listed rows</param>
+    /// <param name="total">The number of all rows</param>
+    /// <param name="expected">The expected text</param>
+    [TestMethod]
+    [TestCategory("AC14")]
+    [DataRow(UiLanguage.English, 0, 5, "No row matches the filters.")]
+    [DataRow(UiLanguage.German, 0, 5, "Keine Zeile passt zu den Filtern.")]
+    [DataRow(UiLanguage.English, 1, 1, "1 of 1 row")]
+    [DataRow(UiLanguage.German, 1, 1, "1 von 1 Zeile")]
+    [DataRow(UiLanguage.English, 3, 5, "3 of 5 rows")]
+    [DataRow(UiLanguage.German, 2, 1000, "2 von 1.000 Zeilen")]
+    public void PageNamesFilteredRowsTexts(UiLanguage language, int listed, int total, string expected)
+    {
+        // Act
+        var text = PageNames.FilteredRows(listed, total, language);
+
+        // Assert
+        Assert.AreEqual(expected, text, "The text should give the numbers or say that no row matches");
+    }
+
+    /// <summary>
     /// An empty route name shows the unnamed-route text, an empty folder a dash, a station no island list names
     /// <c>Island &lt;session GUID&gt;/&lt;island ID&gt;/&lt;area index&gt;</c> and an island with an empty name the
     /// unnamed-island text, in the shown language; other names stay as they are.

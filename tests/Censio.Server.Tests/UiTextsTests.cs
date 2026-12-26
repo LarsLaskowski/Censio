@@ -237,6 +237,35 @@ public sealed class UiTextsTests
     }
 
     /// <summary>
+    /// Every text of the region page filters exists in English and German, each exactly the one of the spec.
+    /// </summary>
+    /// <param name="textName">The name of the text property</param>
+    /// <param name="english">The English text</param>
+    /// <param name="german">The German text</param>
+    [TestMethod]
+    [TestCategory("AC14")]
+    [DataRow(nameof(UiTexts.NoFilteredGood), "No good matches the filters.", "Keine Ware passt zu den Filtern.")]
+    [DataRow(nameof(UiTexts.NoFilteredRow), "No row matches the filters.", "Keine Zeile passt zu den Filtern.")]
+    [DataRow(nameof(UiTexts.FilteredGoodsFormat), "{0} of {1} goods", "{0} von {1} Waren")]
+    [DataRow(nameof(UiTexts.FilteredGoodsOneFormat), "{0} of {1} good", "{0} von {1} Ware")]
+    [DataRow(nameof(UiTexts.FilteredRowsFormat), "{0} of {1} rows", "{0} von {1} Zeilen")]
+    [DataRow(nameof(UiTexts.FilteredRowsOneFormat), "{0} of {1} row", "{0} von {1} Zeile")]
+    [DataRow(nameof(UiTexts.ColumnStatus), "Status", "Status")]
+    [DataRow(nameof(UiTexts.GoodsEntry), "Goods", "Waren")]
+    [DataRow(nameof(UiTexts.ColumnIslands), "Islands", "Inseln")]
+    [DataRow(nameof(UiTexts.ResetFilters), "Reset filters", "Filter zurücksetzen")]
+    public void UiTextsRegionFilterTextsMatchSpec(string textName, string english, string german)
+    {
+        // Act
+        var shownInEnglish = ReadText(UiTexts.For(UiLanguage.English), textName);
+        var shownInGerman = ReadText(UiTexts.For(UiLanguage.German), textName);
+
+        // Assert
+        Assert.AreEqual(english, shownInEnglish, $"The region-filter text {textName} should read as the spec gives it in English");
+        Assert.AreEqual(german, shownInGerman, $"The region-filter text {textName} should read as the spec gives it in German");
+    }
+
+    /// <summary>
     /// Every text of the efficiency view exists in English and German, each exactly the one of the spec.
     /// </summary>
     /// <param name="textName">The name of the text property</param>

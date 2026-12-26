@@ -6,6 +6,7 @@ using AngleSharp.Dom;
 using Bunit;
 
 using Censio.Contracts;
+using Censio.Pipe.Tests;
 using Censio.Server.Data;
 
 using Microsoft.AspNetCore.Components;
@@ -48,6 +49,11 @@ public sealed class PageTestHost : IAsyncDisposable
     /// The name under which the frame cascades the callback that takes a new chart choice.
     /// </summary>
     public const string ChooseChartName = "ChooseChart";
+
+    /// <summary>
+    /// The selector of the options of the open list of a filter field.
+    /// </summary>
+    public const string FilterOptionSelector = "[role='option']";
 
     #endregion // Constants
 
@@ -139,6 +145,169 @@ public sealed class PageTestHost : IAsyncDisposable
     #endregion // Properties
 
     #region Methods
+
+    /// <summary>
+    /// Opens the list of a filter field with the keyboard.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <param name="inputId">The ID of the field's input</param>
+    /// <returns>A task that completes when both key events are handled</returns>
+    public static async Task OpenFilterAsync<TPage>(IRenderedComponent<TPage> page, string inputId)
+        where TPage : IComponent
+    {
+        await page.Find($"#{inputId}")
+                  .KeyDownAsync(new KeyboardEventArgs
+                                {
+                                    Key = "Enter"
+                                })
+                  .ConfigureAwait(false);
+        await page.Find($"#{inputId}")
+                  .KeyUpAsync(new KeyboardEventArgs
+                              {
+                                  Key = "Enter"
+                              })
+                  .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Waits for the option of a name in an open list of a filter field.
+    /// </summary>
+    /// <typeparam name="TPopovers">The type of the component that holds the popovers</typeparam>
+    /// <param name="popovers">The component that holds the popovers</param>
+    /// <param name="name">The shown name of the option</param>
+    /// <returns>The option</returns>
+    public static async Task<IElement> FilterOptionAsync<TPopovers>(IRenderedComponent<TPopovers> popovers, string name)
+        where TPopovers : IComponent
+    {
+        await popovers.WaitForStateAsync(() => popovers.FindAll(FilterOptionSelector).Any(option => OptionName(option) == name), WaitBound).ConfigureAwait(false);
+
+        return popovers.FindAll(FilterOptionSelector).Single(option => OptionName(option) == name);
+    }
+
+    /// <summary>
+    /// Opens a filter field and chooses the option of a name, and waits until the list is closed.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <typeparam name="TPopovers">The type of the component that holds the popovers</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <param name="popovers">The component that holds the popovers</param>
+    /// <param name="inputId">The ID of the field's input</param>
+    /// <param name="name">The shown name of the option</param>
+    /// <returns>A task that completes when the option is chosen</returns>
+    public static async Task ChooseFilterAsync<TPage, TPopovers>(IRenderedComponent<TPage> page, IRenderedComponent<TPopovers> popovers, string inputId, string name)
+        where TPage : IComponent
+        where TPopovers : IComponent
+    {
+        await OpenFilterAsync(page, inputId).ConfigureAwait(false);
+
+        var option = await FilterOptionAsync(popovers, name).ConfigureAwait(false);
+
+        await option.ClickAsync(new MouseEventArgs()).ConfigureAwait(false);
+        await popovers.WaitForStateAsync(() => popovers.FindAll(FilterOptionSelector).Count == 0, WaitBound).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Types a text into a filter field and advances the clock past the debounce delay once the field's timer runs.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <param name="clock">The clock the host registers</param>
+    /// <param name="inputId">The ID of the field's input</param>
+    /// <param name="text">The text</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>A task that completes when the delay has passed</returns>
+    public static async Task TypeFilterAsync<TPage>(IRenderedComponent<TPage> page, RecordingTimeProvider clock, string inputId, string text, CancellationToken cancellationToken)
+        where TPage : IComponent
+    {
+        var debounce = TimeSpan.FromMilliseconds(300);
+        var delays = clock.Delays.Count(delay => delay == debounce);
+
+        await page.Find($"#{inputId}").FocusAsync(new FocusEventArgs()).ConfigureAwait(false);
+        await page.Find($"#{inputId}").InputAsync(text).ConfigureAwait(false);
+        await clock.WaitForDelaysAsync(debounce, delays + 1, cancellationToken).WaitAsync(WaitBound, cancellationToken).ConfigureAwait(false);
+
+        clock.Advance(debounce);
+    }
+
+    /// <summary>
+    /// Gives the texts of the options of the open list, without white space.
+    /// </summary>
+    /// <typeparam name="TPopovers">The type of the component that holds the popovers</typeparam>
+    /// <param name="popovers">The component that holds the popovers</param>
+    /// <returns>The texts</returns>
+    public static List<string> FilterOptionTexts<TPopovers>(IRenderedComponent<TPopovers> popovers)
+        where TPopovers : IComponent
+    {
+        return [.. popovers.FindAll(FilterOptionSelector).Select(option => string.Concat(option.TextContent.Where(character => char.IsWhiteSpace(character) == false)))];
+    }
+
+    /// <summary>
+    /// Gives the accessible names of the remove buttons of the chosen values.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The names</returns>
+    public static List<string> ChosenButtons<TPage>(IRenderedComponent<TPage> page)
+        where TPage : IComponent
+    {
+        return [.. page.FindAll(".censio-route-chosen button").Select(button => button.GetAttribute("aria-label") ?? string.Empty)];
+    }
+
+    /// <summary>
+    /// Gives the buttons of the page that reset the filters.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The buttons</returns>
+    public static List<IElement> ResetButtons<TPage>(IRenderedComponent<TPage> page)
+        where TPage : IComponent
+    {
+        return [.. page.FindAll("button").Where(button => button.TextContent.Trim() is "Reset filters" or "Filter zurücksetzen")];
+    }
+
+    /// <summary>
+    /// Gives the text of the status message of the filter row, or <see langword="null" /> when there is no filter row.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The text</returns>
+    public static string? FilterStatus<TPage>(IRenderedComponent<TPage> page)
+        where TPage : IComponent
+    {
+        return page.FindAll(".censio-route-filters [role='status']").SingleOrDefault()?.TextContent.Trim();
+    }
+
+    /// <summary>
+    /// Gives the trimmed texts of the cells of each body row of the tables of goods, with their icon column, or of the other
+    /// tables.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <param name="ofGoods">Whether the tables of goods are read</param>
+    /// <returns>The rows</returns>
+    public static List<List<string>> TableRows<TPage>(IRenderedComponent<TPage> page, bool ofGoods)
+        where TPage : IComponent
+    {
+        return [
+                   .. page.FindAll("table")
+                          .Where(table => (table.QuerySelector("th.censio-icon") is not null) == ofGoods)
+                          .SelectMany(table => table.QuerySelectorAll("tbody tr"))
+                          .Select(row => row.QuerySelectorAll("td").Select(cell => cell.TextContent.Trim()).ToList())
+               ];
+    }
+
+    /// <summary>
+    /// Gives the trimmed texts of the paragraphs of the page.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The texts</returns>
+    public static List<string> ParagraphTexts<TPage>(IRenderedComponent<TPage> page)
+        where TPage : IComponent
+    {
+        return [.. page.FindAll("p").Select(paragraph => paragraph.TextContent.Trim())];
+    }
 
     /// <summary>
     /// Creates a host whose page reader reads the state, or the fake source when one is given.
@@ -710,6 +879,16 @@ public sealed class PageTestHost : IAsyncDisposable
         return value is null
                    ? "null"
                    : System.Text.Json.JsonSerializer.Serialize(value);
+    }
+
+    /// <summary>
+    /// Gives the shown name of an option of a filter field.
+    /// </summary>
+    /// <param name="option">The option</param>
+    /// <returns>The name</returns>
+    private static string OptionName(IElement option)
+    {
+        return option.QuerySelector(".censio-route-option-name")?.TextContent.Trim() ?? string.Empty;
     }
 
     /// <summary>

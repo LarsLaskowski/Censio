@@ -215,6 +215,97 @@ public sealed class RouteFilterFieldTests
     }
 
     /// <summary>
+    /// The field empties itself after a choice while the callback that takes it is still running, and a text typed
+    /// meanwhile stays once the callback ends.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC18")]
+    public async Task RouteFilterFieldEmptiesWhileChoiceIsHandled()
+    {
+        // Arrange
+        var clock = new RecordingTimeProvider(new DateTimeOffset(2026, 11, 13, 12, 0, 0, TimeSpan.Zero));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, configureServices: services => services.AddSingleton<TimeProvider>(clock));
+
+        var popovers = host.Context.Render<MudPopoverProvider>();
+        var handled = new TaskCompletionSource();
+        var field = RenderPending(host, [CreateOption(1, "Alpha", 1)], [], handled.Task);
+
+        await PageTestHost.TypeFilterAsync(field, clock, InputId, "Al", TestContext.CancellationToken);
+
+        var option = await PageTestHost.FilterOptionAsync(popovers, "Alpha");
+
+        // Act
+        var click = option.ClickAsync(new MouseEventArgs());
+
+        try
+        {
+            // Assert
+            await field.WaitForAssertionAsync(() => Assert.AreEqual(string.Empty, field.Find(InputSelector).GetAttribute("value") ?? string.Empty, "The field should be emptied while the choice is handled"), PageTestHost.WaitBound);
+            Assert.IsFalse(click.IsCompleted, "The choice should still be running, or the test would prove less");
+            await PageTestHost.TypeFilterAsync(field, clock, InputId, "Be", TestContext.CancellationToken);
+        }
+        finally
+        {
+            handled.SetResult();
+        }
+
+        await click.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        Assert.AreEqual("Be", field.Find(InputSelector).GetAttribute("value"), "A text typed while the choice was handled should stay");
+    }
+
+    /// <summary>
+    /// The field takes the focus after a removal while the callback that takes it is still running.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC18")]
+    public async Task RouteFilterFieldFocusesWhileRemovalIsHandled()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        var handled = new TaskCompletionSource();
+        var alpha = CreateOption(1, "Alpha", 1);
+        var field = RenderPending(host, [alpha], [alpha], handled.Task);
+
+        // Act
+        var click = field.Find("button[aria-label='Remove Alpha']").ClickAsync(new MouseEventArgs());
+
+        try
+        {
+            // Assert
+            await field.WaitForAssertionAsync(() => Assert.HasCount(1, host.Context.JSInterop.Invocations["censio.focusField"], "The field should take the focus while the removal is handled"), PageTestHost.WaitBound);
+            Assert.IsFalse(click.IsCompleted, "The removal should still be running, or the test would prove less");
+        }
+        finally
+        {
+            handled.SetResult();
+        }
+
+        await click.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+    }
+
+    /// <summary>
+    /// Renders the field with a callback that ends only when a task does.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <param name="options">The options</param>
+    /// <param name="chosen">The chosen options</param>
+    /// <param name="handled">The task the callback waits for</param>
+    /// <returns>The rendered field</returns>
+    private static IRenderedComponent<RouteFilterField<int>> RenderPending(PageTestHost host, IReadOnlyList<RouteFilterOption<int>> options, IReadOnlyList<RouteFilterOption<int>> chosen, Task handled)
+    {
+        return host.Render<RouteFilterField<int>>(UiLanguage.English,
+                                                  parameters => parameters.Add(field => field.InputId, InputId)
+                                                                          .Add(field => field.Label, "Folder")
+                                                                          .Add(field => field.Options, options)
+                                                                          .Add(field => field.Chosen, chosen)
+                                                                          .Add(field => field.ChosenChanged, _ => handled));
+    }
+
+    /// <summary>
     /// Creates an option.
     /// </summary>
     /// <param name="key">The key</param>

@@ -24,8 +24,8 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 - Top to bottom: the heading `Efficiency` / `Effizienz` (tab title `Censio – Efficiency` / `Censio – Effizienz`); the line
   `<region> · <profile>` with the region's name as a link to its island list, the profile as the island detail shows it; the
   Companion banner and the as-of line of the profile's latest tick; the line `Productivity of the region: <p>` /
-  `Produktivität der Region: <p>`; the table of islands; the table of goods; then, for a cut table, the line of *Order and
-  rows*, or one text of *Texts* instead of the line and the tables.
+  `Produktivität der Region: <p>`; the filter fields ([`web-filters.md`](web-filters.md)); the table of islands; the table of
+  goods; then, for a cut table, the line of *Order and rows*, or one text of *Texts* instead of the line, fields and tables.
 - While the page shows no figures (loading, no data, a failed read, not found) its heading and tab title are
   `Regions` / `Regionen`, as on the other data pages.
 
@@ -60,7 +60,8 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 ### Table of islands
 
 - The columns are `Island` and `Productivity` (German `Insel`, `Produktivität`), one row per island of the region with
-  entries in the latest tick. The island's name links to the island detail.
+  entries in the latest tick that the island filter lets through ([`web-filters.md`](web-filters.md)); the good filter
+  changes no figure. The island's name links to the island detail.
 - An island's productivity is 100 × the sum of the summed productivity over the sum of the building counts of the rows of
   its goods, all of them, the rows beyond the 500 shown included. The summed productivity is summed as `double`, the building
   counts in 64 bits, so no sum overflows or narrows, and the result is rounded once, after summing, to a whole percent,
@@ -74,9 +75,9 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 - The rows are ordered by the rounded `Efficiency`, the lowest first; rows whose `Efficiency` is `–` come last. Ties are
   ordered by the island's name, then the good's name (both as shown, ordinal, letter case ignored), then the island key
   (session GUID, island ID, area index), then the product GUID.
-- At most 500 rows show. The 500 are chosen by rounded `Efficiency` (`–` last), island key and product GUID, without the
+- At most 500 rows show, of those that pass the filters ([`web-filters.md`](web-filters.md)). The 500 are chosen by rounded `Efficiency` (`–` last), island key and product GUID, without the
   names, so both languages show the same rows; they are then shown in the order above. More than 500 rows add the line
-  `Showing 500 of <n> rows.` / `500 von <n> Zeilen angezeigt.` after the table, `<n>` all rows of the region.
+  `Showing 500 of <n> rows.` / `500 von <n> Zeilen angezeigt.` after the table, `<n>` the rows that pass the filters.
 - The islands are ordered by their rounded productivity, the lowest first, `–` last, then by the island's name as shown
   (ordinal, letter case ignored), then by island key.
 
@@ -87,7 +88,8 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 | a region none of whose islands has entries in the latest tick | `No values for this region in the latest tick.` | `Keine Werte für diese Region im letzten Tick.` |
 | a loading page, a failed read, a profile without data, an address that names nothing | the texts of [`web-pages.md`](web-pages.md), *Texts of a page that shows no figures*, and `Not found.` / `Nicht gefunden.` | as there |
 
-- The first text replaces the line and the tables and keeps the heading `Efficiency` / `Effizienz`; those of the last row
+- The filter texts are in [`web-filters.md`](web-filters.md), *Texts*.
+- The first text replaces the line, fields and tables and keeps the heading `Efficiency` / `Effizienz`; those of the last row
   keep `Regions` / `Regionen`. A malformed profile or session, an unknown profile and a session of no region of the profile
   are not found; the address is not echoed. Every name is shown as text, never as markup.
 - The other texts of the page: `Efficiency` / `Effizienz`, `Perfect production` / `Optimale Produktion`,
@@ -106,17 +108,15 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
   and memory*). The reader and the view builder build the efficiency only for a page that asks, naming a session, so every
   other page's view holds none.
 - The view is built in one pass over the region's entries of the latest tick and keeps at most 500 rows plus one figure per
-  island of the region; the entries not kept are dropped when the build returns, and the view holds no reference to the profile
-  state or to the latest tick. Names and icons are resolved for the kept rows only.
-- Cost of the build: on the largest tick the contract's bounds allow (256 islands in one region, 524,288 entries, no
-  catalog), building the efficiency took a median of 133.2 ms and allocated 131,963,512 bytes (125.9 MiB) per run when all
-  entries are distinct goods, and 107.7 ms and 131,958,224 bytes (125.8 MiB) when all islands carry the same 2,048 goods
-  (Release, .NET 11, upper median of 10 runs after a warm-up, measured once in a throwaway test); for comparison the goods
-  balance took 209 ms and 215.6 MiB, and 83 ms and 67.4 MiB ([`web-balance.md`](web-balance.md), *Limits and errors*).
-- The build runs once per read of the page: at every load, and on every stored tick, catalog or icon of its profile while
-  the page is open, one read at a time per page. Reads of a held profile are not gated, so open efficiency pages build at
+  island of the region and the values its filter fields offer ([`web-filters.md`](web-filters.md), *Memory*); the entries
+  not kept are dropped when the build returns, and the view holds no reference to the profile state or to the latest tick.
+  Names and icons are resolved for the kept rows and for the offered goods and islands.
+- The cost of the build and of an open tab at the contract's bounds is in [`web-filters.md`](web-filters.md), *Measured
+  cost*.
+- The build runs once per read of the page: at every load and filter change, and on every stored tick, catalog or icon of
+  its profile while the page is open, one read at a time per page. Reads of a held profile are not gated, so open efficiency pages build at
   the same time, and the number of pages and loads is not limited ([`web-pages.md`](web-pages.md), *Reads and memory*).
-  Accepted risk, as on the balance: anyone who reaches the server can make it pay the cost above once per load while the
+  Accepted risk, as on the balance: anyone who reaches the server can make it pay that cost once per load while the
   profile's latest tick is that large; restricting who reaches the port is the remedy (`SECURITY.md`).
 - A page shown for one region never shows another region's tables under its address: the shown view is dropped before a read
   for another region's address, and a view that does not hold the address's session shows `Not found.`.
@@ -128,10 +128,11 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 
 - [`decisions/0124-region-efficiency-on-a-page-of-its-own-from-the-latest-ticks-first-entries.md`](../decisions/0124-region-efficiency-on-a-page-of-its-own-from-the-latest-ticks-first-entries.md) — the efficiency on a page of its own, one table of goods over the region, productivity weighted by buildings, the ratio from the raw values rounded once.
 - [`decisions/0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md`](../decisions/0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md) — the region page the efficiency follows.
+- [`decisions/0149-region-pages-filtered-by-a-read-before-the-row-limit.md`](../decisions/0149-region-pages-filtered-by-a-read-before-the-row-limit.md) — the filters travel in the page's read, before the 500 limit.
 - [`decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md`](../decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md) — pages keep only derived views and read unheld profiles one at a time.
 
 ## Not here
 
 - The frame, the other data pages, number and time formats, addresses and the as-of line and banner: [`web-pages.md`](web-pages.md), [`web-ui.md`](web-ui.md).
 - The goods balance of a region: [`web-balance.md`](web-balance.md); the good's charts: [`web-charts.md`](web-charts.md).
-- Recipes and production chains (the catalog holds none), trends of efficiency over time, sorting by column, filters and alerts: not offered.
+- Recipes and production chains (the catalog holds none), trends of efficiency over time, sorting by column and alerts: not offered.

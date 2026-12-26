@@ -380,6 +380,90 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// A filtered balance view, with its offered values, holds no reference to the profile state or its tick.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC15")]
+    public void ProfileViewBuilderFilteredBalanceHoldsNoState()
+    {
+        // Arrange
+        var catalog = CreateCatalog(GoodEntry(1, "Bread", "Brot", StoredIcon));
+        var request = new RegionPageRequest(10, RegionPage.Balance)
+                      {
+                          Filter = RegionFilterTestData.Choose(statuses: [BalanceStatus.Deficit])
+                      };
+
+        // Act
+        var (view, stateReference, tickReference) = BuildRegionAndForget(catalog, request);
+
+        CollectGarbage();
+
+        // Assert
+        Assert.IsNotNull(view.Balance, "The view should keep the page, or the test would prove less");
+        Assert.IsTrue(view.Balance.Filter.IsSet, "The view should be filtered, or the test would prove less");
+        Assert.HasCount(1, view.Balance.Rows, "The view should keep its matching row, or the test would prove less");
+        Assert.HasCount(2, view.Balance.Filter.Options.Goods, "The view should keep the offered goods, or the test would prove less");
+        Assert.IsFalse(stateReference.IsAlive, "The filtered view should hold no reference to the profile state");
+        Assert.IsFalse(tickReference.IsAlive, "The filtered view should hold no reference to the latest tick");
+    }
+
+    /// <summary>
+    /// A filtered efficiency view, with its offered values, holds no reference to the profile state or its tick.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC15")]
+    public void ProfileViewBuilderFilteredEfficiencyHoldsNoState()
+    {
+        // Arrange
+        var catalog = CreateCatalog(GoodEntry(1, "Bread", "Brot", StoredIcon));
+        var request = new RegionPageRequest(10, RegionPage.Efficiency)
+                      {
+                          Filter = RegionFilterTestData.Choose(goods: [1])
+                      };
+
+        // Act
+        var (view, stateReference, tickReference) = BuildRegionAndForget(catalog, request);
+
+        CollectGarbage();
+
+        // Assert
+        Assert.IsNotNull(view.Efficiency, "The view should keep the page, or the test would prove less");
+        Assert.IsTrue(view.Efficiency.Filter.IsSet, "The view should be filtered, or the test would prove less");
+        Assert.HasCount(1, view.Efficiency.Rows, "The view should keep its matching row, or the test would prove less");
+        Assert.HasCount(2, view.Efficiency.Filter.Options.Goods, "The view should keep the offered goods, or the test would prove less");
+        Assert.IsFalse(stateReference.IsAlive, "The filtered view should hold no reference to the profile state");
+        Assert.IsFalse(tickReference.IsAlive, "The filtered view should hold no reference to the latest tick");
+    }
+
+    /// <summary>
+    /// A filtered economics view, with its offered values, holds no reference to the profile state or its tick.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC15")]
+    public void ProfileViewBuilderFilteredEconomicsHoldsNoState()
+    {
+        // Arrange
+        var catalog = CreateCatalog(GoodEntry(1, "Bread", "Brot", StoredIcon));
+        var request = new RegionPageRequest(10, RegionPage.Economics)
+                      {
+                          Filter = RegionFilterTestData.Choose(goods: [1])
+                      };
+
+        // Act
+        var (view, stateReference, tickReference) = BuildRegionAndForget(catalog, request);
+
+        CollectGarbage();
+
+        // Assert
+        Assert.IsNotNull(view.Economics, "The view should keep the page, or the test would prove less");
+        Assert.IsTrue(view.Economics.Filter.IsSet, "The view should be filtered, or the test would prove less");
+        Assert.HasCount(1, view.Economics.Rows, "The view should keep its matching row, or the test would prove less");
+        Assert.HasCount(2, view.Economics.Filter.Options.Goods, "The view should keep the offered goods, or the test would prove less");
+        Assert.IsFalse(stateReference.IsAlive, "The filtered view should hold no reference to the profile state");
+        Assert.IsFalse(tickReference.IsAlive, "The filtered view should hold no reference to the latest tick");
+    }
+
+    /// <summary>
     /// With trade routes asked for, the view carries the latest trade routes row for row as received, under their receive
     /// time: a repeated route ID, lost ships above ships, a negative count and a route without stations kept, each stop
     /// named by the island list, else by the latest tick, else without a name, the island list's own string kept.
@@ -1081,6 +1165,22 @@ public sealed class ProfileViewBuilderTests
     {
         var state = CreateState(CreateTick(TickIsland(10, 1, "Island 1", Entry(1, 1, -1f)), TickIsland(20, 1, "Island 2", Entry(2, 1, 1f))));
         var view = ProfileViewBuilder.Build(state, catalog, new HashSet<string>(StringComparer.Ordinal), null, false, null, new GoodsRequest(1));
+
+        return (view, new WeakReference(state), new WeakReference(state.LatestTick));
+    }
+
+    /// <summary>
+    /// Builds a view of a region page of a state that only weak references reach afterwards: good 1 in deficit on the first
+    /// island, good 2 in surplus on the second.
+    /// </summary>
+    /// <param name="catalog">The catalog lookup</param>
+    /// <param name="request">The region page asked for</param>
+    /// <returns>The view and weak references to the state and its latest tick</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (ProfileView View, WeakReference State, WeakReference Tick) BuildRegionAndForget(PageCatalog catalog, RegionPageRequest request)
+    {
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Island 1", Entry(1, 1, -1f)), TickIsland(10, 2, "Island 2", Entry(2, 1, 1f))));
+        var view = ProfileViewBuilder.Build(state, catalog, new HashSet<string>(StringComparer.Ordinal), null, false, request, null);
 
         return (view, new WeakReference(state), new WeakReference(state.LatestTick));
     }

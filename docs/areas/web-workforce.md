@@ -132,8 +132,7 @@ Users of the web application rely on it.
   together, no catalog, one cell selected), building the workforce took a median of 97.2 ms and allocated 131,623,672 bytes
   (125.5 MiB) per run when all 511 entries carry 1,024 pairs of distinct workforce GUIDs (523,264 types, 50 shown), and 27.1
   ms and 27,940,248 bytes (26.6 MiB) in the game's shape of 262,144 entries of one pair each over 3 repeated GUIDs (Release,
-  .NET 11, upper median of 10 runs after a warm-up, measured once in a throwaway test); for comparison the economics took
-  66.7 ms and 63.3 MiB ([`web-economics.md`](web-economics.md), *Limits and errors*).
+  .NET 11, upper median of 10 runs after a warm-up, measured once in a throwaway test).
 - The build runs once per read of the page: at every load and selection, and on every stored tick, catalog or icon of its
   profile while the page is open, one read at a time per page. Reads of a held profile are not gated, so open workforce pages
   build at the same time, and the number of pages, loads and selections is not limited. Accepted risk, as on the economics:
