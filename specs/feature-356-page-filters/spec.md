@@ -1,7 +1,7 @@
 # Spec: Filters on the goods balance, efficiency and economics pages
 
 Source: Issue #356
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
