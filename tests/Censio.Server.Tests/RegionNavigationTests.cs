@@ -106,6 +106,11 @@ public sealed class RegionNavigationTests
     /// </summary>
     private const string FrameEntries = "Home|Regions|Goods|Trade routes";
 
+    /// <summary>
+    /// How long a test waits for something that must not happen.
+    /// </summary>
+    private const int NegativeWaitMilliseconds = 200;
+
     #endregion // Constants
 
     #region Fields
@@ -850,6 +855,107 @@ public sealed class RegionNavigationTests
         await WaitForGroupsAsync(routes, "Region 800|true,Region 900|false");
 
         Assert.AreEqual(Mark(target), Marked(routes), "The address's entry should stay marked");
+    }
+
+    /// <summary>
+    /// A prerendered page of a malformed address shows its content and makes no read for the navigation.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task RegionNavigationPrerenderReadsNothingForMalformedAddress()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(false);
+
+        source.Store(_otherProfile, Read(_otherProfile, false, OtherSession));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        host.Context.SetRendererInfo(new RendererInfo("Static", false));
+
+        // Act
+        var routes = Open(host, OtherBase + "/sessions/x/balance");
+
+        // Assert
+        await routes.WaitForAssertionAsync(() => Assert.Contains(NotFoundText, PageTestHost.Text(routes), "The prerendered page should be shown"), PageTestHost.WaitBound);
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        Assert.IsEmpty(source.Reads.ToList(), "A prerendered page should make no read for the navigation");
+        Assert.AreEqual(FrameEntries, EntryTexts(routes), "The prerendered navigation should show no group");
+    }
+
+    /// <summary>
+    /// On an address without a profile the groups of the earlier profile disappear while the regions of the new newest
+    /// profile are read.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public async Task RegionNavigationHidesGroupsWhileNewestProfileIsRead()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(true);
+
+        source.Hold(State(_profile, Latium));
+        source.Store(_otherProfile, Read(_otherProfile, false, OtherSession));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        await host.StoreTicksAsync(Tick(_profile, 0, Latium));
+
+        var routes = Open(host, "/regions");
+
+        await WaitForGroupsAsync(routes, "Region 3245|false");
+
+        // Act
+        await host.StoreTicksAsync(Tick(_otherProfile, 10, OtherSession));
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+        var whileRead = EntryTexts(routes);
+
+        source.ReleaseReads();
+
+        // Assert
+        await WaitForGroupsAsync(routes, "Region 800|false");
+
+        Assert.AreEqual(FrameEntries, whileRead, "While the newest profile is read the groups of the earlier one should be gone");
+    }
+
+    /// <summary>
+    /// After the failed read for a malformed address the next page opened follows the notices again.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public async Task RegionNavigationFollowsAgainOnNextPageAfterFailedReadOfMalformedAddress()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(false);
+
+        source.Store(_otherProfile, Read(_otherProfile, true, OtherSession));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        await host.StoreTicksAsync(Tick(_otherProfile, 0, OtherSession));
+
+        var routes = Open(host, OtherBase + "/sessions/x/balance");
+
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        await FlushReadsAsync(host, routes);
+
+        source.Store(_otherProfile, Read(_otherProfile, false, OtherSession));
+
+        await GoAsync(host, routes, $"{OtherBase}/sessions/{OtherSession}/balance");
+        await WaitForGroupsAsync(routes, "Region 800|true");
+
+        source.Hold(State(_otherProfile, OtherSession, NewSession));
+
+        // Act
+        await host.StoreTicksAsync(Tick(_otherProfile, 10, OtherSession, NewSession));
+
+        // Assert
+        await WaitForGroupsAsync(routes, "Region 800|true,Region 900|false");
     }
 
     /// <summary>

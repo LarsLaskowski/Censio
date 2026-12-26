@@ -35,7 +35,7 @@ public sealed class RegionGroupsTests
     [TestMethod]
     [TestCategory("AC4")]
     [DataRow("O- S:3245+6627,700 O6627", "3245+6627")]
-    [DataRow("O- S:3245+6627,700 O6627 O700", "3245+6627,700")]
+    [DataRow("O- S:3245+6627,700 O6627 O700", "700,3245+6627")]
     [DataRow("O- S:3245+6627,700 O700 O-", "700")]
     [DataRow("O- S:3245+6627,700 O700 X S:3245+6627,700", "")]
     public void RegionGroupsOpenKeepsOpenGroupsOfSameProfile(string script, string expected)
@@ -97,6 +97,52 @@ public sealed class RegionGroupsTests
     }
 
     /// <summary>
+    /// A failed read of another profile drops the regions of the held one and tells so.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public void RegionGroupsFailOfAnotherProfileDropsRegions()
+    {
+        // Arrange
+        var groups = new RegionGroups();
+        var changes = 0;
+
+        Run(groups, "O- S:3245,700");
+        groups.Changed += (_, _) => changes++;
+
+        // Act
+        groups.Fail(_otherProfile);
+
+        // Assert
+        Assert.IsEmpty(groups.Regions, "No region of the earlier profile should be listed");
+        Assert.AreEqual(1, changes, "The change should be told once");
+    }
+
+    /// <summary>
+    /// A view without a tick lists no region, as the overview does, and leaves the open groups.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public void RegionGroupsShowWithoutTickListsNoRegion()
+    {
+        // Arrange
+        var groups = new RegionGroups();
+
+        Run(groups, "O3245 S:3245,700");
+
+        // Act
+        groups.Show(View("3245,700", null));
+
+        var listed = groups.Regions.Count;
+
+        Run(groups, "S:3245,700");
+
+        // Assert
+        Assert.AreEqual(0, listed, "A view without a tick should list no region");
+        Assert.AreEqual("3245", OpenGroups(groups), "The open group should stay open");
+    }
+
+    /// <summary>
     /// Applies steps to the groups, separated by blanks: <c>O</c> opens a page of the profile with a session or <c>-</c>
     /// for none, <c>X</c> opens a page of another profile, <c>T</c> toggles the group holding a session and <c>S:</c> shows
     /// regions, separated by commas, each of its sessions joined by <c>+</c>.
@@ -141,7 +187,7 @@ public sealed class RegionGroupsTests
 
             default:
                 {
-                    groups.Show(View(argument[1..]));
+                    groups.Show(View(argument[1..], DateTimeOffset.UnixEpoch));
                 }
                 break;
         }
@@ -151,14 +197,15 @@ public sealed class RegionGroupsTests
     /// Gives a view of the profile with regions.
     /// </summary>
     /// <param name="regions">The regions, separated by commas, each of its sessions joined by <c>+</c></param>
+    /// <param name="asOf">The time of the latest tick, or <see langword="null" /> for none</param>
     /// <returns>The view</returns>
-    private static ProfileView View(string regions)
+    private static ProfileView View(string regions, DateTimeOffset? asOf)
     {
         return new ProfileView
                {
                    ProfileId = _profile,
                    ProfileName = null,
-                   AsOf = DateTimeOffset.UnixEpoch,
+                   AsOf = asOf,
                    Regions = [.. regions.Split(',').Select(Region)],
                    Island = null,
                    Rows = [],
