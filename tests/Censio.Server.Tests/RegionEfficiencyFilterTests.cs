@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 using Bunit;
 
 using Censio.Contracts;
+using Censio.Server.Components;
 using Censio.Server.Components.Pages;
 
 using Microsoft.AspNetCore.Components.Web;
@@ -422,6 +424,63 @@ public sealed class RegionEfficiencyFilterTests
         // Assert
         await popovers.WaitForAssertionAsync(() => Assert.HasCount(1, popovers.FindAll(PageTestHost.FilterOptionSelector), "The typed text should narrow the options"), PageTestHost.WaitBound);
         Assert.HasCount(reads, source.Reads, "Typing should read nothing");
+    }
+
+    /// <summary>
+    /// Once a live update replaced the view, the options of the earlier view and their arranged copies are collected: an open
+    /// page keeps the offered values of the shown view only (N4).
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC15")]
+    public async Task RegionEfficiencyFilterAfterUpdateKeepsNoEarlierOptions()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync(TestContext.CancellationToken);
+
+        var (popovers, page) = await ShowThreeIslandsAsync<RegionEfficiencyProbe>(host);
+
+        await PageTestHost.ChooseFilterAsync(page, popovers, IslandInput, "Isle 1");
+        await WaitForRowsAsync(page, "Good 1@Isle 1", "Good 2@Isle 1");
+
+        var (options, arranged) = WeakShownOptions(page);
+
+        // Act
+        await StoreAsync(host, 10, Island(1, Entry(1)), Island(2, Entry(1)));
+        await WaitForRowsAsync(page, "Good 1@Isle 1");
+
+        // One more render of the same view, so that the renderer's previous render tree, which still holds the frames of the
+        // earlier view, is replaced as well: only what the page itself keeps can hold the earlier options then
+        page.Render();
+
+        await WaitForRowsAsync(page, "Good 1@Isle 1");
+#pragma warning disable S1215 // The test checks that the page leaves earlier options collectable, which only a collection shows
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+#pragma warning restore S1215
+
+        // Assert
+        Assert.IsFalse(options.IsAlive, "The page should keep no options of an earlier view (N4)");
+        Assert.IsFalse(arranged.IsAlive, "The page should keep no arranged options of an earlier view (N4)");
+    }
+
+    /// <summary>
+    /// Gives weak references to the options of the shown view and to the arranged goods of the good field, so that no local of
+    /// the test keeps either alive.
+    /// </summary>
+    /// <param name="page">The page</param>
+    /// <returns>The weak references</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (WeakReference Options, WeakReference Arranged) WeakShownOptions(IRenderedComponent<RegionEfficiencyProbe> page)
+    {
+        var options = page.Instance.ShownOptions;
+        var arranged = page.FindComponent<RouteFilterField<int>>().Instance.Options;
+
+        Assert.IsNotNull(options, "The page should show options, or the test would prove less");
+        Assert.HasCount(3, arranged, "The good field should offer the goods, or the test would prove less");
+
+        return (new WeakReference(options), new WeakReference(arranged));
     }
 
     /// <summary>

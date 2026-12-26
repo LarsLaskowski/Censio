@@ -215,7 +215,8 @@ public sealed class RouteFilterFieldTests
     }
 
     /// <summary>
-    /// The field empties itself after a choice while the callback that takes it is still running.
+    /// The field empties itself after a choice while the callback that takes it is still running, and a text typed
+    /// meanwhile stays once the callback ends.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
@@ -243,6 +244,7 @@ public sealed class RouteFilterFieldTests
             // Assert
             await field.WaitForAssertionAsync(() => Assert.AreEqual(string.Empty, field.Find(InputSelector).GetAttribute("value") ?? string.Empty, "The field should be emptied while the choice is handled"), PageTestHost.WaitBound);
             Assert.IsFalse(click.IsCompleted, "The choice should still be running, or the test would prove less");
+            await PageTestHost.TypeFilterAsync(field, clock, InputId, "Be", TestContext.CancellationToken);
         }
         finally
         {
@@ -250,6 +252,7 @@ public sealed class RouteFilterFieldTests
         }
 
         await click.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        Assert.AreEqual("Be", field.Find(InputSelector).GetAttribute("value"), "A text typed while the choice was handled should stay");
     }
 
     /// <summary>
