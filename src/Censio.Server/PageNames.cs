@@ -324,6 +324,36 @@ public static class PageNames
                              PageFormat.Number(total, language));
     }
 
+    // Skeleton: removed with the implementation
+#pragma warning disable RH2003
+    /// <summary>
+    /// Gets the text of the number of listed goods while a filter is set, or the text of no match when none is listed.
+    /// </summary>
+    /// <param name="listed">The number of listed goods</param>
+    /// <param name="total">The number of all goods</param>
+    /// <param name="language">The language</param>
+    /// <returns>The text</returns>
+    public static string FilteredGoods(int listed, int total, UiLanguage language)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
+    // Skeleton: removed with the implementation
+#pragma warning disable RH2003
+    /// <summary>
+    /// Gets the text of the number of listed rows while a filter is set, or the text of no match when none is listed.
+    /// </summary>
+    /// <param name="listed">The number of listed rows</param>
+    /// <param name="total">The number of all rows</param>
+    /// <param name="language">The language</param>
+    /// <returns>The text</returns>
+    public static string FilteredRows(int listed, int total, UiLanguage language)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
     /// <summary>
     /// Creates a summary of trade routes.
     /// </summary>

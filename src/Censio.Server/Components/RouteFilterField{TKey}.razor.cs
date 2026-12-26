@@ -75,6 +75,12 @@ public sealed partial class RouteFilterField<TKey>
     public bool MatchesBothLanguages { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the options are shown without their number.
+    /// </summary>
+    [Parameter]
+    public bool HidesCount { get; set; }
+
+    /// <summary>
     /// Gets or sets the language shown.
     /// </summary>
     [CascadingParameter]

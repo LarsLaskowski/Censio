@@ -264,6 +264,18 @@ public abstract class DataPageBase : ComponentBase, IDisposable
         return LoadAsync(false);
     }
 
+    // Skeleton: removed with the implementation
+#pragma warning disable S2325, RH2003
+    /// <summary>
+    /// Reads the page again off the circuit, so that a read that blocks its thread does not keep the page from rendering.
+    /// </summary>
+    /// <returns>A task that completes when the read is shown</returns>
+    protected Task ReadAgainAsideAsync()
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore S2325, RH2003
+
     /// <summary>
     /// Called with every outcome the page shows, right before it is rendered.
     /// </summary>
