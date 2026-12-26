@@ -36,7 +36,7 @@ public sealed class RegionFilterOptionsBuilderTests
                                                          catalog,
                                                          new HashSet<string>(StringComparer.Ordinal)
                                                          {
-                                                             "icon-beer"
+                                                             missingIcon
                                                          });
 
         // Assert
