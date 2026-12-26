@@ -135,8 +135,7 @@ measured cost. What each page shows is in [`web-balance.md`](web-balance.md), [`
 - Over six live updates the tab stayed bounded and no earlier tick stayed alive: efficiency *distinct* 308 to 366 MiB,
   efficiency *same* 126 to 240 MiB, economics *same* 45 to 77 MiB, balance *same* 42 to 53 MiB.
 - Closing the tab leaves the heap over the baseline: 130 to 148 MiB (balance, *distinct*), 211 to 269 MiB (efficiency,
-  *distinct*), 177 MiB (efficiency, *same*) and 130 to 147 MiB (economics, *distinct*). A control run without a tab showed no
-  growth.
+  *distinct*), 177 MiB (efficiency, *same*) and 130 to 147 MiB (economics, *distinct*).
 - Single runs vary widely.
 
 ## Related decisions
