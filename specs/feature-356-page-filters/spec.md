@@ -37,19 +37,25 @@ text and offers matching values, the chosen values below it with a `Remove <name
 
 - E1: No row matches: in place of the table of goods the page shows `No good matches the filters.` / `Keine Ware passt zu
   den Filtern.` on the balance and `No row matches the filters.` / `Keine Zeile passt zu den Filtern.` on the other two.
-  The filter fields and, on the other two, the line above the tables stay.
+  The filter fields stay, and on the other two also the line above the tables and the table of islands as S4 leaves it: a
+  good that the chosen island lacks still shows that island with its figures.
 - E2: More than 500 rows match: the existing line `Showing 500 of <n> goods.` or `Showing 500 of <n> rows.` counts the
   matching rows as `<n>`.
-- E3: A new tick lacks a chosen good or island: the value stays chosen under its last name, matches nothing and applies
-  again when a later tick has it. When no chosen island has entries, the table of islands is left out.
-- E4: The page shows a text instead of its tables (no values in the latest tick, no deficits or surpluses, loading, a
-  failed read, not found): the filter fields are absent. The chosen values are kept and apply again when the tables
-  return on the same address, as after a loaded savegame whose first tick has no values.
+- E3: A new tick lacks a chosen good or island, or the balance no longer lists a chosen good because it is even
+  everywhere: the value stays chosen under its last name, matches nothing and applies again once the page has rows of it.
+  When no chosen island has entries, the table of islands is left out.
+- E4: The page shows a text instead of its tables (no values in the latest tick, no deficits or surpluses, loading, no
+  data): the filter fields are absent. The chosen values are kept and apply again when the tables return on the same
+  address, as after a loaded savegame whose first tick has no values.
 - E5: Two values of a field have equal names, unnamed islands included: both carry the key that the trade routes filters
   append, so they can be told apart.
-- E6: The player changes a filter while an earlier change is still being answered: the page ends on the last choice and
-  never shows the rows of one choice as those of another. Until the answer is there, the earlier rows stay.
+- E6: A filter change is not answered at once, or the player changes a filter again meanwhile: the chosen values show the
+  new choice, while the tables, the `Showing 500 of <n> …` line, the text of E1 and the status message of N3 all still
+  belong to one earlier choice. They change together when an answer arrives, and end on the last choice.
 - E7: The player opens the page of another region or profile: every filter and typed text is cleared.
+- E8: The data cannot be read when a filter changes: the page shows `The data cannot be read right now. Reload the page to
+  try again.` / `Die Daten können gerade nicht gelesen werden. Laden Sie die Seite neu, um es erneut zu versuchen.`
+  The reloaded page is unfiltered (N5).
 
 ## Non-functional requirements
 
@@ -63,13 +69,18 @@ text and offers matching values, the chosen values below it with a `Remove <name
   `row` / `Zeile` when the total is 1), `<listed>` counting the matching rows before the 500 limit; with no match, it gives
   the text of E1.
 - N4: An open page still keeps and renders at most 500 rows and no reference to the profile state (record 0074). Beyond
-  that it keeps only the values its fields offer, at most one per distinct good and per island of the region, and the
-  chosen ones. The area documents state the new bounds, and the cost measured on the largest tick the contract allows.
+  that it keeps the values its fields offer, also while no filter is set: at most one per distinct good (524,288 at the
+  contract's bound) and per island of the region (256), and the chosen ones.
 - N5: Filters and typed texts are not written to the address, a cookie, a log or the database. A reload shows the
   unfiltered page. There is no new setting, stored data or contract change.
-- N6: Names and typed text are untrusted and shown as text, never as markup. A filter change costs the server at most one
-  build of the region's page, the cost a page load has today; the number of changes and open tabs is not limited, the risk
-  already accepted for these pages.
+- N6: Names and typed text are untrusted and shown as text, never as markup.
+- N7: A filter change costs one read of the page, like a page load. For a profile the server holds, that is one build of
+  the region's page without a database read. For any other profile it is also one read of the profile from the database,
+  behind the one gate of the server, so it can wait for other pages' reads and delay them. Typing reads nothing.
+- N8: New accepted risks of these three pages, all reached only by a tick near the contract's bound: a load and each live
+  update cost more than today, because every offered good is named, counted and ordered; each open tab keeps the offered
+  values; each typed text searches all of them. The numbers of tabs, filter changes and searches are not limited;
+  restricting who reaches the port is the remedy (`SECURITY.md`), as for the goods search.
 
 ## Acceptance criteria
 
@@ -89,25 +100,31 @@ text and offers matching values, the chosen values below it with a `Remove <name
   empties typed texts too and moves the focus to the first field (S7, N1).
 - AC8: After a new tick, a new catalog or a language switch the filter still applies to the new figures and the chosen
   values carry their new names (S8).
-- AC9: A chosen value the new tick lacks stays chosen and applies again once a tick has it, also after a tick without
-  values for the region; without any chosen island in the tick the table of islands is absent (E3, E4).
-- AC10: Without a matching row the page shows the text of E1 in place of the table of goods and keeps its filter fields; a
-  page that shows a text instead of its tables has no filter fields (E1, E4).
+- AC9: A chosen value that the new tick lacks, or a chosen good that the balance no longer lists, stays chosen and applies
+  again once the page has rows of it, also after a tick without values for the region; without any chosen island in the
+  tick the table of islands is absent (E3, E4).
+- AC10: Without a matching row the page shows the text of E1 in place of the table of goods and keeps its filter fields and,
+  on efficiency and economics, the line above the tables and the rows of the chosen islands in the table of islands; a page
+  that shows a text instead of its tables has no filter fields (E1, E4).
 - AC11: Options with equal names carry their key, and goods are found by their English and their German name (E5, N1).
-- AC12: When a filter changes during a running read, the page ends on the rows of the last choice, and no rows of an
-  earlier choice are shown as its result (E6).
+- AC12: While a filter change waits for its answer, the tables, the cut line, the text of E1 and the status message all show
+  the result of the same earlier choice; after the answers they all show that of the last choice (E6).
 - AC13: Opening the page of another region or profile clears every filter; choosing a filter leaves the address unchanged
   (E7, N5).
 - AC14: The status message for assistive technology gives the texts of N3 in both languages and is empty without a filter
   (N3).
 - AC15: With a filter set, the page's view holds at most 500 rows and at most one option per distinct good and island of
   the region, and a name with markup shows as text in a field and in a chosen value (N4, N6).
-- AC16: The area documents state the filters, the view and memory bounds and the measured cost of a filtered build and of
-  the options on the contract's largest tick (N4, N6); checked by review against the measurement.
+- AC16: The area documents state the filters, the bounds of N4, the read of N7 and the risks of N8 with three figures
+  measured at the contract's bound for each page: the build of an unfiltered load with its offered values, the memory an
+  open tab keeps, and one search of a typed text (N4, N7, N8); checked by review against the measurement.
+- AC17: A filter change whose read fails shows the text of E8 in place of tables and fields (E8).
+- AC18: A filter change causes at most one read of the profile, without the database for a held one; typing causes none
+  (N7).
 
 ## Out of scope
 
-- A filter by island on the goods balance: the issue does not ask for it.
+- A filter by island on the goods balance.
 - Filters on the workforce page, the island list and the island detail.
 - Sorting by column, and filters that can be shared by address or survive a reload.
 - Sums over the filtered rows: every sum stays that of the whole island or region.
@@ -116,23 +133,45 @@ text and offers matching values, the chosen values below it with a `Remove <name
 ## Open questions
 
 - Does a filter apply before the 500-row cut? Answered: yes, on all three pages (the balance has the same limit in
-  `RegionBalanceBuilder`). Filtering only the shown rows would report no match for a good that exists, which is the problem
-  the issue describes.
+  `RegionBalanceBuilder`). Filtering only the shown rows would miss a good that exists.
 - Does the island filter apply to the table of islands? Answered: yes, it shows the chosen islands. The good filter does
   not: an island's figures are sums over all its goods and would be misleading beside a single good.
 - Do several values of one field mean all or any? Answered: any. The trade routes page asks for all, because a route has
   many stations and goods; a row here has one good, one island and one status, so "all" would always list nothing.
-- Do the documented bounds hold? Answered: the 500-row bound of record 0074 stays. The offered values are new in the view;
-  the goods search already keeps one item per distinct good of the tick (`docs/areas/web-goods.md`, *Memory*). N4 has the
-  bounds restated and measured.
+- Do the documented bounds hold? Answered: the 500-row bound of record 0074 stays, the rest changes. The offered values are
+  new memory per tab, the load costs more, and a search of the offered values is new. The goods search accepts such costs
+  for its own page only (`docs/areas/web-goods.md`, *Memory*), so they are new accepted risks here (N8), measured by AC16.
+- Record 0139 rejected filtering by a read for the trade routes page; why accept it here? Answered: that page already holds
+  all its routes, so a read would only add waiting. These pages may hold 500 rows of up to 524,288 (record 0074), so
+  filtering without a read would miss rows (S6). The workforce page reads per selection for the same reason (record 0126),
+  and the profile being played is normally held, so the wait of N7 is the exception.
+- Are the offered values prepared only once a field is used? Answered: no. The first use would need a read of its own
+  before the list could open, and a used field would still cost the full amount on every tick. At the 2,048 goods of the goods search's smaller measured case, the kept values are 0.3 MiB.
 
 ## Area documents
 
-- `docs/areas/web-filters.md` (new): what the filters of the three pages share: fields, options and their numbers,
-  matching, any and all, lifetime, texts, bounds and cost. A new document, because `web-trade-routes.md` and
+- `docs/areas/web-filters.md` (new): what the filters of the three pages share: fields, options, matching,
+  lifetime, texts, bounds and cost. It is new because `web-trade-routes.md` and
   `web-pages.md` are close to their word limit.
 - `docs/areas/web-balance.md`, `docs/areas/web-efficiency.md`, `docs/areas/web-economics.md`: the fields of the page, their
-  place, what they act on, the texts without a match, the changed view and cost; efficiency and economics no longer list filters as not
-  offered.
+  place, what they act on, the texts without a match, the changed view and cost; efficiency and economics no
+  longer list filters as not offered.
 - `docs/areas/web-pages.md`: the sentence on what each page's view keeps.
 - `docs/areas/web-ui.md`: the focus-ring exception names the new fields.
+- `docs/areas/web-goods.md`: *Memory* no longer says that only the goods search keeps the goods.
+
+Beside the area documents, `docs/USER_GUIDE.md` describes the filters of the three pages in its English and its German
+part, and says that several values of one field list the rows of any of them, unlike on the trade routes page.
+
+## Challenge
+
+- M1 (cost for a profile that is not held): accepted. N7 states the gated database read, E8 and AC17 the failed read, AC18
+  the number of reads; *Open questions* says why the reason of record 0139 does not decide it here. E4 no longer promises
+  that filters survive a failed read.
+- M2 (memory, load and search cost): accepted. N4 and N8 name the costs as new accepted risks of these pages, and AC16 asks
+  for the three figures. Preparing the values only when a field is used is rejected, with the reason in *Open questions*.
+- m1 (rows of an earlier choice): accepted. E6 and AC12 now say which parts belong together and change together.
+- m2 (table of islands without a match): accepted. E1 and AC10 keep it as S4 leaves it.
+- m3 (a good the balance no longer lists): accepted. E3 and AC9 cover it.
+- m4 (`web-goods.md`): accepted, added to *Area documents*.
+- m5 (user guide): accepted, both language parts named under *Area documents* with the any/all difference.
