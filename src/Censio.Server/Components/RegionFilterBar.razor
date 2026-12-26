@@ -1,0 +1,19 @@
+<div class="censio-route-filters mt-4 mb-4">
+    @if (_arranged.Statuses.Count > 0)
+    {
+        <RouteFilterField TKey="BalanceStatus" @ref="_statusField" InputId="status-filter" Label="@Texts.ColumnStatus" Options="_arranged.Statuses" Chosen="Choices.Statuses" ChosenChanged="ChooseStatusesAsync" />
+    }
+    @if (_arranged.Goods.Count > 0)
+    {
+        <RouteFilterField TKey="int" @ref="_goodField" InputId="good-filter" Label="@Texts.GoodsEntry" Options="_arranged.Goods" Chosen="Choices.Goods" ChosenChanged="ChooseGoodsAsync" MatchesBothLanguages="true" HidesCount="_arranged.Statuses.Count > 0" />
+    }
+    @if (_arranged.Islands.Count > 0)
+    {
+        <RouteFilterField TKey="IslandKey" @ref="_islandField" InputId="island-filter" Label="@Texts.ColumnIslands" Options="_arranged.Islands" Chosen="Choices.Islands" ChosenChanged="ChooseIslandsAsync" />
+    }
+    @if (Choices.IsSet)
+    {
+        <MudButton Class="censio-route-reset" OnClick="ResetAsync">@Texts.ResetFilters</MudButton>
+    }
+    <div class="censio-visually-hidden" role="status">@Message</div>
+</div>

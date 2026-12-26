@@ -5,6 +5,15 @@ namespace Censio.Server.Components.Pages;
 /// </summary>
 public abstract class FilteredRegionPageBase : RegionPageBase
 {
+    #region Fields
+
+    /// <summary>
+    /// The filter of the choices, the same instance until the next choice.
+    /// </summary>
+    private RegionFilter _filter = RegionFilter.None;
+
+    #endregion // Fields
+
     #region Properties
 
     /// <summary>
@@ -16,17 +25,35 @@ public abstract class FilteredRegionPageBase : RegionPageBase
 
     #region Methods
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325, RH2003
     /// <summary>
     /// Reads the page again with the filter of the choices.
     /// </summary>
     /// <returns>A task that completes when the read is shown</returns>
     protected Task ApplyFilterAsync()
     {
-        throw new NotImplementedException();
+        _filter = Choices.ToFilter();
+
+        return ReadAgainAsideAsync();
     }
-#pragma warning restore S2325, RH2003
 
     #endregion // Methods
+
+    #region DataPageBase
+
+    /// <inheritdoc />
+    protected override RegionPageRequest? RegionRequest => base.RegionRequest is { } request
+                                                               ? request with
+                                                                         {
+                                                                             Filter = _filter
+                                                                         }
+                                                               : null;
+
+    /// <inheritdoc />
+    protected override void ClearDetails()
+    {
+        Choices.Clear();
+        _filter = RegionFilter.None;
+    }
+
+    #endregion // DataPageBase
 }

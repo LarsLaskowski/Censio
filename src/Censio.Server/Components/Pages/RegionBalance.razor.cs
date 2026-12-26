@@ -46,6 +46,18 @@ public partial class RegionBalance
     }
 
     /// <summary>
+    /// Gets the status message of the filters, from the view so that it belongs to the shown rows.
+    /// </summary>
+    /// <param name="balance">The balance</param>
+    /// <returns>The text, empty without a filter</returns>
+    private string FilterMessage(RegionBalanceView balance)
+    {
+        return balance.Filter.IsSet
+                   ? PageNames.FilteredGoods(balance.RowCount, balance.Filter.TotalCount, Language)
+                   : string.Empty;
+    }
+
+    /// <summary>
     /// Orders the rows by status, rounded region delta (most negative first under deficit, largest first otherwise), shown name and product GUID.
     /// </summary>
     /// <param name="balance">The balance</param>

@@ -11,7 +11,10 @@
                     <img src="@IslandDetail.IconAddress(icon)" alt="" width="24" height="24" />
                 }
                 <span class="censio-route-option-name">@NameOf(option)</span>
-                <span>@PageFormat.Number(option.RouteCount, Language)</span>
+                @if (HidesCount == false)
+                {
+                    <span>@PageFormat.Number(option.RouteCount, Language)</span>
+                }
             </div>
         </ItemTemplate>
         <AfterItemsTemplate>

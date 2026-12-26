@@ -29,6 +29,18 @@ public partial class RegionEconomics
     }
 
     /// <summary>
+    /// Gets the status message of the filters, from the view so that it belongs to the shown rows.
+    /// </summary>
+    /// <param name="economics">The economics</param>
+    /// <returns>The text, empty without a filter</returns>
+    private string FilterMessage(RegionEconomicsView economics)
+    {
+        return economics.Filter.IsSet
+                   ? PageNames.FilteredRows(economics.RowCount, economics.Filter.TotalCount, Language)
+                   : string.Empty;
+    }
+
+    /// <summary>
     /// Orders the islands by profit sum, shown name and key.
     /// </summary>
     /// <param name="economics">The economics</param>

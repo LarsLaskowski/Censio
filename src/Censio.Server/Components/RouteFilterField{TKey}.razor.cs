@@ -6,7 +6,7 @@ using MudBlazor;
 namespace Censio.Server.Components;
 
 /// <summary>
-/// A filter field of the trade routes page with its chosen options.
+/// A filter field with its chosen options.
 /// </summary>
 /// <typeparam name="TKey">The type of the key of the options</typeparam>
 public sealed partial class RouteFilterField<TKey>
@@ -164,12 +164,16 @@ public sealed partial class RouteFilterField<TKey>
             return;
         }
 
+        var handled = Task.CompletedTask;
+
         if (Chosen.All(chosen => EqualityComparer<TKey>.Default.Equals(chosen.Key, option.Key) == false))
         {
-            await ChosenChanged.InvokeAsync(IsSingle ? [option] : [.. Chosen, option]).ConfigureAwait(true);
+            handled = ChosenChanged.InvokeAsync(IsSingle ? [option] : [.. Chosen, option]);
         }
 
+        // The field is emptied while the choice is handled, so a text typed meanwhile is kept
         await EmptyAsync().ConfigureAwait(true);
+        await handled.ConfigureAwait(true);
     }
 
     /// <summary>
@@ -179,8 +183,10 @@ public sealed partial class RouteFilterField<TKey>
     /// <returns>A task that completes when the field has been asked to take the focus</returns>
     private async Task RemoveAsync(RouteFilterOption<TKey> option)
     {
-        await ChosenChanged.InvokeAsync([.. Chosen.Where(chosen => ReferenceEquals(chosen, option) == false)]).ConfigureAwait(true);
+        var handled = ChosenChanged.InvokeAsync([.. Chosen.Where(chosen => ReferenceEquals(chosen, option) == false)]);
+
         await FocusAsync().ConfigureAwait(true);
+        await handled.ConfigureAwait(true);
     }
 
     #endregion // Methods

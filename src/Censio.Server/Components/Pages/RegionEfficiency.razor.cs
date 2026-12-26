@@ -19,6 +19,18 @@ public partial class RegionEfficiency
     #region Methods
 
     /// <summary>
+    /// Gets the status message of the filters, from the view so that it belongs to the shown rows.
+    /// </summary>
+    /// <param name="efficiency">The efficiency</param>
+    /// <returns>The text, empty without a filter</returns>
+    private string FilterMessage(RegionEfficiencyView efficiency)
+    {
+        return efficiency.Filter.IsSet
+                   ? PageNames.FilteredRows(efficiency.RowCount, efficiency.Filter.TotalCount, Language)
+                   : string.Empty;
+    }
+
+    /// <summary>
     /// Orders the islands by rounded productivity (without productivity last), shown name and key.
     /// </summary>
     /// <param name="efficiency">The efficiency</param>

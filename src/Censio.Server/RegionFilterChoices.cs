@@ -22,52 +22,51 @@ public sealed class RegionFilterChoices
     /// </summary>
     public IReadOnlyList<RouteFilterOption<IslandKey>> Islands { get; set; } = [];
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325
     /// <summary>
     /// Gets a value that indicates whether a value is chosen in any field.
     /// </summary>
-    public bool IsSet => false;
-#pragma warning restore S2325
+    public bool IsSet => Statuses.Count > 0 || Goods.Count > 0 || Islands.Count > 0;
 
     #endregion // Properties
 
     #region Methods
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325, RH2003
     /// <summary>
     /// Clears every choice.
     /// </summary>
     public void Clear()
     {
-        throw new NotImplementedException();
+        Statuses = [];
+        Goods = [];
+        Islands = [];
     }
-#pragma warning restore S2325, RH2003
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325, RH2003
     /// <summary>
     /// Gives the chosen values their names of the offered options; a value not offered keeps its name.
     /// </summary>
     /// <param name="options">The offered options</param>
     public void Refresh(RegionFilterOptions options)
     {
-        throw new NotImplementedException();
-    }
-#pragma warning restore S2325, RH2003
+        ArgumentNullException.ThrowIfNull(options);
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325, RH2003
+        Statuses = RouteFilterOptionLists.Replace(Statuses, options.Statuses);
+        Goods = RouteFilterOptionLists.Replace(Goods, options.Goods);
+        Islands = RouteFilterOptionLists.Replace(Islands, options.Islands);
+    }
+
     /// <summary>
     /// Creates the filter of the chosen values.
     /// </summary>
     /// <returns>The filter</returns>
     public RegionFilter ToFilter()
     {
-        throw new NotImplementedException();
+        return new RegionFilter
+               {
+                   Statuses = Statuses.Select(option => option.Key).ToHashSet(),
+                   Goods = Goods.Select(option => option.Key).ToHashSet(),
+                   Islands = Islands.Select(option => option.Key).ToHashSet()
+               };
     }
-#pragma warning restore S2325, RH2003
 
     #endregion // Methods
 }

@@ -324,8 +324,6 @@ public static class PageNames
                              PageFormat.Number(total, language));
     }
 
-    // Skeleton: removed with the implementation
-#pragma warning disable RH2003
     /// <summary>
     /// Gets the text of the number of listed goods while a filter is set, or the text of no match when none is listed.
     /// </summary>
@@ -335,12 +333,19 @@ public static class PageNames
     /// <returns>The text</returns>
     public static string FilteredGoods(int listed, int total, UiLanguage language)
     {
-        throw new NotImplementedException();
-    }
-#pragma warning restore RH2003
+        var texts = UiTexts.For(language);
 
-    // Skeleton: removed with the implementation
-#pragma warning disable RH2003
+        if (listed == 0)
+        {
+            return texts.NoFilteredGood;
+        }
+
+        return string.Format(CultureInfo.InvariantCulture,
+                             total == 1 ? texts.FilteredGoodsOneFormat : texts.FilteredGoodsFormat,
+                             PageFormat.Number(listed, language),
+                             PageFormat.Number(total, language));
+    }
+
     /// <summary>
     /// Gets the text of the number of listed rows while a filter is set, or the text of no match when none is listed.
     /// </summary>
@@ -350,9 +355,18 @@ public static class PageNames
     /// <returns>The text</returns>
     public static string FilteredRows(int listed, int total, UiLanguage language)
     {
-        throw new NotImplementedException();
+        var texts = UiTexts.For(language);
+
+        if (listed == 0)
+        {
+            return texts.NoFilteredRow;
+        }
+
+        return string.Format(CultureInfo.InvariantCulture,
+                             total == 1 ? texts.FilteredRowsOneFormat : texts.FilteredRowsFormat,
+                             PageFormat.Number(listed, language),
+                             PageFormat.Number(total, language));
     }
-#pragma warning restore RH2003
 
     /// <summary>
     /// Creates a summary of trade routes.
