@@ -1,6 +1,6 @@
 # 0148: The region groups of the navigation are fed by the page's own read
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Area:** web-ui
 - **Source:** Issue #355
