@@ -111,10 +111,10 @@ measured cost. What each page shows is in [`web-balance.md`](web-balance.md), [`
 | ---------- | ----- | ----------------- | --------- | ------ | ---- |
 | Balance, distinct | 1,158 to 1,484 ms | 343 to 376 ms | 407.1 MiB | 81 to 145 ms | 92.0 to 92.1 MiB |
 | Balance, same | 147 to 165 ms | under 1 ms | 64.0 MiB | 0.4 to 0.5 ms | 0.8 MiB |
-| Efficiency, distinct | 992 to 1,159 ms | 372 to 425 ms | 362.2 MiB | 106 to 130 ms | 92.0 MiB |
-| Efficiency, same | 174 to 187 ms | under 1 ms | 154.9 MiB | 0.4 ms | 0.5 MiB |
-| Economics, distinct | 976 to 1,298 ms | 360 to 400 ms | 279.7 MiB | 81 to 95 ms | 92.0 MiB |
-| Economics, same | 98 to 115 ms | under 1 ms | 72.4 MiB | 0.4 to 0.7 ms | 0.5 MiB |
+| Efficiency, distinct | 914 to 965 ms | 338 to 353 ms | 390.2 MiB | 106 to 130 ms | 92.0 MiB |
+| Efficiency, same | 145 to 177 ms | under 1 ms | 182.9 MiB | 0.4 ms | 0.5 MiB |
+| Economics, distinct | 959 to 1,118 ms | 335 to 389 ms | 287.7 MiB | 81 to 95 ms | 92.0 MiB |
+| Economics, same | 107 to 126 ms | under 1 ms | 80.4 MiB | 0.4 to 0.7 ms | 0.5 MiB |
 
 - Retained memory of one open tab without a chosen filter and with 500 rows, by the method of
   [`web-trade-routes.md`](web-trade-routes.md), *Memory*, one tab per process, three processes, over a baseline of the heap
@@ -124,19 +124,18 @@ measured cost. What each page shows is in [`web-balance.md`](web-balance.md), [`
 | ---------- | ---------------------- | --------------------- | --------- |
 | Balance, distinct | 118.2 MiB | 227.7 MiB | 227.7 to 245.0 MiB |
 | Balance, same | 47.7 MiB | 50.7 MiB | 52.9 MiB |
-| Efficiency, distinct | 159.0 MiB | 308.4 MiB | 308.4 to 365.9 MiB |
-| Efficiency, same | 67.4 MiB | 125.4 MiB | 182.8 to 182.9 MiB |
-| Economics, distinct | 118.7 MiB | 210.7 to 227.5 MiB | 227.5 to 244.4 MiB |
-| Economics, same | 27.1 MiB | 44.5 MiB | 44.5 to 61.3 MiB |
+| Efficiency, distinct | 103.0 MiB | 196.4 MiB | 196.4 to 197.9 MiB |
+| Efficiency, same | 11.4 MiB | 13.4 MiB | 13.4 to 14.9 MiB |
+| Economics, distinct | 102.7 MiB | 195.5 MiB | 195.5 to 196.4 MiB |
+| Economics, same | 11.1 MiB | 12.5 MiB | 12.5 to 13.3 MiB |
 
-- The efficiency and economics figures include memory the process keeps from the builds themselves: in case *same*, repeated
-  builds without a tab retained steps of up to 168 MiB (efficiency) and 48 MiB (economics), which stop growing; the cause is
-  not verified and was not compared with a build without filters.
-- Over six live updates the tab stayed bounded and no earlier tick stayed alive: efficiency *distinct* 308 to 366 MiB,
-  efficiency *same* 126 to 240 MiB, economics *same* 45 to 77 MiB, balance *same* 42 to 53 MiB.
-- Closing the tab leaves the heap over the baseline: 130 to 148 MiB (balance, *distinct*), 211 to 269 MiB (efficiency,
-  *distinct*), 177 MiB (efficiency, *same*) and 130 to 147 MiB (economics, *distinct*).
-- Single runs vary widely.
+- Over six live updates the tab stayed bounded and no earlier tick stayed alive: efficiency *distinct* 196.4 to 199.2 MiB,
+  efficiency *same* 13.3 to 14.9 MiB, economics *same* 11.9 to 13.3 MiB, balance *same* 42 to 53 MiB.
+- Closing the tab leaves the heap over the baseline: 130 to 148 MiB (balance, *distinct*), 99.1 to 100.6 MiB (efficiency,
+  *distinct*), 7.6 to 9.1 MiB (efficiency, *same*), 98.2 to 99.0 MiB (economics, *distinct*) and 6.7 to 7.5 MiB (economics,
+  *same*).
+- Single runs vary widely: single builds ranged 829 to 1,106 ms (efficiency, *distinct*), 122 to 266 ms (efficiency, *same*),
+  699 to 1,619 ms (economics, *distinct*) and 77 to 197 ms (economics, *same*).
 
 ## Related decisions
 
