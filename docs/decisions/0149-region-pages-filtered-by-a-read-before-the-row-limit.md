@@ -1,6 +1,6 @@
 # 0149: The region pages are filtered by a read, before the row limit
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Area:** web-filters
 - **Source:** Issue #356
