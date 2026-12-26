@@ -18,12 +18,30 @@ data is in [`web-pages.md`](web-pages.md).
   the pages is the deletion dialog of [`web-pages.md`](web-pages.md).
 - The app bar shows, from left to right, the navigation button, the name `Censio`, the profile switch, the language
   switch and the theme switch.
-- The navigation is open when a page opens and lists the start page (`Home` / `Startseite`, link `/`), the region
-  overview (`Regions` / `Regionen`), the goods search (`Goods` / `Waren`) and the trade routes (`Trade routes` / `Handelsrouten`), in this order. The Regions entry
+- The navigation is open when a page opens and has four entries of its own: the start page (`Home` / `Startseite`, link `/`), the region
+  overview (`Regions` / `Regionen`), the goods search (`Goods` / `Waren`) and the trade routes (`Trade routes` / `Handelsrouten`), in this order, with the
+  region groups (below) between `Regions` and `Goods`. The Regions entry
   leads to the region overview of the profile whose page is shown (`/profiles/{profile}/regions`, followed as the address
   changes) and to `/regions` on every other address; the Goods entry likewise to `/profiles/{profile}/goods` and to `/goods`, the Trade routes entry to `/profiles/{profile}/trade-routes`
-  and to `/trade-routes`. Each is marked on every address that starts with its link. The navigation button
+  and to `/trade-routes`. Each of the four is marked on every address that starts with its link. The navigation button
   closes and opens it; while it is closed the content takes the freed width.
+- A region group stands for each region the shown profile's overview lists, with the same names (as text) and order
+  ([`web-pages.md`](web-pages.md), *Regions*). The shown profile is the address's, else (`/`, `/regions`, `/goods`,
+  `/trade-routes`) the one with the newest data. An open group holds `Islands`, `Goods balance`, `Efficiency`,
+  `Economics` and `Workforce`, leading to the pages of the region's smallest session.
+- A region page marks its entry (`aria-current="page"`), an island's page and a good's page on an island mark `Islands`,
+  whichever session of the region the address names.
+- A region's name is a button (`aria-expanded`) that opens and closes its group without leaving the page. Opening a page
+  opens the group of the address's session and closes none. A change of only the query or fragment opens no page; a tick,
+  a language, theme or chart choice leave the groups. After a catalog regroups the regions, the groups holding a session
+  of an open group are open. A reload forgets the open groups.
+- No group shows without a profile or data, for an unknown or malformed profile, or once the profile is deleted. An
+  unknown or malformed session opens and marks none; an unknown or malformed island or good of a known region opens the
+  group and marks `Islands`, although the page shows `Not found.`
+- Another shown profile removes the groups at once; while its regions are read, and after that read failed, none show.
+  A repeated read of the same profile keeps them. After a failed read a newly opened page or a chart range choice reads
+  again, a notice does not.
+- The navigation keeps only each region's name, GUID and session GUIDs. A long name wraps.
 - The profile switch is a menu in the app bar with the text `Profile` / `Profil`. It is disabled while no profile
   exists. Otherwise it lists at most 100 profiles by shown name, each a link to that profile's region overview, then the
   disabled line `<n> more profiles` / `<n> weitere Profile` when there are more; a profile without a name is `Unnamed
@@ -145,6 +163,11 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 | Navigation entry of the region overview | `Regions` | `Regionen` |
 | Navigation entry of the goods search | `Goods` | `Waren` |
 | Navigation entry of the trade routes | `Trade routes` | `Handelsrouten` |
+| Region group, entry of the island list | `Islands` | `Inseln` |
+| Region group, entry of the goods balance | `Goods balance` | `Warenbilanz` |
+| Region group, entry of the efficiency | `Efficiency` | `Effizienz` |
+| Region group, entry of the economics | `Economics` | `Wirtschaft` |
+| Region group, entry of the workforce | `Workforce` | `Arbeitskräfte` |
 | Start page, welcome sentence | `Censio shows the live state and the history of your Anno 117 game, sent by the Companion.` | `Censio zeigt den aktuellen Stand und den Verlauf Ihres Anno-117-Spiels, gesendet vom Companion.` |
 | Start page, section heading | `Latest data` | `Neueste Daten` |
 | Start page, link without data | `How to set up the Companion` | `So richten Sie den Companion ein` |
@@ -209,6 +232,7 @@ those of the charts in [`web-charts.md`](web-charts.md).
 - [`decisions/0071-web-ui-choices-kept-in-browser-cookies-written-by-a-script.md`](../decisions/0071-web-ui-choices-kept-in-browser-cookies-written-by-a-script.md) — the choices live in cookies, one per choice, written by a script and read at render time; the chart range and axis are two more ([record 0089](../decisions/0089-chart-ranges-wide-ones-as-hourly-means-read-at-request.md)).
 - [`decisions/0072-web-ui-texts-from-an-own-table-without-culture-data.md`](../decisions/0072-web-ui-texts-from-an-own-table-without-culture-data.md) — the texts come from an own table, without culture data.
 - [`decisions/0081-pages-resolve-resources-against-a-fixed-document-base.md`](../decisions/0081-pages-resolve-resources-against-a-fixed-document-base.md) — pages resolve their resources against the fixed document base `/`.
+- [`decisions/0148-region-groups-of-the-navigation-fed-by-the-pages-read.md`](../decisions/0148-region-groups-of-the-navigation-fed-by-the-pages-read.md) — the region groups take their regions from the page's read.
 
 ## Not here
 

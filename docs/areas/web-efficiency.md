@@ -19,7 +19,8 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
   them ([`web-pages.md`](web-pages.md), *Addresses*).
 - The island list of a region links to it: after `All regions` / `Alle Regionen`, ` · ` and the link `Goods balance` /
   `Warenbilanz`, comes ` · ` and the link `Efficiency` / `Effizienz` to the efficiency of the region's smallest session. The
-  navigation has no entry of the page and the page has no `Delete history` button.
+  region's group in the navigation has an entry of the page ([`web-ui.md`](web-ui.md), *Frame*); the page has no
+  `Delete history` button.
 - Top to bottom: the heading `Efficiency` / `Effizienz` (tab title `Censio – Efficiency` / `Censio – Effizienz`); the line
   `<region> · <profile>` with the region's name as a link to its island list, the profile as the island detail shows it; the
   Companion banner and the as-of line of the profile's latest tick; the line `Productivity of the region: <p>` /

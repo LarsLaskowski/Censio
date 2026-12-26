@@ -19,8 +19,8 @@ Users of the web application rely on it.
   GUID; the address of any session of the region shows the same region. The segments are parsed as the island list parses
   them ([`web-pages.md`](web-pages.md), *Addresses*).
 - The island list of a region links to it: after the link `Economics` / `Wirtschaft` comes ` · ` and the link `Workforce` /
-  `Arbeitskräfte` to the workforce of the region's smallest session. The navigation has no entry of the page and the page has
-  no `Delete history` button.
+  `Arbeitskräfte` to the workforce of the region's smallest session. The region's group in the navigation has an entry of
+  the page ([`web-ui.md`](web-ui.md), *Frame*); the page has no `Delete history` button.
 - Top to bottom: the heading `Workforce` / `Arbeitskräfte` (tab title `Censio – Workforce` / `Censio – Arbeitskräfte`); the
   line `<region> · <profile>` with the region's name as a link to its island list, the profile as the island detail shows it;
   the Companion banner and the as-of line of the profile's latest tick; the table; for a cut table the line of *Order and

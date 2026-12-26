@@ -58,6 +58,8 @@ application rely on it.
 - The overview has the columns `Region`, `Islands`, `Buildings`, `Produced goods`, `Goods in deficit` (German `Region`,
   `Inseln`, `Gebäude`, `Produzierte Waren`, `Waren im Defizit`).
 - The table stands 16 pixels (MudBlazor's `mt-4`) below the as-of line.
+- The navigation's region groups ([`web-ui.md`](web-ui.md), *Frame*) follow these rules of names, order and listing, and
+  take the regions from the page's own read.
 
 ### Key figures
 
@@ -123,19 +125,19 @@ application rely on it.
 
 ### Goods balance
 
-- The page `Goods balance` / `Warenbilanz` of a region, linked from the island list: [`web-balance.md`](web-balance.md).
+- The page `Goods balance` / `Warenbilanz` of a region, linked from the island list and the navigation: [`web-balance.md`](web-balance.md).
 
 ### Efficiency
 
-- The page `Efficiency` / `Effizienz` of a region, linked from the island list: [`web-efficiency.md`](web-efficiency.md).
+- The page `Efficiency` / `Effizienz` of a region, linked from the island list and the navigation: [`web-efficiency.md`](web-efficiency.md).
 
 ### Economics
 
-- The page `Economics` / `Wirtschaft` of a region, linked from the island list: [`web-economics.md`](web-economics.md).
+- The page `Economics` / `Wirtschaft` of a region, linked from the island list and the navigation: [`web-economics.md`](web-economics.md).
 
 ### Workforce
 
-- The page `Workforce` / `Arbeitskräfte` of a region, linked from the island list: [`web-workforce.md`](web-workforce.md).
+- The page `Workforce` / `Arbeitskräfte` of a region, linked from the island list and the navigation: [`web-workforce.md`](web-workforce.md).
 
 ### Number formats
 
@@ -301,6 +303,10 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
   connection is lost without that signal keeps its circuit until the retention of disconnected circuits ends (default
   3 minutes), so its read is cancelled that much later. A cancelled read ends quietly: nothing is
   shown, logged or retried.
+- An address with a known-form profile but another malformed segment reads nothing for the page. On an open (interactive)
+  page one read for the navigation then follows `Not found.`, through the same reader but off the circuit's thread; another
+  address or disposal cancels it, and a late result is dropped. After it fails, notices read nothing until another page
+  is opened.
 - A page keeps only a view: the shown names, the figures per region and island, and the rows of the shown island (at
   most 500 of them). It holds no reference to a profile state once the view is built, held states included. The memory of
   a page is proportional to the island count of its profile, which is unbounded ([`server-state.md`](server-state.md),

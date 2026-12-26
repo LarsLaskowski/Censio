@@ -18,8 +18,8 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
   GUID; the address of any session of the region shows the same region. The segments are parsed as the island list parses
   them ([`web-pages.md`](web-pages.md), *Addresses*).
 - The island list of a region links to it: after `All regions` / `Alle Regionen` the link `Goods balance` / `Warenbilanz`
-  to the balance of the region's smallest session. The navigation has no entry of the page and the page has no
-  `Delete history` button.
+  to the balance of the region's smallest session. The region's group in the navigation has an entry of the page
+  ([`web-ui.md`](web-ui.md), *Frame*); the page has no `Delete history` button.
 - Top to bottom: the heading `Goods balance` / `Warenbilanz` (tab title `Censio – Goods balance` / `Censio – Warenbilanz`);
   the line `<region> · <profile>` with the region's name as a link to its island list, the profile as the island detail
   shows it; the Companion banner and the as-of line of the profile's latest tick; then the table or one text of
