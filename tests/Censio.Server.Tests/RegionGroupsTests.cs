@@ -1,7 +1,5 @@
 using System.Globalization;
 
-using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
-
 namespace Censio.Server.Tests;
 
 /// <summary>

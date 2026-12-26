@@ -68,6 +68,16 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     private bool _isGroupsFailed;
 
     /// <summary>
+    /// A value that indicates whether a read for the region groups of the current address is running.
+    /// </summary>
+    private bool _isGroupsReading;
+
+    /// <summary>
+    /// A value that indicates whether a notice arrived during the read for the region groups.
+    /// </summary>
+    private bool _isGroupsDue;
+
+    /// <summary>
     /// The profile the page last read, <see cref="Guid.Empty" /> for none.
     /// </summary>
     private Guid _readProfile;
@@ -481,31 +491,55 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Reads the profile of an address the page does not read, for the region groups only.
+    /// Reads the profile of an address the page does not read, for the region groups only. While such a read of the address
+    /// runs, a further call only marks one read to follow it.
     /// </summary>
     /// <param name="groups">The region groups</param>
     /// <param name="profileId">The profile of the address</param>
     /// <param name="token">The token that a new address and disposal cancel</param>
-    /// <returns>A task that completes when the groups took the read, or it was dropped</returns>
+    /// <returns>A task that completes when the groups took the reads, they were dropped, or one is only marked</returns>
     private async Task ReadGroupsAsync(RegionGroups groups, Guid profileId, CancellationToken token)
     {
+        if (_isGroupsReading)
+        {
+            _isGroupsDue = true;
+
+            return;
+        }
+
+        _isGroupsReading = true;
+
         try
         {
-            // The read of a profile not held blocks its thread, which must not be the one of the circuit
-            var read = await Task.Run(() => Reader.ReadAsync(profileId, null, false, null, null, token), token).ConfigureAwait(true);
-
-            if (_isDisposed || token.IsCancellationRequested)
+            do
             {
-                return;
+                _isGroupsDue = false;
+
+                // The read of a profile not held blocks its thread, which must not be the one of the circuit
+                var read = await Task.Run(() => Reader.ReadAsync(profileId, null, false, null, null, token), token).ConfigureAwait(true);
+
+                if (_isDisposed || token.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                _isGroupsFailed = read.IsFailed;
+
+                HandOver(groups, profileId, read);
             }
-
-            _isGroupsFailed = read.IsFailed;
-
-            HandOver(groups, profileId, read);
+            while (_isGroupsDue);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // Another address is shown or the page is disposed
+        }
+        finally
+        {
+            // The marks of a cancelled read belong to the address that replaced its own
+            if (token.IsCancellationRequested == false)
+            {
+                _isGroupsReading = false;
+            }
         }
     }
 
@@ -584,6 +618,9 @@ public abstract class DataPageBase : ComponentBase, IDisposable
 
         earlier?.Cancel();
         earlier?.Dispose();
+
+        _isGroupsReading = false;
+        _isGroupsDue = false;
     }
 
     /// <summary>
@@ -655,14 +692,33 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     }
 
     /// <summary>
+    /// Clears the region groups when a notice names their profile and the server no longer holds it, without a read.
+    /// </summary>
+    /// <param name="profileId">The profile the notice names, or <see langword="null" /> for none</param>
+    private void ClearGroupsOfDeleted(Guid? profileId)
+    {
+        if (RegionGroups is { } groups && profileId == groups.ProfileId && State.Profiles.All(profile => profile.Id != groups.ProfileId))
+        {
+            groups.Clear(groups.ProfileId);
+        }
+    }
+
+    /// <summary>
     /// Reads again when a notice concerns the page's profile.
     /// </summary>
     /// <param name="arguments">The notice</param>
     /// <returns>A task that completes when the page shows the newest state</returns>
     private async Task ReadAfterNoticeAsync(ServerStateChangedEventArgs arguments)
     {
-        if (_isDisposed || Mode == PageMode.Failed || _isGroupsFailed)
+        if (_isDisposed)
         {
+            return;
+        }
+
+        if (Mode == PageMode.Failed || _isGroupsFailed)
+        {
+            ClearGroupsOfDeleted(arguments.ProfileId);
+
             return;
         }
 

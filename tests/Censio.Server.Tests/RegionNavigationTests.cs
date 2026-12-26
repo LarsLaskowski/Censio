@@ -959,6 +959,84 @@ public sealed class RegionNavigationTests
     }
 
     /// <summary>
+    /// After a failed repeated read the deletion of the shown profile drops its groups without a further read.
+    /// </summary>
+    /// <param name="path">The path of the page after the profile</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    [DataRow("/regions")]
+    [DataRow("/sessions/x/balance")]
+    public async Task RegionNavigationDeletionAfterFailedReadClearsGroups(string path)
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(false);
+
+        source.Hold(State(_otherProfile, OtherSession));
+        source.Store(_otherProfile, Read(_otherProfile, true, OtherSession));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        await host.StoreTicksAsync(Tick(_otherProfile, 0, OtherSession));
+
+        var routes = Open(host, OtherBase + path);
+
+        await WaitForGroupsAsync(routes, "Region 800|false");
+
+        source.EvictOnCheck(_otherProfile);
+        await host.StoreTicksAsync(Tick(_otherProfile, 10, OtherSession));
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        await FlushReadsAsync(host, routes);
+
+        // Act
+        await host.State.DeleteProfileAsync(_otherProfile, TestContext.CancellationToken);
+
+        // Assert
+        await routes.WaitForAssertionAsync(() => Assert.AreEqual(FrameEntries, EntryTexts(routes), "The groups of the deleted profile should be gone"), PageTestHost.WaitBound);
+        await FlushReadsAsync(host, routes);
+
+        Assert.AreSequenceEqual([_otherProfile, _thirdProfile, _thirdProfile], source.Reads.ToList(), "The deletion should read nothing beyond the test's own reads");
+    }
+
+    /// <summary>
+    /// Notices that arrive during the read for a malformed address cause one further read, not one each.
+    /// </summary>
+    /// <param name="fails">Whether the reads fail</param>
+    /// <param name="expected">The groups after the reads</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    [DataRow(false, "Region 800|false")]
+    [DataRow(true, "")]
+    public async Task RegionNavigationNoticesDuringReadForMalformedAddressGiveOneFurtherRead(bool fails, string expected)
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(true);
+
+        source.Store(_otherProfile, Read(_otherProfile, fails, OtherSession));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        var routes = Open(host, OtherBase + "/sessions/x/balance");
+
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+        // Act
+        await StoreCatalogsAsync(host, 6);
+        await routes.InvokeAsync(() =>
+                                 {
+                                 });
+        source.ReleaseReads();
+
+        // Assert
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        await FlushReadsAsync(host, routes);
+        await WaitForGroupsAsync(routes, expected);
+
+        Assert.AreSequenceEqual([_otherProfile, _otherProfile, _thirdProfile], source.Reads.ToList(), "The six notices should cause one further read before the test's own");
+    }
+
+    /// <summary>
     /// Renders the router at an address.
     /// </summary>
     /// <param name="host">The host</param>
@@ -1174,6 +1252,20 @@ public sealed class RegionNavigationTests
                                      PageTestHost.RegionEntry(SecondLatium, 900001, "Latium 2", "Latium 2 DE"),
                                      PageTestHost.RegionEntry(Albion, 900002, albion, german))
                   .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Stores catalogs one after another, each different from the one before, so that each gives a notice.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <param name="count">The number of catalogs</param>
+    /// <returns>A task that completes when they are stored</returns>
+    private static async Task StoreCatalogsAsync(PageTestHost host, int count)
+    {
+        foreach (var number in Enumerable.Range(1, count))
+        {
+            await host.StoreCatalogAsync(PageTestHost.RegionEntry(NewSession, 900000 + number, "Arctis", "Arktis")).ConfigureAwait(false);
+        }
     }
 
     /// <summary>

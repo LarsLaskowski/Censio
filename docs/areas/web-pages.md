@@ -305,8 +305,9 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
   shown, logged or retried.
 - An address with a known-form profile but another malformed segment reads nothing for the page. On an open (interactive)
   page one read for the navigation then follows `Not found.`, through the same reader but off the circuit's thread; another
-  address or disposal cancels it, and a late result is dropped. After it fails, notices read nothing until another page
-  is opened.
+  address or disposal cancels it, and a late result is dropped. Notices during it cause one follow-up read, also when it
+  fails. After a failure, of this read or the page's, notices read nothing until another page is opened; a deletion of the
+  shown profile still clears the navigation's groups.
 - A page keeps only a view: the shown names, the figures per region and island, and the rows of the shown island (at
   most 500 of them). It holds no reference to a profile state once the view is built, held states included. The memory of
   a page is proportional to the island count of its profile, which is unbounded ([`server-state.md`](server-state.md),
