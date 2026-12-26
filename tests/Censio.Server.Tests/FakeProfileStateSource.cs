@@ -43,6 +43,11 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
     private readonly TaskCompletionSource? _release;
 
     /// <summary>
+    /// The reads held one by one, in the order the next reads take them.
+    /// </summary>
+    private readonly ConcurrentQueue<TaskCompletionSource<ProfileStateRead>> _heldReads = new();
+
+    /// <summary>
     /// The number of reads in flight.
     /// </summary>
     private int _active;
@@ -113,6 +118,20 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
     public void Store(Guid profileId, ProfileStateRead read)
     {
         _stored[profileId] = read;
+    }
+
+    /// <summary>
+    /// Holds one further read on its own: the next read not yet taken waits until the returned source is completed and
+    /// gives its result.
+    /// </summary>
+    /// <returns>The source that ends the read</returns>
+    public TaskCompletionSource<ProfileStateRead> HoldNextRead()
+    {
+        var read = new TaskCompletionSource<ProfileStateRead>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        _heldReads.Enqueue(read);
+
+        return read;
     }
 
     /// <summary>
@@ -218,6 +237,11 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
 
         try
         {
+            if (_heldReads.TryDequeue(out var heldRead))
+            {
+                return await heldRead.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
             if (BlocksCaller)
             {
                 BlockUntilReleased();

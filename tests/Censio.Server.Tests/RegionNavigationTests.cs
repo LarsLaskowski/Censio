@@ -1037,6 +1037,56 @@ public sealed class RegionNavigationTests
     }
 
     /// <summary>
+    /// The deletion of the profile during the follow-up read, after a failed read for a malformed address, leaves no
+    /// group, although the follow-up still gives the profile.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task RegionNavigationDeletionDuringFollowUpReadOfMalformedAddressClearsGroups()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(false);
+
+        var first = source.HoldNextRead();
+        var followUp = source.HoldNextRead();
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        await host.StoreTicksAsync(Tick(_otherProfile, 0, OtherSession));
+
+        var routes = Open(host, OtherBase + "/sessions/x/balance");
+
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        await host.StoreTicksAsync(Tick(_otherProfile, 10, OtherSession));
+        await routes.InvokeAsync(() =>
+                                 {
+                                 });
+        first.SetResult(Read(_otherProfile, true, OtherSession));
+        await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+        // Act
+        await host.State.DeleteProfileAsync(_otherProfile, TestContext.CancellationToken);
+        await routes.InvokeAsync(() =>
+                                 {
+                                 });
+
+        // The read after the follow-up finds no profile, the source holding and storing none
+        var afterDeletion = source.HoldNextRead();
+
+        followUp.SetResult(Read(_otherProfile, false, OtherSession));
+        await WaitForGroupsAsync(routes, "Region 800|false");
+        afterDeletion.SetResult(new ProfileStateRead
+                                {
+                                    State = null,
+                                    Failure = null
+                                });
+
+        // Assert
+        await routes.WaitForAssertionAsync(() => Assert.AreEqual(FrameEntries, EntryTexts(routes), "No group of the deleted profile should stay"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// Renders the router at an address.
     /// </summary>
     /// <param name="host">The host</param>

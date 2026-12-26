@@ -514,6 +514,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
             do
             {
                 _isGroupsDue = false;
+                _isGroupsFailed = false;
 
                 // The read of a profile not held blocks its thread, which must not be the one of the circuit
                 var read = await Task.Run(() => Reader.ReadAsync(profileId, null, false, null, null, token), token).ConfigureAwait(true);
