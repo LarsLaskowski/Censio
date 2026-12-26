@@ -26,6 +26,7 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
   Companion banner and the as-of line of the profile's latest tick; the region total line; the filter fields
   ([`web-filters.md`](web-filters.md)); the table of islands; the table of goods; then, for a cut table, the line of *Order
   and rows*, or one text of *Texts* instead of the line, fields and tables.
+- The table of islands stands 16 pixels below the filter fields, the table of goods 16 pixels (`mt-4`) below that table.
 - While the page shows no figures (loading, no data, a failed read, not found) its heading and tab title are
   `Regions` / `Regionen`, as on the other data pages.
 

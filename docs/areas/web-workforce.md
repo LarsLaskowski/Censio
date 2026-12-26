@@ -25,6 +25,8 @@ Users of the web application rely on it.
   line `<region> · <profile>` with the region's name as a link to its island list, the profile as the island detail shows it;
   the Companion banner and the as-of line of the profile's latest tick; the table; for a cut table the line of *Order and
   columns*; and, while a cell is selected, the drill-down. One text of *Texts* replaces the table when there is nothing to show.
+- The table stands 16 pixels (MudBlazor's `mt-4`) below the as-of line, the heading of the drill-down 16 pixels below what
+  stands above it, and the table of the drill-down 16 pixels below that heading.
 - While the page shows no figures (loading, no data, a failed read, not found) its heading and tab title are
   `Regions` / `Regionen`, as on the other data pages.
 

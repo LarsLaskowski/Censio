@@ -147,6 +147,7 @@ public sealed class RegionIslandsTests
         Assert.AreEqual("Region 3245", page.Find("h1").TextContent.Trim(), "The heading should name the region");
         Assert.AreSequenceEqual(PageTestHost.Expect("Island", "Buildings", "Trend", "Produced goods", "Goods in deficit"), PageTestHost.Headers(page), "The table should have the island list's columns in order");
         Assert.AreSequenceEqual(PageTestHost.Expect($"/profiles/{_profile}/islands/3245/1/0", $"/profiles/{_profile}/islands/3245/2/0"), PageTestHost.RowLinks(page), "Each island should link to its detail");
+        Assert.IsTrue(page.Find(".mud-simple-table").ClassList.Contains("mt-4"), "The table should stand 16 pixels below the as-of line");
     }
 
     /// <summary>

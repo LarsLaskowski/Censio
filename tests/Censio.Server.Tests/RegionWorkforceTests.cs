@@ -241,6 +241,7 @@ public sealed class RegionWorkforceTests
         Assert.AreSequenceEqual(PageTestHost.Expect(PageAddress.IslandLink(_profile, new IslandKey(Session, 1, 0)), PageAddress.IslandLink(_profile, new IslandKey(SecondSession, 1, 0))), IslandLinks(page), "Each island should link to its island detail");
         Assert.HasCount(1, page.FindAll("table"), "The page should show one table before a cell is selected");
         Assert.IsEmpty(page.FindAll("h2"), "The page should show no drill-down before a cell is selected");
+        Assert.IsTrue(page.Find(".mud-simple-table").ClassList.Contains("mt-4"), "The table should stand 16 pixels below the as-of line");
     }
 
     /// <summary>
@@ -508,6 +509,8 @@ public sealed class RegionWorkforceTests
         Assert.AreSequenceEqual(PageTestHost.Expect("TABLE", "H2", "TABLE"), [.. page.FindAll("table, h2").Select(element => element.TagName)], "The drill-down should follow the table");
         Assert.AreEqual($"|/icons/{IconReference(7)}", string.Join('|', icons), "Only the good whose icon is stored should show it");
         Assert.AreSequenceEqual(PageTestHost.Expect(PageAddress.GoodLink(_profile, alpha, 8), PageAddress.GoodLink(_profile, alpha, 7)), CellLinks(page, DrillDownTable, 1), "Each good should link to its page on the island");
+        Assert.IsTrue(page.Find("h2").ClassList.Contains("mt-4"), "The drill-down heading should stand 16 pixels below the table");
+        Assert.IsTrue(page.FindAll(".mud-simple-table")[DrillDownTable].ClassList.Contains("mt-4"), "The drill-down table should stand 16 pixels below its heading");
     }
 
     /// <summary>
