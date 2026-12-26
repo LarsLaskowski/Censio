@@ -24,7 +24,7 @@
 else if (View is { } shown && FindRegion(shown) is { } region)
 {
     var showsTradeRoutes = region.Islands.Any(island => island.TradeRouteCount is not null);
-    <MudSimpleTable Dense="true" Hover="true">
+    <MudSimpleTable Dense="true" Hover="true" Class="mt-4">
         <thead>
             <tr>
                 <th>@Texts.ColumnIsland</th>

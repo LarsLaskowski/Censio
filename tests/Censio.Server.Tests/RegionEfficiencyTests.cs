@@ -234,6 +234,7 @@ public sealed class RegionEfficiencyTests
         Assert.AreSequenceEqual(PageTestHost.Expect(PageAddress.IslandLink(_profile, beta), PageAddress.IslandLink(_profile, new IslandKey(Session, 1, 0))), CellLinks(page, IslandTable, 0), "Each island of the table of islands should link to its island detail");
         Assert.AreEqual(PageAddress.GoodLink(_profile, beta, 7), CellLinks(page, GoodsTable, GoodCell)[0], "The good should link to its page on the island");
         Assert.AreEqual(PageAddress.IslandLink(_profile, beta), CellLinks(page, GoodsTable, IslandCell)[0], "The island of a row should link to its island detail");
+        Assert.IsTrue(page.FindAll(".mud-simple-table")[GoodsTable].ClassList.Contains("mt-4"), "The table of goods should stand 16 pixels below the table of islands");
     }
 
     /// <summary>

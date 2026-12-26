@@ -28,7 +28,7 @@ else if (View is { Workforce: { Types.Count: 0 } })
 }
 else if (View is { Workforce: { } workforce } shown)
 {
-    <MudSimpleTable Dense="true" Hover="true">
+    <MudSimpleTable Dense="true" Hover="true" Class="mt-4">
         <thead>
             <tr>
                 <th>@Texts.ColumnIsland</th>
@@ -76,8 +76,8 @@ else if (View is { Workforce: { } workforce } shown)
     }
     if (workforce.Selected is { } drillDown && _selection is not null)
     {
-        <h2 class="mud-typography mud-typography-h6">@drillDown.WorkforceName.For(Language) · @PageNames.Island(drillDown.IslandName, Language)</h2>
-        <MudSimpleTable Dense="true" Hover="true">
+        <h2 class="mud-typography mud-typography-h6 mt-4">@drillDown.WorkforceName.For(Language) · @PageNames.Island(drillDown.IslandName, Language)</h2>
+        <MudSimpleTable Dense="true" Hover="true" Class="mt-4">
             <thead>
                 <tr>
                     <th class="censio-icon"></th>

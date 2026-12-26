@@ -90,6 +90,7 @@ application rely on it.
   arrows*).
 - An island with an empty name is shown as `Unnamed island` / `Unbenannte Insel` (`UiTexts`).
 - With trade routes a last column counts the routes that stop at each island: [`web-trade-routes.md`](web-trade-routes.md).
+- The table stands 16 pixels (MudBlazor's `mt-4`) below the as-of line.
 
 ### Island detail
 
