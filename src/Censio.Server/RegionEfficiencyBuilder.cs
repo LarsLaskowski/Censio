@@ -62,7 +62,8 @@ public static class RegionEfficiencyBuilder
             candidates.Add(new EfficiencyCandidate(island, entry.ProductGuid, entry.Generation, entry.PerfectGeneration, GetEfficiency(entry), entry.AverageProductivity, entry.BuildingCount));
         }
 
-        var matches = candidates.Where(candidate => filter.ListsGood(candidate.ProductGuid) && filter.ListsIsland(candidate.Island.Key)).ToList();
+        // FindAll instead of Where and ToList, because those leave buffers of the full row count in the shared array pool
+        var matches = candidates.FindAll(candidate => filter.ListsGood(candidate.ProductGuid) && filter.ListsIsland(candidate.Island.Key));
         var rows = matches.OrderBy(candidate => candidate.Efficiency is null)
                           .ThenBy(candidate => candidate.Efficiency is { } efficiency ? PageFormat.RoundPercent(efficiency) : 0)
                           .ThenBy(candidate => candidate.Island.Key.SessionGuid)

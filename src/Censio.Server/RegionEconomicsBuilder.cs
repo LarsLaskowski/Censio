@@ -64,7 +64,8 @@ public static class RegionEconomicsBuilder
 
         AddIsland(islands, currentIsland, current);
 
-        var matches = candidates.Where(candidate => filter.ListsGood(candidate.Entry.ProductGuid) && filter.ListsIsland(candidate.Island.Key)).ToList();
+        // FindAll instead of Where and ToList, because those leave buffers of the full row count in the shared array pool
+        var matches = candidates.FindAll(candidate => filter.ListsGood(candidate.Entry.ProductGuid) && filter.ListsIsland(candidate.Island.Key));
         var rows = matches.OrderBy(candidate => candidate.Entry.Profit)
                           .ThenBy(candidate => candidate.Island.Key.SessionGuid)
                           .ThenBy(candidate => candidate.Island.Key.IslandId)
