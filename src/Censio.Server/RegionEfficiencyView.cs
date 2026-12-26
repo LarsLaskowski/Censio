@@ -37,5 +37,10 @@ public sealed class RegionEfficiencyView
     /// </summary>
     public required double? Productivity { get; init; }
 
+    /// <summary>
+    /// Gets the filter of the rows and the values it offers.
+    /// </summary>
+    public required RegionFilterView Filter { get; init; }
+
     #endregion // Properties
 }

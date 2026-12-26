@@ -27,5 +27,10 @@ public sealed class RegionBalanceView
     /// </summary>
     public required int RowCount { get; init; }
 
+    /// <summary>
+    /// Gets the filter of the rows and the values it offers.
+    /// </summary>
+    public required RegionFilterView Filter { get; init; }
+
     #endregion // Properties
 }

@@ -28,6 +28,20 @@ public static class RegionEconomicsBuilder
     /// <returns>The economics</returns>
     public static RegionEconomicsView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
+        return Build(region, tickIslands, catalog, missingIcons, RegionFilter.None);
+    }
+
+    /// <summary>
+    /// Builds the economics of a region with the rows that pass a filter.
+    /// </summary>
+    /// <param name="region">The region</param>
+    /// <param name="tickIslands">The islands of the latest tick by key</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="filter">The filter of the rows</param>
+    /// <returns>The economics</returns>
+    public static RegionEconomicsView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, RegionFilter filter)
+    {
         var candidates = new List<RegionEntry>();
         var islands = new List<EconomicsIsland>();
         var regionSums = new EconomicsAccumulator();
@@ -66,7 +80,18 @@ public static class RegionEconomicsBuilder
                    Rows = rows,
                    RowCount = candidates.Count,
                    Islands = islands,
-                   Total = regionSums.ToSums()
+                   Total = regionSums.ToSums(),
+                   Filter = new RegionFilterView
+                            {
+                                IsSet = false,
+                                TotalCount = 0,
+                                Options = new RegionFilterOptions
+                                          {
+                                              Statuses = [],
+                                              Goods = [],
+                                              Islands = []
+                                          }
+                            }
                };
     }
 

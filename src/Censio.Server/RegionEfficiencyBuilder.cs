@@ -28,6 +28,20 @@ public static class RegionEfficiencyBuilder
     /// <returns>The efficiency</returns>
     public static RegionEfficiencyView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
     {
+        return Build(region, tickIslands, catalog, missingIcons, RegionFilter.None);
+    }
+
+    /// <summary>
+    /// Builds the efficiency of a region with the rows that pass a filter.
+    /// </summary>
+    /// <param name="region">The region</param>
+    /// <param name="tickIslands">The islands of the latest tick by key</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="filter">The filter of the rows</param>
+    /// <returns>The efficiency</returns>
+    public static RegionEfficiencyView Build(RegionView region, IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, RegionFilter filter)
+    {
         var candidates = new List<EfficiencyCandidate>();
         var islands = new List<(IslandView Island, EfficiencySum Sum)>();
         var regionSum = new EfficiencySum();
@@ -72,7 +86,18 @@ public static class RegionEfficiencyBuilder
                                                                Productivity = pair.Sum.Value
                                                            })
                              ],
-                   Productivity = regionSum.Value
+                   Productivity = regionSum.Value,
+                   Filter = new RegionFilterView
+                            {
+                                IsSet = false,
+                                TotalCount = 0,
+                                Options = new RegionFilterOptions
+                                          {
+                                              Statuses = [],
+                                              Goods = [],
+                                              Islands = []
+                                          }
+                            }
                };
     }
 

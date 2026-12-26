@@ -14,5 +14,10 @@ public sealed record RegionPageRequest(int SessionGuid, RegionPage Page)
     /// </summary>
     public WorkforceCell? Selected { get; init; }
 
+    /// <summary>
+    /// Gets the filter of the rows; only the balance, efficiency and economics pages have one.
+    /// </summary>
+    public RegionFilter Filter { get; init; } = RegionFilter.None;
+
     #endregion // Properties
 }
