@@ -26,8 +26,6 @@ public sealed class RegionFilterOptions
 
     #region Methods
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325, RH2003
     /// <summary>
     /// Orders the options and appends the key to equal names.
     /// </summary>
@@ -35,9 +33,13 @@ public sealed class RegionFilterOptions
     /// <returns>The arranged options</returns>
     public RegionFilterOptions Arrange(UiLanguage language)
     {
-        throw new NotImplementedException();
+        return new RegionFilterOptions
+               {
+                   Statuses = Statuses,
+                   Goods = RouteFilterOptionLists.ArrangeGoods(Goods, language),
+                   Islands = RouteFilterOptionLists.ArrangeIslands(Islands, language)
+               };
     }
-#pragma warning restore S2325, RH2003
 
     #endregion // Methods
 }

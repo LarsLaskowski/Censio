@@ -64,33 +64,32 @@ public static class RegionEconomicsBuilder
 
         AddIsland(islands, currentIsland, current);
 
-        var rows = candidates.OrderBy(candidate => candidate.Entry.Profit)
-                             .ThenBy(candidate => candidate.Island.Key.SessionGuid)
-                             .ThenBy(candidate => candidate.Island.Key.IslandId)
-                             .ThenBy(candidate => candidate.Island.Key.AreaIndex)
-                             .ThenBy(candidate => candidate.Entry.ProductGuid)
-                             .Take(MaxRows)
-                             .Select(candidate => CreateRow(candidate, catalog, missingIcons))
-                             .ToList();
+        var matches = candidates.Where(candidate => filter.ListsGood(candidate.Entry.ProductGuid) && filter.ListsIsland(candidate.Island.Key)).ToList();
+        var rows = matches.OrderBy(candidate => candidate.Entry.Profit)
+                          .ThenBy(candidate => candidate.Island.Key.SessionGuid)
+                          .ThenBy(candidate => candidate.Island.Key.IslandId)
+                          .ThenBy(candidate => candidate.Island.Key.AreaIndex)
+                          .ThenBy(candidate => candidate.Entry.ProductGuid)
+                          .Take(MaxRows)
+                          .Select(candidate => CreateRow(candidate, catalog, missingIcons))
+                          .ToList();
 
         return new RegionEconomicsView
                {
                    Region = region,
                    HasValues = RegionEntries.HasValues(region, tickIslands),
                    Rows = rows,
-                   RowCount = candidates.Count,
-                   Islands = islands,
+                   RowCount = matches.Count,
+                   Islands = [.. islands.Where(island => filter.ListsIsland(island.Key))],
                    Total = regionSums.ToSums(),
                    Filter = new RegionFilterView
                             {
-                                IsSet = false,
-                                TotalCount = 0,
-                                Options = new RegionFilterOptions
-                                          {
-                                              Statuses = [],
-                                              Goods = [],
-                                              Islands = []
-                                          }
+                                IsSet = filter.IsSet,
+                                TotalCount = candidates.Count,
+                                Options = RegionFilterOptionsBuilder.ForRows(candidates.CountBy(candidate => candidate.Entry.ProductGuid),
+                                                                             candidates.CountBy(candidate => candidate.Island),
+                                                                             catalog,
+                                                                             missingIcons)
                             }
                };
     }

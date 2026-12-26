@@ -23,12 +23,12 @@ public sealed class RegionEfficiencyView
     public required IReadOnlyList<EfficiencyRow> Rows { get; init; }
 
     /// <summary>
-    /// Gets the number of rows before the limit.
+    /// Gets the number of rows that pass the filter, before the limit.
     /// </summary>
     public required int RowCount { get; init; }
 
     /// <summary>
-    /// Gets the islands of the region with entries in the latest tick.
+    /// Gets the islands of the region with entries in the latest tick that pass the filter.
     /// </summary>
     public required IReadOnlyList<EfficiencyIsland> Islands { get; init; }
 

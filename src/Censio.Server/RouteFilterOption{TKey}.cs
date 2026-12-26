@@ -1,7 +1,7 @@
 namespace Censio.Server;
 
 /// <summary>
-/// An option of a filter field of the trade routes page.
+/// An option of a filter field.
 /// </summary>
 /// <typeparam name="TKey">The type of the key</typeparam>
 public sealed class RouteFilterOption<TKey>
@@ -25,7 +25,7 @@ public sealed class RouteFilterOption<TKey>
     public string? IconReference { get; init; }
 
     /// <summary>
-    /// Gets the number of routes of the option.
+    /// Gets the number of routes or rows of the option.
     /// </summary>
     public required int RouteCount { get; init; }
 

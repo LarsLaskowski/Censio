@@ -49,9 +49,9 @@ public sealed class TradeRouteFilter
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        Folders = Replace(Folders, options.Folders);
-        Stations = Replace(Stations, options.Stations);
-        Goods = Replace(Goods, options.Goods);
+        Folders = RouteFilterOptionLists.Replace(Folders, options.Folders);
+        Stations = RouteFilterOptionLists.Replace(Stations, options.Stations);
+        Goods = RouteFilterOptionLists.Replace(Goods, options.Goods);
     }
 
     /// <summary>
@@ -64,26 +64,6 @@ public sealed class TradeRouteFilter
         return IsSet
                    ? [.. routes.Where(Meets)]
                    : routes;
-    }
-
-    /// <summary>
-    /// Replaces each chosen option by the new one of the same key.
-    /// </summary>
-    /// <typeparam name="TKey">The type of the key</typeparam>
-    /// <param name="chosen">The chosen options</param>
-    /// <param name="options">The new options</param>
-    /// <returns>The chosen options</returns>
-    private static IReadOnlyList<RouteFilterOption<TKey>> Replace<TKey>(IReadOnlyList<RouteFilterOption<TKey>> chosen, IReadOnlyList<RouteFilterOption<TKey>> options)
-        where TKey : notnull
-    {
-        if (chosen.Count == 0)
-        {
-            return chosen;
-        }
-
-        var byKey = options.ToDictionary(option => option.Key);
-
-        return [.. chosen.Select(option => byKey.GetValueOrDefault(option.Key, option))];
     }
 
     /// <summary>

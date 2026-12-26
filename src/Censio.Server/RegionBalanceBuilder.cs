@@ -61,29 +61,28 @@ public static class RegionBalanceBuilder
         }
 
         var listed = goods.Values.Where(IsListed).Select(accumulator => (Accumulator: accumulator, Status: GetStatus(accumulator))).ToList();
-        var rows = listed.OrderBy(item => item.Status)
-                         .ThenBy(item => item.Status == BalanceStatus.Deficit ? RoundedDelta(item.Accumulator) : -RoundedDelta(item.Accumulator))
-                         .ThenBy(item => item.Accumulator.ProductGuid)
-                         .Take(MaxRows)
-                         .Select(item => CreateRow(item.Accumulator, item.Status, catalog, missingIcons))
-                         .ToList();
+        var matches = listed.Where(item => filter.ListsStatus(item.Status) && filter.ListsGood(item.Accumulator.ProductGuid)).ToList();
+        var rows = matches.OrderBy(item => item.Status)
+                          .ThenBy(item => item.Status == BalanceStatus.Deficit ? RoundedDelta(item.Accumulator) : -RoundedDelta(item.Accumulator))
+                          .ThenBy(item => item.Accumulator.ProductGuid)
+                          .Take(MaxRows)
+                          .Select(item => CreateRow(item.Accumulator, item.Status, catalog, missingIcons))
+                          .ToList();
 
         return new RegionBalanceView
                {
                    Region = region,
                    HasValues = RegionEntries.HasValues(region, tickIslands),
                    Rows = rows,
-                   RowCount = listed.Count,
+                   RowCount = matches.Count,
                    Filter = new RegionFilterView
                             {
-                                IsSet = false,
-                                TotalCount = 0,
-                                Options = new RegionFilterOptions
-                                          {
-                                              Statuses = [],
-                                              Goods = [],
-                                              Islands = []
-                                          }
+                                IsSet = filter.IsSet,
+                                TotalCount = listed.Count,
+                                Options = RegionFilterOptionsBuilder.ForBalance(listed.CountBy(item => item.Status),
+                                                                                listed.Select(item => item.Accumulator.ProductGuid),
+                                                                                catalog,
+                                                                                missingIcons)
                             }
                };
     }

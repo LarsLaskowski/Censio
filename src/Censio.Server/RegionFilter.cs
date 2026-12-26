@@ -34,20 +34,15 @@ public sealed class RegionFilter
     /// </summary>
     public required IReadOnlySet<IslandKey> Islands { get; init; }
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325
     /// <summary>
     /// Gets a value that indicates whether a value is chosen in any field.
     /// </summary>
-    public bool IsSet => false;
-#pragma warning restore S2325
+    public bool IsSet => Statuses.Count > 0 || Goods.Count > 0 || Islands.Count > 0;
 
     #endregion // Properties
 
     #region Methods
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325, RH2003
     /// <summary>
     /// Determines whether rows of a status pass the filter.
     /// </summary>
@@ -55,12 +50,9 @@ public sealed class RegionFilter
     /// <returns><see langword="true"/> when the status is chosen or no status is</returns>
     public bool ListsStatus(BalanceStatus status)
     {
-        throw new NotImplementedException();
+        return Statuses.Count == 0 || Statuses.Contains(status);
     }
-#pragma warning restore S2325, RH2003
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325, RH2003
     /// <summary>
     /// Determines whether rows of a good pass the filter.
     /// </summary>
@@ -68,12 +60,9 @@ public sealed class RegionFilter
     /// <returns><see langword="true"/> when the good is chosen or no good is</returns>
     public bool ListsGood(int productGuid)
     {
-        throw new NotImplementedException();
+        return Goods.Count == 0 || Goods.Contains(productGuid);
     }
-#pragma warning restore S2325, RH2003
 
-    // Skeleton: removed with the implementation
-#pragma warning disable S2325, RH2003
     /// <summary>
     /// Determines whether rows of an island pass the filter.
     /// </summary>
@@ -81,9 +70,8 @@ public sealed class RegionFilter
     /// <returns><see langword="true"/> when the island is chosen or no island is</returns>
     public bool ListsIsland(IslandKey island)
     {
-        throw new NotImplementedException();
+        return Islands.Count == 0 || Islands.Contains(island);
     }
-#pragma warning restore S2325, RH2003
 
     #endregion // Methods
 }
