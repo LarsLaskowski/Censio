@@ -3,6 +3,7 @@ using Bunit.TestDoubles;
 
 using Censio.Contracts;
 using Censio.Server.Components;
+using Censio.Server.Components.Pages;
 using Censio.Server.Data;
 
 using Microsoft.AspNetCore.Components;
@@ -1022,10 +1023,7 @@ public sealed class RegionNavigationTests
         await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
 
         // Act
-        await StoreCatalogsAsync(host, 6);
-        await routes.InvokeAsync(() =>
-                                 {
-                                 });
+        await StoreCatalogsAsync(host, routes, 6);
         source.ReleaseReads();
 
         // Assert
@@ -1058,18 +1056,12 @@ public sealed class RegionNavigationTests
         var routes = Open(host, OtherBase + "/sessions/x/balance");
 
         await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
-        await host.StoreTicksAsync(Tick(_otherProfile, 10, OtherSession));
-        await routes.InvokeAsync(() =>
-                                 {
-                                 });
+        await StoreCatalogsAsync(host, routes, 1);
         first.SetResult(Read(_otherProfile, true, OtherSession));
         await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
 
         // Act
-        await host.State.DeleteProfileAsync(_otherProfile, TestContext.CancellationToken);
-        await routes.InvokeAsync(() =>
-                                 {
-                                 });
+        await NoticeAsync(routes, () => host.State.DeleteProfileAsync(_otherProfile, TestContext.CancellationToken));
 
         // The read after the follow-up finds no profile, the source holding and storing none
         var afterDeletion = source.HoldNextRead();
@@ -1084,6 +1076,28 @@ public sealed class RegionNavigationTests
 
         // Assert
         await routes.WaitForAssertionAsync(() => Assert.AreEqual(FrameEntries, EntryTexts(routes), "No group of the deleted profile should stay"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// Makes a change and waits until the open balance page of a malformed address has taken its notice. The server state
+    /// tells its followers on work items of their own, so that the dispatcher alone does not show whether the notice has
+    /// arrived; the render the page makes for it does.
+    /// </summary>
+    /// <param name="routes">The rendered router</param>
+    /// <param name="change">The change that gives the notice</param>
+    /// <returns>A task that completes when the page has handled the notice</returns>
+    private static async Task NoticeAsync(IRenderedComponent<Routes> routes, Func<Task> change)
+    {
+        await routes.WaitForStateAsync(() => PageTestHost.Text(routes).Contains(NotFoundText, StringComparison.Ordinal), PageTestHost.WaitBound).ConfigureAwait(false);
+
+        var page = routes.FindComponent<RegionBalance>();
+        var before = await routes.InvokeAsync(() => page.RenderCount).ConfigureAwait(false);
+
+        await change().ConfigureAwait(false);
+        await page.WaitForStateAsync(() => page.RenderCount > before, PageTestHost.WaitBound).ConfigureAwait(false);
+        await routes.InvokeAsync(() =>
+                                 {
+                                 }).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -1308,13 +1322,14 @@ public sealed class RegionNavigationTests
     /// Stores catalogs one after another, each different from the one before, so that each gives a notice.
     /// </summary>
     /// <param name="host">The host</param>
+    /// <param name="routes">The rendered router, which shows the balance page of a malformed address</param>
     /// <param name="count">The number of catalogs</param>
-    /// <returns>A task that completes when they are stored</returns>
-    private static async Task StoreCatalogsAsync(PageTestHost host, int count)
+    /// <returns>A task that completes when they are stored and the page has handled their notices</returns>
+    private static async Task StoreCatalogsAsync(PageTestHost host, IRenderedComponent<Routes> routes, int count)
     {
         foreach (var number in Enumerable.Range(1, count))
         {
-            await host.StoreCatalogAsync(PageTestHost.RegionEntry(NewSession, 900000 + number, "Arctis", "Arktis")).ConfigureAwait(false);
+            await NoticeAsync(routes, () => host.StoreCatalogAsync(PageTestHost.RegionEntry(NewSession, 900000 + number, "Arctis", "Arktis"))).ConfigureAwait(false);
         }
     }
 
