@@ -3,6 +3,7 @@
 Source: Issue #356 | [spec.md](spec.md)
 Tier: standard — new page behavior through the existing page read; no security control is created, changed or removed.
 Security areas touched: Network exposure (what a request to the three data pages costs), Parsing of external input (`RouteFilterMatcher`, reached from three more pages, unchanged), Logging and showing external data (`ProfileViewBuilder`, `PageNames`, `RouteFilterField`, the three pages and their builders)
+Plan size: three pages with 18 criteria, 9 new types with full signatures and tests named per page.
 
 ## Problem / root cause
 
@@ -21,8 +22,9 @@ See [spec.md](spec.md), *Problem*.
 | 7 | A failed read ends in `PageMode.Failed` with the text of E8 | `DataPageBase.ShowRead`, `StatusText`; `UiTexts.ReadFailed` | confirmed |
 | 8 | The profile the fake source does not hold is read through `ReadProfileStateAsync`, which counts and can be held back | `FakeProfileStateSource.Reads`, `HoldNextRead` | confirmed |
 | 9 | The records 0074, 0122 to 0126, 0139 and 0140 are released and stay unedited | `git ls-tree v1.2.0 docs/decisions/` lists 0140 last; `git ls-remote --tags origin` | confirmed |
-| 10 | The existing files the change edits carry no analyzer diagnostic | to verify: *Analyzer gate* after the skeleton, by the orchestrator (step 4); no .NET SDK was found while planning. A finding outside the changed lines goes to the Code Officer | unverified |
-| 11 | Build time, kept memory and search time with the offered values at the contract's bound | to verify: the measurement of AC16, by the Tester (step 6, group G3) | unverified |
+| 10 | The existing files the change edits carry no analyzer diagnostic | to verify: *Analyzer gate* after the skeleton, by the orchestrator (step 4). A finding outside the changed lines goes to the Code Officer | unverified |
+| 11 | A database read blocks the thread that starts it: `Microsoft.Data.Sqlite` 11.0.1 has no async override of open or row read, so the base classes run them synchronously; on the circuit the page would neither show the choice nor empty the field until the read ends | the assembly holds no `OpenAsync` or `ReadAsync`; `StoreAccess.ReadAsync`; the comment in `DataPageBase.ReadGroupsAsync`, which uses `Task.Run`; `FakeProfileStateSource.BlocksCaller` | confirmed |
+| 12 | Build time, search time, and the memory of the view and of an open tab with the offered values at the contract's bound | to verify: the measurement of AC16, by the Tester (step 6, group G3) | unverified |
 
 ## Tests per criterion
 
@@ -39,23 +41,23 @@ See [spec.md](spec.md), *Problem*.
 | AC9 | `RegionBalanceFilterUnlistedGoodStaysChosen`, `RegionEfficiencyFilterMissingIslandStaysChosen`, `RegionEconomicsFilterStaysAcrossTickWithoutValues` | the three page files |
 | AC10 | `RegionBalanceFilterWithoutMatchShowsText`, `RegionEfficiencyFilterWithoutMatchKeepsIslands`, `RegionEconomicsFilterWithoutMatchKeepsIslands`, `RegionBalanceFilterAbsentWithoutListedGoods`, `RegionEfficiencyFilterAbsentWithoutValues` | the three page files |
 | AC11 | `RegionFilterOptionsArrangeAppendsKeyToEqualNames`, `RegionFilterOptionsArrangeOrdersByShownName`; `RegionFilterBarGoodFoundByBothNames` | `RegionFilterOptionsTests.cs`, `RegionFilterBarTests.cs` |
-| AC12 | `RegionEfficiencyFilterWaitingReadKeepsEarlierResult`, `RegionEfficiencyFilterChangedDuringReadShowsLastChoice` (first read held, second choice made, both released) | `RegionEfficiencyFilterTests.cs` |
+| AC12 | `RegionEfficiencyFilterBlockingReadShowsChoiceAndEarlierResult` (while blocked: choice shown, field empty, earlier rows, cut line and status message), `RegionEfficiencyFilterChangedDuringBlockingReadShowsLastChoice`; both with `BlocksCaller` set, the real source's behavior | `RegionEfficiencyFilterTests.cs` |
 | AC13 | `RegionEconomicsFilterOtherRegionClears`, `RegionEconomicsFilterOtherProfileClears` (held profiles, a typed text too), `RegionEconomicsFilterLeavesAddress` | `RegionEconomicsFilterTests.cs` |
 | AC14 | `PageNamesFilteredGoodsTexts`, `PageNamesFilteredRowsTexts` (0, 1 and more, both languages); `UiTextsRegionFilterTextsMatchSpec`; `RegionBalanceFilterStatusMessageOnlyWhileSet` | `PageNamesTests.cs`, `UiTextsTests.cs`, `RegionBalanceFilterTests.cs` |
-| AC15 | the `…CutsMatchesToLimit` tests; `RegionFilterOptionsBuilderOneOptionPerValue`; `RegionFilterBarMarkupNameShownAsText` | builder files, `RegionFilterOptionsBuilderTests.cs`, `RegionFilterBarTests.cs` |
+| AC15 | the `…CutsMatchesToLimit` tests; `RegionFilterOptionsBuilderOneOptionPerValue`; `RegionFilterBarMarkupNameShownAsText`; retained memory, written by the Tester in step 6: `ProfileViewBuilderFilteredBalanceHoldsNoState`, `ProfileViewBuilderFilteredEfficiencyHoldsNoState`, `ProfileViewBuilderFilteredEconomicsHoldsNoState` (filter set, values offered, view held: state and tick are collected), `RegionEfficiencyFilterAfterUpdateKeepsNoEarlierOptions` | builder files, `RegionFilterOptionsBuilderTests.cs`, `RegionFilterBarTests.cs`, `ProfileViewBuilderTests.cs`, `RegionEfficiencyFilterTests.cs` |
 | AC16 | manual: the Tester, measurement on a Release build in a scratch worktree (step 6, group G3); the Reviewer compares the area documents with the reported figures (step 8) | — |
 | AC17 | `RegionEfficiencyFilterFailedReadShowsReloadText` | `RegionEfficiencyFilterTests.cs` |
 | AC18 | `RegionEfficiencyFilterChangeReadsOnce` (unheld: one more read; held: none), `RegionEfficiencyFilterTypingReadsNothing`; `RouteFilterFieldEmptiesWhileChoiceIsHandled` | `RegionEfficiencyFilterTests.cs`, `RouteFilterFieldTests.cs` |
 
 ## Approach
 
-**Read.** A choice builds a new `RegionFilter` (keys only) that travels in `RegionPageRequest`, as the workforce cell does; `PageReader` is unchanged. The builders collect all rows as today, compute every sum and every option from all of them, then keep the matching rows, count them and cut to 500. An empty set of a field lets everything pass; values of a field are alternatives, fields combine. The table of islands keeps the islands `ListsIsland` accepts.
+**Read.** A choice builds a new `RegionFilter` (keys only) that travels in `RegionPageRequest`, as the workforce cell does; `PageReader` is unchanged. `DataPageBase.ReadAgainAsideAsync` marks the next read of the page to run through `Task.Run`, as `ReadGroupsAsync` does (fact 11), held profile or not; a new address clears the mark. The one call of the reader in `ReadOnceAsync` moves into a private helper that takes the mark, so that method does not grow. Every other read stays on the circuit, which keeps fact 5. The builders collect all rows as today, compute every sum and every option from all of them, then keep the matching rows, count them and cut to 500. An empty set of a field lets everything pass; values of a field are alternatives, fields combine. The table of islands keeps the islands `ListsIsland` accepts.
 
 **View.** `RowCount` becomes the matching rows before the cut. The new `Filter` of each view says whether the read was filtered, the rows without a filter, and the options. Everything shown about the result (tables, cut line, text without a match, status message) comes from the view, never from the choices, which gives E6. `NoBalance` now depends on `Filter.TotalCount` being 0, not on `Rows.Count`.
 
-**Options.** The view holds them unordered with both names; `Arrange(language)` orders them and appends keys. The arranging and refreshing code moves out of `TradeRouteOptionsBuilder` (`Arrange`, `EqualNames`, `WithKey`, with the key texts of islands and goods) and `TradeRouteFilter` (`Replace`) into the internal `RouteFilterOptionLists`, used by both pages; the trade routes behavior and its tests stay. Statuses keep the order of `BalanceStatus` and are offered with 0 too. The options of the balance are its listed goods; of the other two, all goods and all islands with entries.
+**Options.** The view holds them as finished lists, never as a query over the tick or the accumulators, unordered and with both names; `Arrange(language)` orders them and appends keys. The arranging and refreshing code moves out of `TradeRouteOptionsBuilder` (`Arrange`, `EqualNames`, `WithKey`, with the key texts of islands and goods) and `TradeRouteFilter` (`Replace`) into the internal `RouteFilterOptionLists`, used by both pages; the trade routes behavior and its tests stay. Statuses keep the order of `BalanceStatus` and are offered with 0 too. The options of the balance are its listed goods; of the other two, all goods and all islands with entries.
 
-**Page.** `FilteredRegionPageBase` is the shared home of the page state: the choices, the current `RegionFilter` (one instance until the next choice), `RegionRequest` with it, `ApplyFilterAsync` (new filter, then `ReadAgainAsync`) and `ClearDetails`, which clears both for every new address. `RegionFilterBar` is the shared home of the markup: the fields with options (`Status`, `Goods`, `Islands`, in this order; a field without options is absent), `Reset filters` while a choice is set, and the visually hidden `role="status"` element. It arranges the options when their instance or the language changes and then refreshes the names of the choices. Input ids: `status-filter`, `good-filter`, `island-filter`. Each page renders it with `@key` on its `AddressKey`, so typed text goes with the address (fact 5).
+**Page.** `FilteredRegionPageBase` is the shared home of the page state: the choices, the current `RegionFilter` (one instance until the next choice), `RegionRequest` with it, `ApplyFilterAsync` (new filter, then `ReadAgainAsideAsync`) and `ClearDetails`, which clears both for every new address. `RegionFilterBar` is the shared home of the markup: the fields with options (`Status`, `Goods`, `Islands`, in this order; a field without options is absent), `Reset filters` while a choice is set, and the visually hidden `role="status"` element. It arranges the options when their instance or the language changes and then refreshes the names of the choices. Input ids: `status-filter`, `good-filter`, `island-filter`. Each page renders it with `@key` on its `AddressKey`, so typed text goes with the address (fact 5).
 
 **Field.** `ChooseAsync` and `RemoveAsync` start `ChosenChanged`, then empty or focus the field, then await the started call, so a waiting read delays neither and its exception is still seen. The trade routes callback completes at once, so nothing changes there. `HidesCount` leaves the number out of the options (goods on the balance). `RouteCount` keeps its name; its documentation says "routes or rows".
 
@@ -69,7 +71,7 @@ Early draft PR: no
 2. **Filtering the 500 rows the page holds**, as the trade routes page does (record 0139) — no read; misses rows past the cut, against S6.
 3. **All rows in the view, cut on rendering** — no read per change; up to 524,288 rows per tab, against record 0074.
 4. **Offered values read only when a field is first used** — a smaller view for idle tabs; needs a read before the list opens (spec, *Open questions*).
-5. **Neutral names for `RouteFilterField` and its types** — clearer; churn in the trade routes page and its tests.
+5. **The read of a filter change on the circuit**, as the workforce page — less code; the page freezes during a database read, against E6.
 
 More: record 0149.
 
@@ -136,6 +138,7 @@ Group G2, in `Censio.Server`:
 - `public abstract class FilteredRegionPageBase : RegionPageBase`
   - `protected RegionFilterChoices Choices { get; }`
   - `protected Task ApplyFilterAsync()`
+- `DataPageBase`: `protected Task ReadAgainAsideAsync()`
 - `RouteFilterField<TKey>`: `public bool HidesCount { get; set; }`
 - `PageNames`: `public static string FilteredGoods(int listed, int total, UiLanguage language)` and `public static string FilteredRows(int listed, int total, UiLanguage language)`, the text of E1 when nothing is listed
 - `UiTexts`: `public required string NoFilteredGood { get; init; }`, `public required string NoFilteredRow { get; init; }`, `public required string FilteredGoodsFormat { get; init; }`, `public required string FilteredGoodsOneFormat { get; init; }`, `public required string FilteredRowsFormat { get; init; }`, `public required string FilteredRowsOneFormat { get; init; }`, with their real texts in the skeleton
@@ -144,7 +147,7 @@ The skeleton's bar renders nothing, and the three pages keep their base class un
 
 ## Test files
 
-All in `tests/Censio.Server.Tests/`. New: `RegionBalanceBuilderFilterTests.cs`, `RegionEfficiencyBuilderFilterTests.cs`, `RegionEconomicsBuilderFilterTests.cs`, `RegionFilterOptionsTests.cs`, `RegionFilterOptionsBuilderTests.cs`, `RegionFilterBarTests.cs`, `RegionBalanceFilterTests.cs`, `RegionEfficiencyFilterTests.cs`, `RegionEconomicsFilterTests.cs`. Extended: those of `RouteFilterField`, `PageNames`, `UiTexts`. Opening a field and choosing an option by name is one shared helper in `PageTestHost.cs` for the three page files, modeled on `OpenAsync` and `ChooseAsync` of `TradeRoutesFilterTests`.
+All in `tests/Censio.Server.Tests/`. New: `RegionBalanceBuilderFilterTests.cs`, `RegionEfficiencyBuilderFilterTests.cs`, `RegionEconomicsBuilderFilterTests.cs`, `RegionFilterOptionsTests.cs`, `RegionFilterOptionsBuilderTests.cs`, `RegionFilterBarTests.cs`, `RegionBalanceFilterTests.cs`, `RegionEfficiencyFilterTests.cs`, `RegionEconomicsFilterTests.cs`. Extended: those of `RouteFilterField`, `PageNames`, `UiTexts`, `ProfileViewBuilder`. `RegionEfficiencyProbe.cs`: the real page that also gives its shown view, as `GoodsSearchProbe`; the test of the earlier options follows `GoodsSearchResultAfterListKeepsNoEarlierView`, its extra render included. Opening a field and choosing an option by name is one shared helper in `PageTestHost.cs` for the three page files, modeled on `OpenAsync` and `ChooseAsync` of `TradeRoutesFilterTests`.
 
 Existing test code that calls a changed signature: none (the present `Build` overloads stay). A page test that counts elements the bar adds is adapted by the Tester.
 
@@ -164,7 +167,7 @@ Files no unit test can cover: none.
 
 All by the Dev, in group G3, after the Tester's measurement.
 
-- `docs/areas/web-filters.md`: field behavior by link to *Filters* of `web-trade-routes.md`, stating only what differs (any instead of all, statuses, no number on the balance's goods, focus). Then N2 to N8, the three measured figures per page, and that every new address clears the filters, another session of the same region included.
+- `docs/areas/web-filters.md`: field behavior by link to *Filters* of `web-trade-routes.md`, stating only what differs (any instead of all, statuses, no number on the balance's goods, focus). Then N2 to N8, the measured figures per page (build, search, view, open tab after the first render and after two live updates), that a filter change reads off the circuit, and that every new address clears the filters, another session of the same region included.
 - `web-balance.md`, `web-efficiency.md`, `web-economics.md`: the bar in "Top to bottom"; *Order and rows* (`<n>` counts the matching rows, the 500 are chosen among them); *Texts*; *Limits and errors* (what the view keeps, "keeps at most 500 rows plus …", "Names and icons are resolved for the kept rows only", when the build runs: also once per filter change; the measured cost replaced); a link to record 0149; "filters … not offered" removed from the efficiency's and economics' *Not here*.
 - `web-pages.md`, *Reads and memory*: the sentence on what each page keeps names the offered values with a link. The document is at its limit (4,969 words by the check's count): not more than 15 words added.
 - `web-ui.md`: the focus-ring exception, and the list of documents that hold page texts.
@@ -173,6 +176,7 @@ All by the Dev, in group G3, after the Tester's measurement.
 - `docs/USER_GUIDE.md`, English and German: the entries *Goods balance*, *Efficiency*, *Economics*: the fields, any of several values, all rows searched, reload clears; the difference to *Trade routes*.
 - `README.md`, *Region analysis*, English and German: "filtered by status, good and island".
 - `.squad/project.md` (+6 words), written by the orchestrator from the Dev's text: *Logging and showing external data* names `RegionFilterBar`, `RegionFilterOptionsBuilder`, `FilteredRegionPageBase` and links web-filters; *Network exposure* links web-filters.
+- `docs/UNIT_TESTS.md` (Test doubles +20 words), by the Tester: `RegionEfficiencyProbe`.
 - `docs/ARCHITECTURE.md`: none; it says nothing about filters.
 
 ## Architecture check
@@ -189,6 +193,17 @@ Blazor renders names and typed text as text. The pages and builders log nothing.
 ## Decision records
 
 - `docs/decisions/0149-region-pages-filtered-by-a-read-before-the-row-limit.md` (Proposed)
+
+## Challenge
+
+- M1 (a blocking read of a profile that is not held): accepted. A filter change reads off the circuit (*Approach*, *Read*; fact 11), so E6 and AC12 stay as they are, and the two tests of AC12 use a source that blocks its caller. `RouteFilterFieldEmptiesWhileChoiceIsHandled` stays: it tests the field alone with a pending callback, which the page now really gives it. The workforce page is unchanged.
+- m1 (even goods in the fixture): accepted. Task 8 gives every good a delta that lists it and reports the number of offered goods.
+
+## Security review
+
+- B1 (no test of what a page retains): accepted. Four tests in the AC15 row; *Options* now demands finished lists.
+- B2 (memory of an open tab not measured): accepted. Task 8 measures a rendered tab per page after the first render and after two live updates, by the method of `web-trade-routes.md`, *Memory*; the figure of the view alone stays, labelled.
+- N1 (wording of the accepted risks): applied verbatim to record 0149.
 
 ## Out of scope / follow-ups
 

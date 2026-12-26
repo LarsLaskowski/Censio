@@ -43,7 +43,10 @@ changes a sum. The rules are in [web-filters](../areas/web-filters.md).
 - The reason of 0139 weighs less here: the profile being played is normally held, so a change normally reads no database.
 - Accepted risks, beyond those of the pages so far: near the contract's bound a load and a live update cost more, because
   every offered good is named, counted and ordered; each open tab keeps the offered values; each typed text searches all
-  of them; and each filter change of an unheld profile takes its turn at the gate. The numbers of tabs, changes and
-  searches are not limited; restricting who reaches the port is the remedy. The measured cost is in the area document.
+  of them; and each filter change costs a build of the region, ungated for a held profile and behind the gate for any
+  other, one read at a time per page. The numbers of tabs, changes and searches are not limited; restricting who reaches
+  the port is the remedy. The measured cost is in the area document.
+- The read of a filter change runs off the circuit's thread, because a database read blocks its thread: the page shows the
+  choice and answers input meanwhile. Loads and live updates read as before.
 - A read that fails after a filter change loses the filter with the reload.
 - Revisit if a region of normal size makes a filter change noticeably slow.
