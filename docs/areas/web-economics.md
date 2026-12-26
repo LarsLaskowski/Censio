@@ -19,7 +19,8 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
   them ([`web-pages.md`](web-pages.md), *Addresses*).
 - The island list of a region links to it: after `All regions` / `Alle Regionen`, ` · ` and the links `Goods balance` /
   `Warenbilanz` and `Efficiency` / `Effizienz`, comes ` · ` and the link `Economics` / `Wirtschaft` to the economics of the
-  region's smallest session. The navigation has no entry of the page and the page has no `Delete history` button.
+  region's smallest session. The region's group in the navigation
+  has an entry of the page ([`web-ui.md`](web-ui.md), *Frame*); the page has no `Delete history` button.
 - Top to bottom: the heading `Economics` / `Wirtschaft` (tab title `Censio – Economics` / `Censio – Wirtschaft`); the line
   `<region> · <profile>` with the region's name as a link to its island list, the profile as the island detail shows it; the
   Companion banner and the as-of line of the profile's latest tick; the region total line; the table of islands; the table of

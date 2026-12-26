@@ -213,4 +213,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0145](0145-chart-legend-drawn-by-the-page-in-every-loading-state.md) | The chart legend is the page's own, shown while the chart loads too | Accepted | 2026-12-24 |
 | [0146](0146-charts-start-on-the-game-time-axis-without-time-labels.md) | The charts start on the game-time axis, without time labels and with the runs of an older savegame as they fall | Accepted | 2026-12-25 |
 | [0147](0147-island-overview-chart-last-on-the-page.md) | The overview chart of the island page stands last, after the trade routes | Accepted | 2026-12-25 |
+| [0148](0148-region-groups-of-the-navigation-fed-by-the-pages-read.md) | The region groups of the navigation are fed by the page's own read | Accepted | 2026-12-25 |
 <!-- project:end index -->

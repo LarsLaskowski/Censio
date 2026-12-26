@@ -308,3 +308,21 @@
     margin: 0;
     padding: 4px 16px;
 }
+
+.censio-frame .censio-nav-region-name {
+    padding-inline-start: 52px;
+    border: 0;
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+}
+
+.censio-frame .censio-nav-region-entry {
+    padding-inline-start: 68px;
+}
+
+.censio-frame .censio-nav-region .mud-nav-link-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

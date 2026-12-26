@@ -1,0 +1,24 @@
+@foreach (var region in PageNames.OrderRegions(Groups.Regions, region => region, Language))
+{
+    var isOpen = Groups.IsOpen(region);
+
+    <div @key="region.SessionGuids[0]" class="censio-nav-region">
+        <button type="button" class="mud-nav-link censio-nav-region-name" aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => Groups.Toggle(region)">
+            <span class="mud-nav-link-text">@PageNames.RegionText(region, Groups.Regions, Language)</span>
+            <MudIcon Icon="@(isOpen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" />
+        </button>
+        @if (isOpen)
+        {
+            foreach (var entry in EntriesOf(region))
+            {
+                var isMarked = Groups.IsMarked(region, entry.Page);
+
+                <div class="mud-nav-item">
+                    <a class="@(isMarked ? "mud-nav-link censio-nav-region-entry active" : "mud-nav-link censio-nav-region-entry")" href="@entry.Address" aria-current="@(isMarked ? "page" : null)">
+                        <span class="mud-nav-link-text">@entry.Text</span>
+                    </a>
+                </div>
+            }
+        }
+    </div>
+}

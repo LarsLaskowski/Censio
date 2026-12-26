@@ -3,14 +3,9 @@ namespace Censio.Server;
 /// <summary>
 /// A region as a page shows it.
 /// </summary>
-public sealed class RegionView
+public sealed class RegionView : INamedRegion
 {
     #region Properties
-
-    /// <summary>
-    /// Gets the region GUID.
-    /// </summary>
-    public required int RegionGuid { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether the region is a session without a catalog region.
@@ -23,11 +18,6 @@ public sealed class RegionView
     public required IReadOnlyList<int> SessionGuids { get; init; }
 
     /// <summary>
-    /// Gets the name.
-    /// </summary>
-    public required ShownName Name { get; init; }
-
-    /// <summary>
     /// Gets the islands.
     /// </summary>
     public required IReadOnlyList<IslandView> Islands { get; init; }
@@ -38,4 +28,14 @@ public sealed class RegionView
     public required KeyFigures? Figures { get; init; }
 
     #endregion // Properties
+
+    #region INamedRegion
+
+    /// <inheritdoc />
+    public required int RegionGuid { get; init; }
+
+    /// <inheritdoc />
+    public required ShownName Name { get; init; }
+
+    #endregion // INamedRegion
 }

@@ -224,6 +224,12 @@ public partial class IslandDetail
     protected override object AddressKey => ValueTuple.Create(Profile, Session, Island, Area, ChartChoice.Range);
 
     /// <inheritdoc />
+    protected override object PageKey => ValueTuple.Create(Profile, Session, Island, Area);
+
+    /// <inheritdoc />
+    protected override int? NavigationSession => SessionOf(Session);
+
+    /// <inheritdoc />
     protected override PageMode ResolveTarget(out Guid profileId, out IslandKey? island)
     {
         island = null;
