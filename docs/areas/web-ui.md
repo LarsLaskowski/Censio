@@ -140,8 +140,8 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
   bar in the app bar text colour. It replaces MudBlazor's own focus tint, which reaches only 1.05:1 on the app bar.
   It is defined in `wwwroot/css/censio.css` for everything inside the frame.
 - The search field of the goods search ([`web-goods.md`](web-goods.md), *Layout*) and the filter fields of the trade routes
-  page ([`web-trade-routes.md`](web-trade-routes.md), *Filters*) are the exception: MudBlazor removes the outline from their
-  inputs, and the field's own frame turns 2 px wide in the primary colour instead.
+  page ([`web-trade-routes.md`](web-trade-routes.md), *Filters*) and of the balance, efficiency and economics pages
+  ([`web-filters.md`](web-filters.md)) are the exception: MudBlazor removes the outline from their inputs, and the field's own frame turns 2 px wide in the primary colour instead.
 
 ### Motion
 
@@ -193,7 +193,7 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 The texts come from a table of the application itself (`UiTexts`); the web UI creates no culture and uses no resource
 files or request localization, so both languages render in the Docker image, which runs without culture data
 ([record 0072](../decisions/0072-web-ui-texts-from-an-own-table-without-culture-data.md)). A new page or UI text adds
-its English and German text there and to this table, the start page's included; the texts of the data pages are in [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-workforce.md`](web-workforce.md), [`web-goods.md`](web-goods.md) and [`web-trade-routes.md`](web-trade-routes.md), and
+its English and German text there and to this table, the start page's included; the texts of the data pages are in [`web-pages.md`](web-pages.md), [`web-balance.md`](web-balance.md), [`web-efficiency.md`](web-efficiency.md), [`web-economics.md`](web-economics.md), [`web-filters.md`](web-filters.md), [`web-workforce.md`](web-workforce.md), [`web-goods.md`](web-goods.md) and [`web-trade-routes.md`](web-trade-routes.md), and
 those of the charts in [`web-charts.md`](web-charts.md).
 
 ### Resources

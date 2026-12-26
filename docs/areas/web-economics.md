@@ -23,8 +23,9 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
   has an entry of the page ([`web-ui.md`](web-ui.md), *Frame*); the page has no `Delete history` button.
 - Top to bottom: the heading `Economics` / `Wirtschaft` (tab title `Censio – Economics` / `Censio – Wirtschaft`); the line
   `<region> · <profile>` with the region's name as a link to its island list, the profile as the island detail shows it; the
-  Companion banner and the as-of line of the profile's latest tick; the region total line; the table of islands; the table of
-  goods; then, for a cut table, the line of *Order and rows*, or one text of *Texts* instead of the line and the tables.
+  Companion banner and the as-of line of the profile's latest tick; the region total line; the filter fields
+  ([`web-filters.md`](web-filters.md)); the table of islands; the table of goods; then, for a cut table, the line of *Order
+  and rows*, or one text of *Texts* instead of the line, fields and tables.
 - While the page shows no figures (loading, no data, a failed read, not found) its heading and tab title are
   `Regions` / `Regionen`, as on the other data pages.
 
@@ -68,7 +69,8 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
 ### Table of islands and region total
 
 - The columns of the table of islands are `Island`, `Maintenance`, `Income`, `Profit` (German `Insel`, `Unterhalt`,
-  `Einkommen`, `Gewinn`), one row per island of the region with entries in the latest tick. The island's name links to the
+  `Einkommen`, `Gewinn`), one row per island of the region with entries in the latest tick that the island filter lets through
+  ([`web-filters.md`](web-filters.md)); the good filter changes no sum. The island's name links to the
   island detail.
 - Each figure is the sum of that column over all rows of the island's goods, the rows beyond the 500 shown included.
   Maintenance and profit are summed in 64 bits, so no sum overflows; the profit sum is the sum of the game's profits. The
@@ -84,9 +86,9 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
 - The rows are ordered by profit, the lowest (the largest loss) first. Ties are ordered by the island's name, then the good's
   name (both as shown, ordinal, letter case ignored), then the island key (session GUID, island ID, area index), then the
   product GUID.
-- At most 500 rows show. The 500 are chosen by profit, island key and product GUID, without the names, so both languages show
+- At most 500 rows show, of those that pass the filters ([`web-filters.md`](web-filters.md)). The 500 are chosen by profit, island key and product GUID, without the names, so both languages show
   the same rows; they are then shown in the order above. More than 500 rows add the line `Showing 500 of <n> rows.` /
-  `500 von <n> Zeilen angezeigt.` after the table of goods, `<n>` all rows of the region.
+  `500 von <n> Zeilen angezeigt.` after the table of goods, `<n>` the rows that pass the filters.
 - The islands are ordered by their profit sum, the lowest first, then by the island's name as shown (ordinal, letter case
   ignored), then by island key.
 
@@ -97,7 +99,8 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
 | a region none of whose islands has entries in the latest tick | `No values for this region in the latest tick.` | `Keine Werte für diese Region im letzten Tick.` |
 | a loading page, a failed read, a profile without data, an address that names nothing | the texts of [`web-pages.md`](web-pages.md), *Texts of a page that shows no figures*, and `Not found.` / `Nicht gefunden.` | as there |
 
-- The first text replaces the total line and the tables and keeps the heading `Economics` / `Wirtschaft`; those of the last row
+- The filter texts are in [`web-filters.md`](web-filters.md), *Texts*.
+- The first text replaces the total line, fields and tables and keeps the heading `Economics` / `Wirtschaft`; those of the last row
   keep `Regions` / `Regionen`. A malformed profile or session, an unknown profile and a session of no region of the profile
   are not found; the address is not echoed. Every name is shown as text, never as markup.
 - The other texts of the page: `Economics` / `Wirtschaft`, `Maintenance` / `Unterhalt`, `Income` / `Einkommen`, `Profit` /
@@ -117,18 +120,16 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
   and memory*). The reader and the view builder build the economics only for a page that asks, naming a session, so every
   other page's view holds none.
 - The view is built in one pass over the region's first entries of the latest tick and keeps at most 500 rows plus one set of
-  sums per island of the region and one for the region; the entries not kept are dropped when the build returns, and the view
-  holds no reference to the profile state or to the latest tick. Names and icons are resolved for the kept rows only.
-- Cost of the build: on the largest tick the contract's bounds allow (256 islands in one region, 524,288 entries, no
-  catalog), building the economics took a median of 66.7 ms and allocated 66,426,864 bytes (63.3 MiB) per run when all
-  entries are distinct goods, and 59.7 ms and 66,422,080 bytes (63.3 MiB) when all islands carry the same 2,048 goods
-  (Release, .NET 11, upper median of 10 runs after a warm-up, measured once in a throwaway test); for comparison the
-  efficiency took 133.2 ms and 125.9 MiB, and 107.7 ms and 125.8 MiB ([`web-efficiency.md`](web-efficiency.md), *Limits and
-  errors*).
-- The build runs once per read of the page: at every load, and on every stored tick, catalog or icon of its profile while
-  the page is open, one read at a time per page. Reads of a held profile are not gated, so open economics pages build at
+  sums per island of the region and one for the region, and the values its filter fields offer
+  ([`web-filters.md`](web-filters.md), *Memory*); the entries not kept are dropped when the build returns, and the view holds
+  no reference to the profile state or to the latest tick. Names and icons are resolved for the kept rows and for the offered
+  goods and islands.
+- The cost of the build and of an open tab at the contract's bounds is in [`web-filters.md`](web-filters.md), *Measured
+  cost*.
+- The build runs once per read of the page: at every load and filter change, and on every stored tick, catalog or icon of
+  its profile while the page is open, one read at a time per page. Reads of a held profile are not gated, so open economics pages build at
   the same time, and the number of pages and loads is not limited ([`web-pages.md`](web-pages.md), *Reads and memory*).
-  Accepted risk, as on the efficiency: anyone who reaches the server can make it pay the cost above once per load while the
+  Accepted risk, as on the efficiency: anyone who reaches the server can make it pay that cost once per load while the
   profile's latest tick is that large; restricting who reaches the port is the remedy (`SECURITY.md`).
 - A page shown for one region never shows another region's tables under its address: the shown view is dropped before a read
   for another region's address, and a view that does not hold the address's session shows `Not found.`.
@@ -140,11 +141,12 @@ addresses, number formats, the as-of line and banner and the texts of a page tha
 
 - [`decisions/0125-region-economics-on-a-page-of-its-own-with-the-games-profit-summed.md`](../decisions/0125-region-economics-on-a-page-of-its-own-with-the-games-profit-summed.md) — the economics on a page of its own, one table of goods over the region, the game's profit summed and never recomputed, the sums over all rows.
 - [`decisions/0124-region-efficiency-on-a-page-of-its-own-from-the-latest-ticks-first-entries.md`](../decisions/0124-region-efficiency-on-a-page-of-its-own-from-the-latest-ticks-first-entries.md) — the region page the economics follows.
+- [`decisions/0149-region-pages-filtered-by-a-read-before-the-row-limit.md`](../decisions/0149-region-pages-filtered-by-a-read-before-the-row-limit.md) — the filters travel in the page's read, before the 500 limit.
 - [`decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md`](../decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md) — pages keep only derived views and read unheld profiles one at a time.
 
 ## Not here
 
 - The frame, the other data pages, number and time formats, addresses and the as-of line and banner: [`web-pages.md`](web-pages.md), [`web-ui.md`](web-ui.md).
 - The efficiency of a region: [`web-efficiency.md`](web-efficiency.md); the workforce of a region: [`web-workforce.md`](web-workforce.md); the good's charts: [`web-charts.md`](web-charts.md).
-- Profit over time, currency conversion, recipes and production chains (the catalog holds none), sorting by column, filters,
-  alerts and a building sum per island: not offered.
+- Profit over time, currency conversion, recipes and production chains (the catalog holds none), sorting by column, alerts and
+  a building sum per island: not offered.

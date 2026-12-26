@@ -22,8 +22,8 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
   ([`web-ui.md`](web-ui.md), *Frame*); the page has no `Delete history` button.
 - Top to bottom: the heading `Goods balance` / `Warenbilanz` (tab title `Censio – Goods balance` / `Censio – Warenbilanz`);
   the line `<region> · <profile>` with the region's name as a link to its island list, the profile as the island detail
-  shows it; the Companion banner and the as-of line of the profile's latest tick; then the table or one text of
-  *Texts* below.
+  shows it; the Companion banner and the as-of line of the profile's latest tick; then the filter fields
+  ([`web-filters.md`](web-filters.md)) and the table, or one text of *Texts* instead of both.
 - While the page shows no figures (loading, no data, a failed read, not found) its heading and tab title are
   `Regions` / `Regionen`, as on the other data pages.
 
@@ -71,9 +71,9 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 - The rows are ordered by status (`Deficit`, `Coverable`, `Surplus`), within a status by rounded region delta (the most
   negative first for `Deficit`, otherwise the largest first), then by shown name (ordinal, letter case ignored), then by
   product GUID.
-- At most 500 rows show. The 500 are chosen by status, rounded region delta and product GUID, without the name, so the
-  same goods show in both languages; they are then shown in the order above. More than 500 listed goods add the line
-  `Showing 500 of <n> goods.` / `500 von <n> Waren angezeigt.` after the table, `<n>` the listed goods.
+- At most 500 rows show, of the goods that pass the filters ([`web-filters.md`](web-filters.md)). The 500 are chosen by status, rounded region delta and product GUID, without the name, so the
+  same goods show in both languages; they are then shown in the order above. More than 500 such goods add the line
+  `Showing 500 of <n> goods.` / `500 von <n> Waren angezeigt.` after the table, `<n>` the goods that pass the filters.
 
 ### Texts
 
@@ -86,6 +86,7 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 - The texts replace the table and keep the heading `Goods balance` / `Warenbilanz`, except those of the last row, which
   keep `Regions` / `Regionen`. A malformed profile or session, an unknown profile and a session of no region of the profile
   are not found; the address is not echoed. Every name is shown as text, never as markup.
+- The filter texts are in [`web-filters.md`](web-filters.md), *Texts*.
 - The other texts of the page: `Goods balance` / `Warenbilanz`, `Status`, `Islands in deficit` / `Inseln im Defizit`,
   `Islands in surplus` / `Inseln im Überschuss`, `Deficit` / `Defizit`, `Coverable` / `Ausgleichbar`, `Surplus` /
   `Überschuss`, `+<n> more` / `+<n> weitere`; they live in `UiTexts` ([`web-ui.md`](web-ui.md), *Texts*).
@@ -108,17 +109,16 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
   and memory*). The reader and the view builder build the balance only for a page that asks, naming a session, so every
   other page's view holds none.
 - The view is built in one pass over the region's entries of the latest tick and keeps at most 500 rows with at most 10
-  islands in each of their two cells and the counts before those limits; the sums of the goods not kept are dropped when the
-  build returns, and the view holds no reference to the profile state or to the latest tick. The view's memory is bounded by
-  these limits plus the region's islands it names.
-- Cost of the build: on the largest tick the contract's bounds allow (256 islands in one region, 524,288 entries, all of
-  them distinct goods), building the balance took a median of 209 ms and allocated 226,118,880 bytes (215.6 MiB) per run
-  (Release, .NET 11, median of 10 runs after a warm-up, measured once in a throwaway test; a tick whose islands all carry
-  the same 2,048 goods took 83 ms and 67.4 MiB).
-- The build runs once per read of the page: at every load, and on every stored tick, catalog or icon of its profile while
-  the page is open, one read at a time per page. Reads of a held profile are not gated, so open balance pages build at the
+  islands in each of their two cells and the counts before those limits, plus the values its filter fields offer
+  ([`web-filters.md`](web-filters.md), *Memory*); the sums of the goods not kept are dropped when the build returns, and the
+  view holds no reference to the profile state or to the latest tick. The view's memory is bounded by these limits plus the
+  region's islands it names.
+- The cost of the build and of an open tab at the contract's bounds is in [`web-filters.md`](web-filters.md), *Measured
+  cost*.
+- The build runs once per read of the page: at every load and filter change, and on every stored tick, catalog or icon of
+  its profile while the page is open, one read at a time per page. Reads of a held profile are not gated, so open balance pages build at the
   same time, and the number of pages and loads is not limited, like the icon requests of [`web-pages.md`](web-pages.md)
-  (*Reads and memory*). Accepted risk: anyone who reaches the server can make it pay the cost above once per load while
+  (*Reads and memory*). Accepted risk: anyone who reaches the server can make it pay that cost once per load while
   the profile's latest tick is that large; the tick's size is set by the Companion with the token, and restricting who
   reaches the port is the remedy (`SECURITY.md`).
 - A page shown for one region never shows another region's table under its address: the shown view is dropped before a read
@@ -131,6 +131,7 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 
 - [`decisions/0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md`](../decisions/0122-region-goods-balance-on-a-page-of-its-own-from-raw-sums-of-the-latest-tick.md) — the balance on a page of its own, from raw sums of the latest tick rounded once.
 - [`decisions/0073-islands-grouped-by-the-catalog-region-of-their-session.md`](../decisions/0073-islands-grouped-by-the-catalog-region-of-their-session.md) — islands are grouped by the catalog region of their session.
+- [`decisions/0149-region-pages-filtered-by-a-read-before-the-row-limit.md`](../decisions/0149-region-pages-filtered-by-a-read-before-the-row-limit.md) — the filters travel in the page's read, before the 500 limit.
 - [`decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md`](../decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md) — pages keep only derived views and read unheld profiles one at a time.
 
 ## Not here

@@ -120,10 +120,11 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
 
 - A malformed profile or good segment and an unknown profile show `Not found.`; a profile without data, a loading read and a
   failed read show the texts of [`web-pages.md`](web-pages.md), with the heading `Regions` / `Regionen`.
-- **Memory.** Only this page keeps the goods: its view holds one item per distinct good of the latest tick (at most 524,288,
+- **Memory.** This page keeps a list of goods: its view holds one item per distinct good of the latest tick (at most 524,288,
   [`contract.md`](contract.md), *Bounds*), two shown names each, and the selected good's rows (at most 256, one per island). It
   holds no reference to the profile state or the tick, and the page references no view other than the one it shows. The reader and the view builder build the goods only when a page asks (a
-  request), so the view of every other page keeps none. The view is built once per read, so on each stored tick of the profile
+  request), so no other page keeps this list; the balance, efficiency and economics pages keep the goods their filter
+  fields offer ([`web-filters.md`](web-filters.md), *Memory*). The view is built once per read, so on each stored tick of the profile
   for each open page, and is kept for as long as the tab is open.
 - **Measured cost.** .NET 11, Release, median of 10 runs after a warm-up, a throwaway test outside the repository, no catalog
   (every name is a fallback), the kept memory by `GC.GetTotalMemory(true)` with the view held minus without it:
