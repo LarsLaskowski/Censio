@@ -1,6 +1,6 @@
 # 0150: The game-time axis draws the points in the order received, with a fixed gap at every jump
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Area:** web-charts
 - **Source:** Issue #371
