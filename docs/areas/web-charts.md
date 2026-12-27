@@ -103,34 +103,38 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
 
 ### Game-time axis
 
-- On `Game time` each point sits at its game time, the Unix epoch plus its milliseconds as a `DateTime` (game times from
-  -62,135,596,800,000 to 253,402,300,799,999 ms have a place, others none). The game time is read as milliseconds of game
-  time ([`protocol.md`](../protocol.md), *Timestamp*, confirmed at 1x speed); the tooltip's game time and the 15-minute rule depend on that unit.
+- On `Game time` the first drawn point lies at the Unix epoch as a `DateTime`, and each further one a step after the one
+  before it (*Gaps*). Only game times from -62,135,596,800,000 to 253,402,300,799,999 ms have a place. The game time is
+  read as milliseconds of game time ([`protocol.md`](../protocol.md), *Timestamp*, confirmed at 1x speed); the tooltip's
+  game time, the 15-minute rule and the 3-hour limit depend on that unit.
 - **Which points.** A tick or hour in which no island holds an entry (the tick the game sends after a load, `No data yet`
   of [`pipe.md`](pipe.md), whose game time can be far below the others) and a point whose game time has no place are left
   out, so they never stretch the axis; on `Real time` such a tick stays a point without values. Every other point without a
-  value stays a break on both axes. Points are drawn in game-time order, whatever their receive times; points of equal game
-  time lie at the same place and the tooltip names the first.
-- **An hourly mean** sits at its largest game time and joins the next point unless more than 15 minutes of game time pass
-  between its largest game time and the next point's smallest.
-- **Gaps.** A pause of the game leaves no gap. A line breaks only where a value is missing or more than 15 minutes of game
-  time pass between two points; the rule compares the places of the points, never the raw numbers, so no game time wraps it.
-  A pause of 15 minutes of game time exactly does not break.
+  value stays a break on both axes. Points are drawn in the order received (an hour before the ticks of its hour,
+  [`history.md`](history.md)); of points at the same place the tooltip names the first.
+- **An hourly mean** joined to the point before it lies the difference of their largest game times after it, at most 3
+  hours. It joins the next point unless the game time jumps back or more than 15 minutes pass from its largest game time
+  to the next point's smallest.
+- **Gaps.** A pause of the game leaves no gap. A line breaks where a value is missing, where the game time is lower than
+  the point's before (a jump back), or where more than 15 minutes of game time pass between two points. At a jump back or
+  forward the later point lies 15 minutes of axis after the earlier one, whatever the real distance; otherwise it lies the
+  difference of the game times further on, at most 3 hours. The rule compares the mapped game times, never the raw numbers,
+  so no game time wraps it. A rise of exactly 15 minutes does not break.
 - **Labels.** The time axis carries no labels and no guide lines of its own: MudBlazor 9.17.0 writes time labels only
   through a `DateTime` format, which wraps at 24 hours and with days at a month, so the format is empty (`''`) and its axis
   group stays empty; it draws no vertical grid lines on either axis. The value axis keeps its horizontal grid lines as on
   `Real time`. Reading a time needs the tooltip, which names the real time and the game time
   ([record 0090](../decisions/0090-game-time-axis-places-points-without-time-labels.md)).
-- **After an older savegame.** Where the game time goes back, as after loading an older savegame, the points of both runs
-  are still drawn in game-time order, so the newest points need not be at the right end. Where the runs cover the same game
-  time, their points alternate in one line, which zigzags if the values differ. Where they do not (a savegame from before
-  the oldest point of the range), the runs stand apart, the new one on the left, with an empty stretch as wide as the game
-  time between them, and the chart can be mostly empty. On `Last 7 days` and `All`, an hour with ticks of both runs is one
-  mean of both at its largest game time, and because its smallest is the other run's, a line can be drawn across the empty
-  stretch. `Real time` shows the runs one after the other (such an hour is a mean of both there too).
+- **After an older savegame.** Each jump back starts a new section. The sections stand in the order received with a short
+  gap between them, the current one at the right end; returning to the newer savegame is a jump forward, also a short gap.
+  On `Last 7 days` and `All`, an hour that holds the end of one run and the start of an older one is one mean, joined to
+  the earlier run's hours; the following hour starts a new section when its largest game time is lower than that mean's.
+  A jump back the hourly means do not reveal leaves no gap. Ticks of two playthroughs received at the same time
+  alternate in the order received, and the chart is not readable on this axis.
 - **Limit of a folded hour.** The smallest game time of a folded hour covers all its folded ticks, a no-entry tick included,
   so it can be that tick's; on `All` such an hour then joins the point before it, because the rule measures from the
-  earlier point's largest game time to this hour's smallest. A break the player expects there may not show.
+  earlier point's largest game time to this hour's smallest. A break the player expects there may not show; the hour lies
+  at its true distance, up to 3 hours.
 
 ### States of a chart
 
@@ -294,9 +298,10 @@ trend read, which the reader does not see, is shown as a failed read and logs no
 - [`decisions/0087-chart-reads-aggregate-per-point-bounded-in-parts-with-a-product-index.md`](../decisions/0087-chart-reads-aggregate-per-point-bounded-in-parts-with-a-product-index.md) — the reads aggregate per point, read the newest 2,880 points in parts and use an index of tick entries by good.
 - [`decisions/0088-charts-show-the-day-up-to-the-latest-tick-with-gaps-after-15-minutes.md`](../decisions/0088-charts-show-the-day-up-to-the-latest-tick-with-gaps-after-15-minutes.md) — the default range is the day up to the latest tick, and a line breaks after 15 minutes without a point.
 - [`decisions/0089-chart-ranges-wide-ones-as-hourly-means-read-at-request.md`](../decisions/0089-chart-ranges-wide-ones-as-hourly-means-read-at-request.md) — four ranges kept in the browser; the wide ones show hourly means computed when read, and a new tick reads only the newest hour.
-- [`decisions/0090-game-time-axis-places-points-without-time-labels.md`](../decisions/0090-game-time-axis-places-points-without-time-labels.md) — the game-time axis places points at their game time without time labels.
+- [`decisions/0090-game-time-axis-places-points-without-time-labels.md`](../decisions/0090-game-time-axis-places-points-without-time-labels.md) — the game-time axis has no time labels.
 - [`decisions/0145-chart-legend-drawn-by-the-page-in-every-loading-state.md`](../decisions/0145-chart-legend-drawn-by-the-page-in-every-loading-state.md) — the page draws the chart legend itself, under the loading text as under the drawn chart.
-- [`decisions/0146-charts-start-on-the-game-time-axis-without-time-labels.md`](../decisions/0146-charts-start-on-the-game-time-axis-without-time-labels.md) — the charts start on the game-time axis, without time labels and with the runs of an older savegame as they fall.
+- [`decisions/0146-charts-start-on-the-game-time-axis-without-time-labels.md`](../decisions/0146-charts-start-on-the-game-time-axis-without-time-labels.md) — the charts start on the game-time axis, without time labels.
+- [`decisions/0150-game-time-axis-draws-points-in-received-order-with-a-fixed-gap.md`](../decisions/0150-game-time-axis-draws-points-in-received-order-with-a-fixed-gap.md) — game-time points stand in the order received, a fixed gap at every jump.
 
 ## Not here
 
