@@ -127,7 +127,8 @@ application rely on it.
   those islands, each a link to its island's page, separated by `, `, each island once, in station order; the shown
   island is never among them. A good a station repeats names a route and an island once. After three routes the line `and <n> more` / `und <n> weitere` follows.
   A good in deficit that no route delivers shows `No route` / `Keine Route` without an error or warning colour; the cell of
-  any other good is empty.
+  any other good is empty. A good with several rows in deficit fills the cell, `No route` included, in the first of them
+  only.
 - A last column `Delivered to` / `Geliefert an` follows `Delivered by`, present and absent under the same condition. Its cell, whatever
   the good's balance, names each route that takes the good, in the lines, order, limit, names and links of `Delivered by`,
   with `to` / `nach` and the other islands of the route that unload the good; a route no other island of which unloads it shows its name alone. The
@@ -175,9 +176,8 @@ application rely on it.
   that stop at its island only, with the distinct goods of each and one item per distinct good of them, and references to stops of those routes, for `Delivered by` of each good in deficit and for
   `Delivered to` of each shown good, so no name is copied. The routes and the islands named in both come together to at most
   the goods the set loads and unloads (116,508, reached with two routes), because each stands for a different entry of the
-  set. The shown `Delivered to` cells stay within that number, as a good shows its routes once; the shown `Delivered by`
-  cells are not bounded by it, because a good in deficit that the tick lists more than once repeats them in every row
-  ([issue 366](https://github.com/LarsLaskowski/Censio/issues/366)). Every other page's view holds no route;
+  set. The shown cells of both columns stay within that number, as each column shows a good's routes once, however often
+  the tick lists it. Every other page's view holds no route;
   every view holds one number per island. The page renders each name and separator as a text of its own, so its render
   tree grows with the stations, with the goods of each route, with the named islands and with the links. An open page holds one address per known island
   it has linked, shared by all its links, until it shows another profile or island: at most the islands its profile has had
