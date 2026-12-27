@@ -30,7 +30,8 @@ never makes a jump.
 - S3: Given the player returns to the newer savegame afterwards (500:00, then 20:00, then 502:00), when they open the
   chart, then the three stretches stand in that order, and the jump forward is a short gap too.
 - S4: Given `Last 7 days` or `All` and an hour with ticks of both runs, when the player opens the chart, then the hour is
-  one mean, as today, in its place between the hours before and after it, and no line crosses an empty stretch.
+  one mean, as today, in its place between the hours before and after it, and the line to it is at most 3 hours of axis
+  long, however far apart the runs are.
 - S5: Given a range in which the game time never goes back and never jumps ahead by more than 15 minutes between two
   points, when the player opens the chart, then it looks as it does today, pauses of the game included.
 - S6: Given an open chart on `Game time`, when the first tick with values after the load arrives, then it appears at the
@@ -51,6 +52,9 @@ never makes a jump.
   empty stretch wider than the gap.
 - E7: A tick that arrives late for an hour already folded can stand beside that hour's mean with a lower game time: it may
   be drawn as a section of its own until the next retention run folds it.
+- E8: A folded hour in which the game was started: its smallest game time is that of the tick without entries the game
+  sends after a load, often close to 0. The hour is joined to the point before it, as today, and lies at its true
+  distance up to the 3 hours of AC5.
 
 ## Non-functional requirements
 
@@ -70,13 +74,15 @@ never makes a jump.
   one's smallest), every line is interrupted and the later point lies 15 minutes of axis after the earlier one (S3, E4,
   N1).
 - AC4: Between two joined points the distance on the axis is the difference of their game times; an equal game time gives
-  the same place, exactly 15 minutes do not interrupt, and a pause of the game leaves no gap (S5, E3).
-- AC5: An hourly mean whose smallest and largest game time lie more than 10 hours apart, and which is joined to the point
-  before it, lies 1 hour of axis after that point instead of at its distance in game time (S4).
+  the same place, exactly 15 minutes do not interrupt, and a pause of the game leaves no gap (S5, E3). AC5 is the only exception.
+- AC5: An hourly mean joined to the point before it lies at the difference of their largest game times after that point,
+  but at most 3 hours of axis after it. So after an hour ending at 20:00, an hour from 20:02 to 28:20 lies 3 hours further
+  on, and an hour whose smallest game time is 19 seconds and whose largest is 20:20 lies 20 minutes further on (S4, E8).
 - AC6: On `Last 7 days` and `All`, an hour that holds the end of one run and the start of an older one is one mean, joined
-  to the earlier run's hours, and the following hour of the current run starts a new section (S4, E5).
+  to the earlier run's hours. The following hour starts a new section when its largest game time is lower than the mixed
+  hour's; otherwise it follows AC3 to AC5 (S4, E5).
 - AC7: The tooltip of each point shows that point's own real time, values and game time, also when a point of another
-  section has the same game time (S7).
+  section has the same game time. Of points at the same place (E3) it names the first, as today (S7, E3).
 - AC8: Game times at both ends of the accepted range, alternating over a full chart of 2,880 points, give a chart without
   an exception (E6).
 - AC9: The user guide, English and German, says that after loading an older savegame `Game time` shows the runs one after
@@ -107,9 +113,10 @@ never makes a jump.
   recording shows it; in the one with two loads the game time continued after the second. The feature does not depend on
   it: it reacts to game times that go back, whatever the cause, and without such points S5 holds. Tests use made-up ticks.
   A recording of such a load would confirm the case and belongs in `protocol.md` when one exists.
-- Why 10 hours in AC5? Answered: (Lead) one real hour cannot hold that much play. The recordings show at most about 2.3
-  times real time (280,700 ms in a tick of about 120 s), so the limit leaves a wide margin. A smaller jump inside an
-  hour is drawn at its distance, at most 10 hours.
+- Why 3 hours in AC5? Answered: (Lead) a joined hour starts at most 15 minutes after the point before it, and at the
+  fastest rate in the recordings, about 2.4 times real time, one real hour holds about 2.4 hours of game time. The true
+  distance is then at most about 2.65 hours, so the limit leaves ordinary play alone. That the game never runs faster is
+  unverified; if it does, such an hour is only drawn a little closer.
 
 ## Area documents
 
@@ -117,3 +124,15 @@ never makes a jump.
   the hour with ticks of two runs; replaces the paragraph *After an older savegame* and the sentences on game-time order
   and placement. The document has 4,942 of its 5,000 words: if the new text does not fit, the section moves to a new
   document `web-game-time-axis.md`.
+
+## Challenge
+
+- Major 1, the 10-hour limit of AC5 lets a line of more than 8 hours through: accepted. AC5 now limits the distance to 3
+  hours, not the spread of the hour; S4, AC4 and the open question follow, and AC5 names the forward jump as an example.
+- Minor 1, a folded hour with a game start was misplaced: accepted. The new limit never places a point farther away than
+  its true distance and ignores the smallest game time; E8 and the second example of AC5 cover it.
+- Minor 2, AC6 contradicts E5: accepted. AC6 has the condition, and E5 is its other case.
+- Minor 3, AC7 cannot hold for points at the same place: accepted. AC7 keeps today's rule that the tooltip names the first.
+- Minor 4, name the records: accepted. Record 0090 is released (since v0.4.0): a new record names it under *Supersedes*
+  and amends its placement by game time and the width of an outage's gap; its decision against time labels stands. Record
+  0146 is in no release: it is edited in place (title and index row, option 4, the consequence on the follow-up issue).
