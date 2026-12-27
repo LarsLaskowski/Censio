@@ -158,3 +158,63 @@ stays interrupted, only the gap's width is fixed.
 ## Out of scope / follow-ups
 
 As in the spec. No follow-up issue: a recording of an older savegame being loaded is welcome, but nothing waits for it.
+
+## Challenge notes
+
+Plan challenge, issue #371, head 684a949. The plan holds up: it builds what the spec asks for, and I found no major objection. Two minor notes follow for the Dev and Tester.
+
+**Checked and confirmed**
+- **Facts 1, 2, 4 and 6:** confirmed in `/home/user/Censio/src/Censio.Server/TrendSeriesBuilder.cs:73-121, 216-242` and `/home/user/Censio/src/Censio.Server/Components/TrendChart.razor.cs:200-210, 356-381`. A search over `src` and `tests` finds no other callers.
+- **Fact 3:** the order and the cap are kept in `TrendWindow.Extend`.
+- **Fact 5:** confirmed in the MudBlazor v9.17.0 source, `TimeSeries.razor.cs`, `ApplyLabelRounding`. Without `TimeLabelSpacingRoundingPadSeries`, only the label offset changes. The axis minimum and maximum stay at the data, so starting at `DateTime.UnixEpoch` is not visible.
+- **Fact 9:** each of the four latest tags (v1.0.0 to v1.2.0) holds exactly one of the records 0090 and 0146. That fits 0090 being released and 0146 not.
+- **Placement:** a joined point never has a lower game time than the one before it, so places never go backwards. The total span is bounded, so no place can overflow.
+- **Existing tests:** the list of tests to adapt is complete for `TrendSeriesBuilderTests.cs`. The game-axis tests in `TrendChartTests.cs`, `GoodTrendTests.cs` and `IslandDetailTests.cs` check tooltip texts, labels and the chosen axis, not absolute places.
+- **Not run:** I did not run the build or the tests. Fact 8 (*Analyzer gate*) is not rechecked. Fact 10 stays unverified, as the plan says.
+
+**Minor objections**
+
+1. **minor (Tester, AC6): the planned input does not test the first half of the criterion.**
+   - AC6 says the mixed hour is "joined to the earlier run's hours". The plan's AC6 input starts with the mixed hour itself ("an hour ending at 500:10 with smallest 20:00"), so no earlier hour exists to join it to.
+   - Instruction: put an hour of the earlier run before the mixed hour in both cases, for example one whose largest game time is 499:20. Assert that the line to the mixed hour is not interrupted and that the mixed hour lies the difference of the two largest game times further on (50 minutes in this example, under the 3-hour limit).
+   - Why minor: the AC5 row "19 s to 20:20 after 20:00" already catches a build that measures the jump back from the smallest game time. Only the test for this criterion is incomplete.
+
+2. **minor (Dev): some sentences become untrue that the plan does not name.** After the change, a point's place is no longer its mapped game time, but these texts still say so:
+   - `/home/user/Censio/src/Censio.Server/TrendSeriesBuilder.cs:87-91`: the summary of `GameAxisTime`, "Maps a game time in milliseconds to its place on the game-time axis". Say that it gives the game time as a `DateTime`, or `null` outside its range, and that the place comes from `PlaceOnGameAxis`.
+   - `/home/user/Censio/src/Censio.Server/TrendSeriesBuilder.cs:110`: the summary of `BreaksBeforeInGameTime`, "the places are compared, never the raw game times". Say that the mapped game times are compared, and add the jump back.
+   - `/home/user/Censio/docs/areas/web-charts.md:117`, in *Gaps*: "the rule compares the places of the points, never the raw numbers, so no game time wraps it". Reword it the same way when you edit that bullet.
+   - Why minor: these are wording changes in files the plan already edits, with no effect on behavior.
+
+## Security notes
+
+Security plan review, issue #371, `specs/feature-371-game-time-axis/` (`spec.md` and `plan.md`), head 684a949.
+
+I reviewed by reading `TrendSeriesBuilder.cs`, `TrendChart.razor.cs`, `TrendPoint.cs`, `TrendWindow.cs`, record 0150 and `docs/areas/web-charts.md` (*Game-time axis*). I ran no build, test or measurement.
+
+**Tier and areas**
+- `standard` is right. The change creates, alters or removes no security control: no route, token, escaping, path or permission.
+- The one listed area, logging and showing external data, is complete. The plan touches no parser, contract, SQL, log call, dependency or build file.
+
+**External input: game times are any `long` the Companion sends**
+- **Out of range:** `IsOnGameAxis` stays the filter, so values outside `DateTime`, including `long.MinValue` and `long.MaxValue`, get no place. `BreaksBeforeInGameTime` falls back to the point's own game time when `FirstGameTime` has no place.
+- **Overflow:** two accepted game times differ by at most about 3.2e14 ms (about 3.2e18 ticks). That fits in a `long`, so neither the difference nor its conversion to ticks can wrap before the 3-hour limit applies. The new "lower than" test is a plain comparison.
+- **Places:** a joined point never steps backwards, because a lower game time always interrupts. Steps are 0 to 3 hours for joined points and exactly 15 minutes for interrupted ones. At 2,880 points the span is under 360 days from the Unix epoch, far from both ends of `DateTime`.
+- **Less exposure than today:** accepted game times can currently stretch the axis over about 10,000 years, where the 365-day label step gives thousands of label intervals. After the change `LabelSpacing` always finds a step with at most 8 intervals.
+- **Cost:** placement is one linear pass over a view already capped at 2,880 points. There is at most one added break point per drawn point and line, as today. Nothing new is retained beyond the drawn chart.
+- **AC8** pins the extremes through the real chart component, starting from each end.
+
+**Output**
+- Tooltip text still comes from the point itself through the render tree (`RenderTooltip`), and the game-time label format stays empty. No external text reaches markup.
+- Using one placement for series and tooltip removes the risk of the two disagreeing. The halfway break point shares no place with a real point, so it cannot take over a tooltip.
+
+**Findings**
+
+Blocking: none.
+
+[NON-BLOCKING] `src/Censio.Server/Components/TrendChart.razor.cs:376` and `:422-424`: `CreateDrawn` can throw on an empty point set. This exists today and the plan does not cause it. I found it by reading and did not reproduce it.
+- **Sequence:** a chart is drawn on `Real time` from read A, whose points with values all have game times outside `DateTime`. Read B, with valid game times, arrives and waits for the browser's offset. The user then switches to `Game time`.
+- **Effect:** `_hasNoValues` is computed for B, but line 424 redraws A. `pointsByTime` is empty, so `Keys.Min()` throws in `OnParametersSet`, which would end that viewer's circuit.
+- **Reach:** it needs out-of-range game times from a sender that `/ingest` accepts, plus that timing. No data is exposed.
+- **Smallest fix:** in the redraw branch of `OnParametersSet`, set `_drawn = null` when `HoldsNoValue(drawn.Read.View!, Axis)` is true, instead of calling `CreateDrawn`.
+
+Recommendation: issue
