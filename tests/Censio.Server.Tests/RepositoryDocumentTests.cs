@@ -32,7 +32,7 @@ public sealed class RepositoryDocumentTests
                                                                           "The period counts real time on both axes.",
                                                                           "A line is interrupted, never drawn to zero, where a value is missing or more than 15 minutes of the time of the chosen axis pass.",
                                                                           "Hovering a point shows its time and values, on `Game time` also its game time, which is not the play time the game shows for a savegame.",
-                                                                          "After you load an older savegame, `Game time` orders the points by game time: the two runs can mix or stand apart with an empty stretch, and the newest points need not be at the right end; `Real time` shows the runs one after the other."
+                                                                          "After you load an older savegame, `Game time` shows the runs one after the other with a short gap between them and the current one at the right end; the width of a gap on this axis does not tell how much game time is missing."
                                                                       }
                                                                   ],
                                                                   [
@@ -43,7 +43,7 @@ public sealed class RepositoryDocumentTests
                                                                           "Der Zeitraum zählt auf beiden Achsen die Echtzeit.",
                                                                           "Eine Linie wird unterbrochen, nie auf null gezogen, wo ein Wert fehlt oder mehr als 15 Minuten in der Zeit der gewählten Achse vergehen.",
                                                                           "Über einen Punkt zu fahren zeigt seine Zeit und Werte, auf `Spielzeit` auch seine Spielzeit; sie ist nicht die gespielte Zeit, die das Spiel für einen Spielstand zeigt.",
-                                                                          "Nach dem Laden eines älteren Spielstands ordnet `Spielzeit` die Punkte nach der Spielzeit: Die beiden Durchläufe können sich mischen oder mit einer leeren Strecke dazwischen stehen, und die neuesten Punkte müssen nicht am rechten Ende liegen; `Echtzeit` zeigt die Durchläufe nacheinander.",
+                                                                          "Nach dem Laden eines älteren Spielstands zeigt `Spielzeit` die Durchläufe nacheinander mit einer kurzen Lücke dazwischen und den aktuellen am rechten Ende; die Breite einer Lücke auf dieser Achse sagt nicht, wie viel Spielzeit fehlt.",
                                                                           "(`Letzte Stunde`, `Letzte 24 Stunden`, `Letzte 7 Tage`, `Gesamt`)"
                                                                       }
                                                                   ]
@@ -99,6 +99,7 @@ public sealed class RepositoryDocumentTests
     /// <param name="sentences">The sentences the part has to hold</param>
     [TestMethod]
     [TestCategory("AC5")]
+    [TestCategory("AC9")]
     [DynamicData(nameof(TimeAxisSentences))]
     public void UserGuideDescribesTimeAxesInBothLanguages(bool isGerman, string[] sentences)
     {

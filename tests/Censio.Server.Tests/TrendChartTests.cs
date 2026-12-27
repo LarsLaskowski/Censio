@@ -596,6 +596,104 @@ public sealed partial class TrendChartTests
     }
 
     /// <summary>
+    /// On an open chart on the game-time axis, a tick that arrives after a jump back is drawn at the right end, and its
+    /// tooltip names it.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task TrendChartGameAxisNewTickAfterJumpBackIsRightmost()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        TrendPoint[] first = [GamePoint(1_800_000_000, 0, 1), GamePoint(72_000_000, 2, 2)];
+        var chart = RenderChart(host, UiLanguage.English, TrendKind.Good, CreateRead(TrendSeriesBuilderTests.GameView(first)), null, 1, axis: ChartAxis.GameTime);
+
+        await chart.WaitForAssertionAsync(() => Assert.HasCount(6, chart.FindAll(PointSelector), "The first read should be drawn"), PageTestHost.WaitBound);
+
+        chart.Render(parameters => parameters.Add(component => component.Read, CreateRead(TrendSeriesBuilderTests.GameView([.. first, GamePoint(72_120_000, 4, 3)])))
+                                             .Add(component => component.ReadNumber, 2));
+
+        await chart.WaitForAssertionAsync(() => Assert.HasCount(9, chart.FindAll(PointSelector), "The new tick should be drawn"), PageTestHost.WaitBound);
+
+        // Act
+        await chart.FindAll(PointSelector).MaxBy(PlaceAcross)!.TriggerEventAsync("onmouseover", new MouseEventArgs());
+
+        // Assert
+        var tooltip = chart.Find(".mud-charts-tooltip").TextContent;
+
+        Assert.Contains("Production: 3.00", tooltip, $"The rightmost point should be the tick received last, but the tooltip holds '{tooltip}'");
+    }
+
+    /// <summary>
+    /// The tooltip of a point names that point, also when a point of another section has the same game time; of two points
+    /// at the same place it names the first.
+    /// </summary>
+    /// <param name="pointIndex">The index of the hovered point of the first line, in the order received</param>
+    /// <param name="expectedLines">The lines the tooltip holds, joined by <c>|</c></param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    [DataRow(1, "2026-11-13 11:02 UTC|Game time 11:00|Production: 2.00|Consumption: 2.00|Delta: +2.00")]
+    [DataRow(3, "2026-11-13 11:06 UTC|Game time 11:00|Production: 4.00|Consumption: 4.00|Delta: +4.00")]
+    [DataRow(4, "2026-11-13 11:06 UTC|Game time 11:00|Production: 4.00|Consumption: 4.00|Delta: +4.00")]
+    public async Task TrendChartGameAxisTooltipNamesPointOfItsSection(int pointIndex, string expectedLines)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        var view = TrendSeriesBuilderTests.GameView(GamePoint(39_000_000, 0, 1),
+                                                    GamePoint(39_600_000, 2, 2),
+                                                    GamePoint(39_720_000, 4, 3),
+                                                    GamePoint(39_600_000, 6, 4),
+                                                    GamePoint(39_600_000, 8, 5),
+                                                    GamePoint(39_660_000, 10, 6));
+        var chart = RenderChart(host, UiLanguage.English, TrendKind.Good, CreateRead(view), null, 1, axis: ChartAxis.GameTime);
+
+        await chart.WaitForAssertionAsync(() => Assert.HasCount(18, chart.FindAll(PointSelector), "The chart should be drawn with three lines of six points"), PageTestHost.WaitBound);
+
+        // Act
+        await chart.FindAll(PointSelector)[pointIndex].TriggerEventAsync("onmouseover", new MouseEventArgs());
+
+        // Assert
+        var lines = chart.Find(".mud-charts-tooltip").QuerySelectorAll("text").Select(line => line.TextContent).ToList();
+
+        Assert.AreSequenceEqual(expectedLines.Split('|'), lines, "The tooltip should name the hovered point's own real time, game time and values");
+    }
+
+    /// <summary>
+    /// A full chart of game times that alternate between the ends of the accepted range is drawn, each point after the one
+    /// received before it.
+    /// </summary>
+    /// <param name="first">The game time of the first tick</param>
+    /// <param name="second">The game time of the second tick</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC8")]
+    [DataRow(-62_135_596_800_000L, 253_402_300_799_999L)]
+    [DataRow(253_402_300_799_999L, -62_135_596_800_000L)]
+    public async Task TrendChartGameAxisAlternatingExtremesIsDrawn(long first, long second)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        const int count = 2_880;
+        var view = TrendSeriesBuilderTests.GameView([.. Enumerable.Range(0, count).Select(index => GamePoint(index % 2 == 0 ? first : second, 2 * index, 1))]);
+
+        // Act
+        var chart = RenderChart(host, UiLanguage.English, TrendKind.Good, CreateRead(view), null, 1, axis: ChartAxis.GameTime);
+
+        // Assert
+        await chart.WaitForAssertionAsync(() => Assert.HasCount(1, chart.FindAll(ChartSelector), "The chart should be drawn"), PageTestHost.WaitBound);
+
+        var places = chart.FindAll(PointSelector).Take(count).Select(PlaceAcross).ToList();
+
+        Assert.HasCount(count, places, "Every point of the first line should be drawn");
+        Assert.IsTrue(places.Zip(places.Skip(1)).All(pair => pair.First < pair.Second), "Each point should lie to the right of the one received before it");
+    }
+
+    /// <summary>
     /// Gives the background colours of legend markers, in their order.
     /// </summary>
     /// <param name="markers">The markers</param>
@@ -613,6 +711,34 @@ public sealed partial class TrendChartTests
     internal static List<string> LegendNames(IElement legend)
     {
         return [.. legend.QuerySelectorAll(".censio-legend-item").Select(item => item.TextContent.Trim())];
+    }
+
+    /// <summary>
+    /// Gives the horizontal place of a hover point of the drawn chart.
+    /// </summary>
+    /// <param name="point">The hover point</param>
+    /// <returns>The place</returns>
+    private static double PlaceAcross(IElement point)
+    {
+        return double.Parse(point.GetAttribute("cx")!, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Creates a tick with a game time and the same value on every line.
+    /// </summary>
+    /// <param name="gameTime">The game time</param>
+    /// <param name="minutes">The receive time in minutes after the first point of the charts</param>
+    /// <param name="value">The value</param>
+    /// <returns>The point</returns>
+    private static TrendPoint GamePoint(long gameTime, int minutes, double value)
+    {
+        return new TrendPoint
+               {
+                   Time = _start.AddMinutes(minutes),
+                   IsHourly = false,
+                   Values = [value, value, value],
+                   GameTime = gameTime
+               };
     }
 
     /// <summary>
