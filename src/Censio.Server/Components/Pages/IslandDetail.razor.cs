@@ -184,13 +184,13 @@ public partial class IslandDetail
     }
 
     /// <summary>
-    /// Finds the first row of each good in the order of the view.
+    /// Finds the first row of each good among the given rows, in their order.
     /// </summary>
-    /// <param name="view">The view</param>
-    /// <returns>The rows</returns>
-    private static HashSet<GoodRow> FirstRows(ProfileView view)
+    /// <param name="rows">The rows</param>
+    /// <returns>The first rows</returns>
+    private static HashSet<GoodRow> FirstRows(IEnumerable<GoodRow> rows)
     {
-        return new HashSet<GoodRow>(view.Rows.GroupBy(row => row.ProductGuid).Select(group => group.First()), ReferenceEqualityComparer.Instance);
+        return new HashSet<GoodRow>(rows.GroupBy(row => row.ProductGuid).Select(group => group.First()), ReferenceEqualityComparer.Instance);
     }
 
     /// <summary>
