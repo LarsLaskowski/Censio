@@ -52,7 +52,8 @@ else if (View is { } detail)
             @{
                 var trends = _sparklines.HeldFor(SparklineKey(detail));
                 var isTrendsFailed = _sparklines.IsFailedFor(SparklineKey(detail));
-                var firstRows = FirstRows(detail);
+                var firstRows = FirstRows(detail.Rows);
+                var firstDeficitRows = FirstRows(detail.Rows.Where(row => row.IsInDeficit));
             }
             @foreach (var row in OrderedRows(detail))
             {
@@ -75,7 +76,7 @@ else if (View is { } detail)
                     @if (deliveries is not null)
                     {
                         <td>
-                            @if (row.IsInDeficit)
+                            @if (firstDeficitRows.Contains(row))
                             {
                                 <DeliveryCell ProfileId="detail.ProfileId" Addresses="AddressesFor(detail)" Deliveries="deliveries.GetValueOrDefault(row.ProductGuid) ?? []" Language="Language" Texts="Texts" />
                             }

@@ -32,7 +32,9 @@ other islands where they unload it, independent of the balance and empty without
 
 - The view keeps its bound: both columns together name at most as many routes and islands as the set has loaded and unloaded
   goods, because each stands for a different one of them. Stops and names stay shared.
-- A tick may list a good more than once, and each entry is a row. The new column shows a good's routes in its first row only, so
-  the shown cells keep the bound too; `Delivered by` repeats them in every row, which stays an issue of its own.
+- A tick may list a good more than once, and each entry is a row. Each column shows a good's routes once, so the shown cells
+  keep the bound too: the new column in the good's first row, `Delivered by` in its first row in deficit (issue #366), because
+  the good's first row may have no deficit, and its routes would then show nowhere.
 - The link says that a route is set up to load the good, never how much it takes; amounts are issue #349.
-- Two columns that differ in when they are filled: an empty `Delivered by` means no deficit, an empty `Delivered to` no route.
+- Two columns that differ in when they are filled: an empty `Delivered by` means no deficit, an empty `Delivered to` no
+  route; in a further row of the same good, either may only mean that an earlier row names the routes.

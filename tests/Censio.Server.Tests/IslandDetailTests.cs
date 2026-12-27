@@ -2153,7 +2153,7 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
-    /// A good listed twice shows the routes that take it away in its first row only, while the deliveries stay in both.
+    /// A good listed twice shows the routes that take it away and the routes that deliver it in its first row only.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
@@ -2176,7 +2176,123 @@ public sealed class IslandDetailTests
         await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
 
         Assert.AreSequenceEqual(PageTestHost.Expect("Takes to Far", string.Empty), GoodsColumn(page, 1), "Only the first row of the good should name the taking route");
-        Assert.AreSequenceEqual(PageTestHost.Expect("Brings from Far north", "Brings from Far north"), GoodsColumn(page, 2), "Both rows should name the delivering route");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Brings from Far north", string.Empty), GoodsColumn(page, 2), "Only the first row of the good should name the delivering route");
+    }
+
+    /// <summary>
+    /// A good listed in several rows in deficit names the routes that deliver it in the first of them only.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IslandDetailDeliveredByOnlyInFirstDeficitRowOfGood()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host,
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Brings", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Brings from Far north", string.Empty, string.Empty), GoodsColumn(page, 2), "Only the first row in deficit should name the delivering route");
+    }
+
+    /// <summary>
+    /// A good whose first row is not in deficit names the delivering routes in its first row in deficit, and every other
+    /// row of the good leaves the cell empty.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task IslandDetailDeliveredBySkipsRowsWithoutDeficit()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host,
+                                   PageTestHost.Entry(1001, 3f, 0f, 3f, 1, 100f),
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1001, 2f, 0f, 2f, 1, 100f),
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(1, "Brings", 0, CreateStation(Session, 2, [1001], []), CreateStation(Session, 1, [], [1001])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect(string.Empty, "Brings from Far north", string.Empty, string.Empty), GoodsColumn(page, 2), "The first row in deficit should name the delivering route");
+    }
+
+    /// <summary>
+    /// A repeated good in deficit that no route delivers says so in its first row in deficit only.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="cell">The text of the first cell</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(UiLanguage.English, "No route")]
+    [DataRow(UiLanguage.German, "Keine Route")]
+    public async Task IslandDetailRepeatedGoodWithoutRouteShowsTextOnce(UiLanguage language, string cell)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host, PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f), PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10));
+
+        // Act
+        var page = RenderIsland(host, language);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("h2#trade-routes").Count == 1, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect(cell, string.Empty), GoodsColumn(page, 2), "Only the first row in deficit should say that no route delivers the good");
+    }
+
+    /// <summary>
+    /// Several repeated goods each name their routes once in each of the two columns, so the links of both columns stay
+    /// within the goods the set loads and unloads.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task IslandDetailRepeatedGoodsStayWithinGoodsOfSet()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreNeighboursAsync(host,
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1002, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1002, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1001, 1f, 2f, -1f, 1, 100f),
+                                   PageTestHost.Entry(1002, 1f, 2f, -1f, 1, 100f));
+        await host.StoreRoutesAsync(_profile,
+                                    _latestTick.AddSeconds(10),
+                                    CreateRoute(1, "Brings", 0, CreateStation(Session, 2, [1001, 1002], []), CreateStation(Session, 1, [], [1001, 1002])),
+                                    CreateRoute(2, "Takes", 0, CreateStation(Session, 1, [1001, 1002], []), CreateStation(OtherSession, 1, [], [1001, 1002])));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("Brings from Far north", string.Empty, string.Empty, "Brings from Far north", string.Empty, string.Empty), GoodsColumn(page, 2), "Each good should name its delivering route once");
+        Assert.AreSequenceEqual(PageTestHost.Expect("Takes to Far", string.Empty, string.Empty, "Takes to Far", string.Empty, string.Empty), GoodsColumn(page, 1), "Each good should name its taking route once");
+        Assert.HasCount(8, page.FindAll("table")[0].QuerySelectorAll("tbody td:nth-last-child(-n+2) a"), "Both columns together should link at most the goods the set loads and unloads");
     }
 
     /// <summary>
