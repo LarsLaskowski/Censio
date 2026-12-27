@@ -195,23 +195,161 @@ public sealed class TrendSeriesBuilderTests
     }
 
     /// <summary>
-    /// On the game-time axis the points are drawn in game-time order at the game time, the Unix epoch plus its milliseconds,
-    /// whatever their receive times; points of one game time keep their order.
+    /// On the game-time axis the points are drawn in the order of the view, so a run after a jump back, and the newer run
+    /// after a return to it, stand in the order they were received.
     /// </summary>
     [TestMethod]
-    [TestCategory("AC3")]
-    public void TrendSeriesBuilderGameAxisPlacesPointsInGameOrder()
+    [TestCategory("AC1")]
+    public void TrendSeriesBuilderGameAxisKeepsReceivedOrder()
     {
         // Arrange
-        var view = GameView(GameTick(3_000, 1), GameTick(1_000, 2), GameTick(2_000, 3), GameTick(2_000, 4));
+        var view = GameView(GameTick(1_800_000_000, 1), GameTick(72_000_000, 2), GameTick(1_807_200_000, 3));
 
         // Act
         var series = TrendSeriesBuilder.Build(view, _lineNames, 0, ChartAxis.GameTime);
 
         // Assert
-        var expected = new[] { $"{Stamp(1_000)} 2 True", $"{Stamp(2_000)} 3 True", $"{Stamp(2_000)} 4 True", $"{Stamp(3_000)} 1 True" };
+        string[] expected = ["0 1", "break", "900000 2", "break", "1800000 3"];
 
-        Assert.AreSequenceEqual(expected, series[0].Data.Points.Select(DescribeChartPoint), "The points should lie at their game time in game-time order, equal game times in their order");
+        Assert.AreSequenceEqual(expected, DescribeGameLine(series[0]), "The three stretches should stand in the order received, each 15 minutes of axis after the one before");
+    }
+
+    /// <summary>
+    /// At a jump back every line is interrupted and the first point after it lies 15 minutes of axis after the point before
+    /// it, however far or little the game time went back; the next point is joined again.
+    /// </summary>
+    /// <param name="earlierGameTime">The game time before the jump back</param>
+    /// <param name="laterGameTime">The game time after it</param>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(1_800_000_000L, 72_000_000L)]
+    [DataRow(1_800_000_000L, 1_799_940_000L)]
+    [DataRow(1_800_000_000L, 1_799_999_999L)]
+    public void TrendSeriesBuilderGameAxisJumpBackLeavesFixedGap(long earlierGameTime, long laterGameTime)
+    {
+        // Arrange
+        var view = GameView(GameTick(earlierGameTime, 1), GameTick(laterGameTime, 2), GameTick(laterGameTime + 60_000, 3));
+
+        // Act
+        var series = TrendSeriesBuilder.Build(view, _lineNames, 0, ChartAxis.GameTime);
+
+        // Assert
+        string[] expected = ["0 1", "break", "900000 2", "960000 3"];
+
+        foreach (var line in series)
+        {
+            Assert.AreSequenceEqual(expected, DescribeGameLine(line), $"{line.Name} should break at the jump back and go on 15 minutes of axis further");
+
+            var breakPlace = (DateTime)line.Data.Points[1].X!;
+
+            Assert.IsGreaterThan(DateTime.UnixEpoch, breakPlace, $"The break of {line.Name} should share no place with the point before the gap");
+            Assert.IsLessThan(DateTime.UnixEpoch.AddMinutes(15), breakPlace, $"The break of {line.Name} should share no place with the point after the gap");
+        }
+    }
+
+    /// <summary>
+    /// Where the game time rises by more than 15 minutes, from the earlier point's largest to the later one's smallest,
+    /// every line is interrupted and the later point lies 15 minutes of axis after the earlier one.
+    /// </summary>
+    /// <param name="laterFirstGameTime">The smallest game time of a later hourly mean, or <c>null</c> for a tick</param>
+    /// <param name="laterGameTime">The game time of the later point</param>
+    [TestMethod]
+    [TestCategory("AC3")]
+    [DataRow(null, 1_900_001L)]
+    [DataRow(null, 1_801_000_000L)]
+    [DataRow(1_960_000L, 5_000_000L)]
+    public void TrendSeriesBuilderGameAxisJumpForwardLeavesFixedGap(long? laterFirstGameTime, long laterGameTime)
+    {
+        // Arrange
+        var later = laterFirstGameTime is { } first ? GameHourly(first, laterGameTime, 2) : GameTick(laterGameTime, 2);
+        var view = GameView(GameTick(1_000_000, 1), later);
+
+        // Act
+        var series = TrendSeriesBuilder.Build(view, _lineNames, 0, ChartAxis.GameTime);
+
+        // Assert
+        string[] expected = ["0 1", "break", "900000 2"];
+
+        foreach (var line in series)
+        {
+            Assert.AreSequenceEqual(expected, DescribeGameLine(line), $"{line.Name} should break at the jump forward and go on 15 minutes of axis further");
+        }
+    }
+
+    /// <summary>
+    /// Between two joined points the distance on the axis is the difference of their game times: a pause of receive time
+    /// leaves no gap, exactly 15 minutes do not interrupt, and an equal game time gives the same place.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public void TrendSeriesBuilderGameAxisJoinedPointsKeepGameTimeDistance()
+    {
+        // Arrange
+        var view = GameView(GameTick(1_000_000, 1, _firstHour),
+                            GameTick(1_120_000, 2, _firstHour.AddMinutes(18)),
+                            GameTick(2_020_000, 3, _firstHour.AddMinutes(20)),
+                            GameTick(2_020_000, 4, _firstHour.AddMinutes(22)));
+
+        // Act
+        var series = TrendSeriesBuilder.Build(view, _lineNames, 0, ChartAxis.GameTime);
+
+        // Assert
+        string[] expected = ["0 1", "120000 2", "1020000 3", "1020000 4"];
+
+        Assert.AreSequenceEqual(expected, DescribeGameLine(series[0]), "Joined points should lie the difference of their game times apart");
+    }
+
+    /// <summary>
+    /// An hourly mean joined to the point before it lies the difference of their largest game times after it, but at most 3
+    /// hours, whatever its smallest game time.
+    /// </summary>
+    /// <param name="firstGameTime">The smallest game time of the later hour</param>
+    /// <param name="gameTime">The largest game time of the later hour</param>
+    /// <param name="expectedPlace">The expected distance from the earlier hour in milliseconds</param>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow(72_120_000L, 102_000_000L, 10_800_000L)]
+    [DataRow(19_000L, 73_200_000L, 1_200_000L)]
+    [DataRow(72_120_000L, 82_800_000L, 10_800_000L)]
+    public void TrendSeriesBuilderGameAxisJoinedHourLiesAtMostThreeHoursAfter(long firstGameTime, long gameTime, long expectedPlace)
+    {
+        // Arrange
+        var view = GameView(GameHourly(70_000_000, 72_000_000, 1), GameHourly(firstGameTime, gameTime, 2));
+
+        // Act
+        var series = TrendSeriesBuilder.Build(view, _lineNames, 0, ChartAxis.GameTime);
+
+        // Assert
+        string[] expected = ["0 1", $"{expectedPlace} 2"];
+
+        Assert.AreSequenceEqual(expected, DescribeGameLine(series[0]), $"The hour ending at {gameTime} ms should be joined, {expectedPlace} ms of axis after the hour ending at 20:00");
+    }
+
+    /// <summary>
+    /// An hour that holds the end of one run and the start of an older one is joined to the earlier run's hours; the
+    /// following hour starts a new section when its largest game time is lower than the mixed hour's, and is joined
+    /// otherwise.
+    /// </summary>
+    /// <param name="followingGameTime">The largest game time of the hour after the mixed one</param>
+    /// <param name="expectedTail">The expected description of the line after the mixed hour, parts joined by <c>|</c></param>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(75_000_000L, "break|3900000 3")]
+    [DataRow(1_802_400_000L, "4800000 3")]
+    public void TrendSeriesBuilderGameAxisHourOfTwoRunsEndsEarlierSection(long followingGameTime, string expectedTail)
+    {
+        // Arrange
+        var view = GameView(GameHourly(1_796_400_000, 1_797_600_000, 1),
+                            GameHourly(72_000_000, 1_800_600_000, 2),
+                            GameHourly(73_800_000, followingGameTime, 3));
+
+        // Act
+        var series = TrendSeriesBuilder.Build(view, _lineNames, 0, ChartAxis.GameTime);
+
+        // Assert
+        string[] expected = ["0 1", "3000000 2", .. expectedTail.Split('|')];
+
+        Assert.AreSequenceEqual(expected, DescribeGameLine(series[0]), "The mixed hour should be joined 50 minutes on, and the following hour should break only when its largest game time is lower");
     }
 
     /// <summary>
@@ -237,7 +375,7 @@ public sealed class TrendSeriesBuilderTests
         var series = TrendSeriesBuilder.Build(view, _lineNames, 0, ChartAxis.GameTime);
 
         // Assert
-        var expected = new[] { $"{Stamp(1_750_000_000)} 1 True", $"{Stamp(1_750_060_000)} 2 True" };
+        var expected = new[] { $"{Stamp(0)} 1 True", $"{Stamp(60_000)} 2 True" };
 
         Assert.AreSequenceEqual(expected, series[0].Data.Points.Select(DescribeChartPoint), "Neither the tick without entries nor the point beyond the dates should be drawn");
     }
@@ -263,7 +401,7 @@ public sealed class TrendSeriesBuilderTests
         // Assert
         string[] expected = ["joined", "joined", "interrupted"];
 
-        Assert.AreSequenceEqual(expected, new[] { (0L, 120_000L), (120_000L, 1_020_000L), (1_020_000L, 1_920_001L) }.Select(pair => GamePair(series[0].Data.Points, pair.Item1, pair.Item2)).ToList(), "An 18-minute real pause and exactly 15 game minutes should join, 15 game minutes and 1 ms should break");
+        Assert.AreSequenceEqual(expected, new[] { (0L, 120_000L), (120_000L, 1_020_000L), (1_020_000L, 1_920_000L) }.Select(pair => GamePair(series[0].Data.Points, pair.Item1, pair.Item2)).ToList(), "An 18-minute real pause and exactly 15 game minutes should join, 15 game minutes and 1 ms should break");
     }
 
     /// <summary>
@@ -286,7 +424,7 @@ public sealed class TrendSeriesBuilderTests
         // Assert
         string[] expected = ["joined", "interrupted"];
 
-        Assert.AreSequenceEqual(expected, new[] { (5_000_000L, 5_800_000L), (5_800_000L, 9_000_000L) }.Select(pair => GamePair(series[0].Data.Points, pair.Item1, pair.Item2)).ToList(), "The hour should join the tick 800 s after its largest game time, and the next hour should break 1,000 s after the tick");
+        Assert.AreSequenceEqual(expected, new[] { (0L, 800_000L), (800_000L, 1_700_000L) }.Select(pair => GamePair(series[0].Data.Points, pair.Item1, pair.Item2)).ToList(), "The hour should join the tick 800 s after its largest game time, and the next hour should break 1,000 s after the tick");
     }
 
     /// <summary>
@@ -311,7 +449,7 @@ public sealed class TrendSeriesBuilderTests
         var series = TrendSeriesBuilder.Build(view, _lineNames, 0, ChartAxis.GameTime);
 
         // Assert
-        var expected = new[] { $"{Stamp(1_000)} 1 True", $"{Stamp(2_000)} {{none}} False", $"{Stamp(3_000)} 3 True" };
+        var expected = new[] { $"{Stamp(0)} 1 True", $"{Stamp(1_000)} {{none}} False", $"{Stamp(2_000)} 3 True" };
 
         Assert.AreSequenceEqual(expected, series[0].Data.Points.Select(DescribeChartPoint), "The point without a value should stay between its neighbours and break the line");
     }
@@ -342,7 +480,8 @@ public sealed class TrendSeriesBuilderTests
 
     /// <summary>
     /// A line breaks before a point when its smallest game time, or its own when that has no place, lies more than 15
-    /// minutes of game time after the game time of the earlier point.
+    /// minutes of game time after the game time of the earlier point, and when its own game time is lower than the earlier
+    /// point's.
     /// </summary>
     /// <param name="earlierGameTime">The game time of the earlier point</param>
     /// <param name="laterFirstGameTime">The first game time of the later point, or <c>null</c></param>
@@ -354,7 +493,7 @@ public sealed class TrendSeriesBuilderTests
     [DataRow(1_000_000L, null, 1_900_001L, true)]
     [DataRow(1_000_000L, 1_900_000L, 9_000_000L, false)]
     [DataRow(1_000_000L, 1_900_001L, 9_000_000L, true)]
-    [DataRow(2_000_000L, null, 1_000_000L, false)]
+    [DataRow(2_000_000L, null, 1_000_000L, true)]
     [DataRow(1_000_000L, long.MinValue, 3_000_000L, true)]
     [DataRow(1_000_000L, long.MaxValue, 3_000_000L, true)]
     public void TrendSeriesBuilderBreaksBeforeInGameTimeComparesMappedTimes(long earlierGameTime, long? laterFirstGameTime, long laterGameTime, bool expected)
@@ -466,7 +605,7 @@ public sealed class TrendSeriesBuilderTests
     /// </summary>
     /// <param name="points">The points</param>
     /// <returns>The view</returns>
-    private static TrendView GameView(params TrendPoint[] points)
+    internal static TrendView GameView(params TrendPoint[] points)
     {
         return new TrendView
                {
@@ -533,7 +672,22 @@ public sealed class TrendSeriesBuilderTests
     }
 
     /// <summary>
-    /// Tells whether a line is joined between the chart points with values at two game times.
+    /// Describes a line on the game-time axis: each point with a value by its distance from the Unix epoch in milliseconds
+    /// and its value, each point without one as a break.
+    /// </summary>
+    /// <param name="series">The series of the line</param>
+    /// <returns>The descriptions in the order drawn</returns>
+    private static List<string> DescribeGameLine(ChartSeries<double> series)
+    {
+        return [
+                   .. series.Data.Points.Select(point => point.HasValue
+                                                             ? string.Create(CultureInfo.InvariantCulture, $"{((DateTime)point.X! - DateTime.UnixEpoch).TotalMilliseconds} {point.Y}")
+                                                             : "break")
+               ];
+    }
+
+    /// <summary>
+    /// Tells whether a line is joined between the chart points with values at two places.
     /// </summary>
     /// <param name="chartPoints">The chart points of a line</param>
     /// <param name="earlierGameTime">The game time of the earlier point</param>
