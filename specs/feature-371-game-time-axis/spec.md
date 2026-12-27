@@ -1,7 +1,7 @@
 # Spec: Keep the game-time axis readable after loading an older savegame
 
 Source: Issue #371
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
@@ -122,8 +122,8 @@ never makes a jump.
 
 - [`docs/areas/web-charts.md`](../../docs/areas/web-charts.md), *Game-time axis*: order received, sections, the fixed gap,
   the hour with ticks of two runs; replaces the paragraph *After an older savegame* and the sentences on game-time order
-  and placement. The document has 4,942 of its 5,000 words: if the new text does not fit, the section moves to a new
-  document `web-game-time-axis.md`.
+  and placement. The document has 4,942 of its 5,000 words; the new text replaces about as many as it adds, so it stays
+  one document.
 
 ## Challenge
 
