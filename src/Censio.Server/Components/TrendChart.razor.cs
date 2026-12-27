@@ -191,25 +191,6 @@ public sealed partial class TrendChart : IDisposable
     }
 
     /// <summary>
-    /// Gives the time a point is drawn at on an axis.
-    /// </summary>
-    /// <param name="point">The point</param>
-    /// <param name="axis">The axis</param>
-    /// <param name="offsetMinutes">The UTC offset of the browser in minutes, or <see langword="null"/> for UTC</param>
-    /// <returns>The time, or <see langword="null"/> when the point is not drawn</returns>
-    private static DateTime? DrawnTime(TrendPoint point, ChartAxis axis, int? offsetMinutes)
-    {
-        if (axis == ChartAxis.RealTime)
-        {
-            return TrendSeriesBuilder.LocalTime(point.Time, offsetMinutes);
-        }
-
-        return TrendSeriesBuilder.IsOnGameAxis(point)
-                   ? TrendSeriesBuilder.GameAxisTime(point.GameTime!.Value)
-                   : null;
-    }
-
-    /// <summary>
     /// Creates the options of a chart: only number and time text reaches the axis labels, which are written as markup.
     /// </summary>
     private void UpdateOptions()
@@ -358,12 +339,13 @@ public sealed partial class TrendChart : IDisposable
         var view = read.View!;
         var pointsByTime = new Dictionary<DateTime, TrendPoint>();
 
-        foreach (var point in view.Points)
+        var drawnPoints = Axis == ChartAxis.RealTime
+                              ? view.Points.Select(point => (Time: TrendSeriesBuilder.LocalTime(point.Time, offsetMinutes), Point: point))
+                              : TrendSeriesBuilder.PlaceOnGameAxis(view).Select(placed => (Time: placed.Place, placed.Point));
+
+        foreach (var (time, point) in drawnPoints)
         {
-            if (DrawnTime(point, Axis, offsetMinutes) is { } drawnTime)
-            {
-                pointsByTime.TryAdd(drawnTime, point);
-            }
+            pointsByTime.TryAdd(time, point);
         }
 
         return new DrawnTrend
