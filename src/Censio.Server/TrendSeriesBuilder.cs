@@ -85,6 +85,18 @@ public static class TrendSeriesBuilder
     }
 
     /// <summary>
+    /// Places the points of a view that have a place on the game-time axis, in the order of the view.
+    /// </summary>
+    /// <param name="view">The view</param>
+    /// <returns>The placed points</returns>
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    public static IReadOnlyList<PlacedTrendPoint> PlaceOnGameAxis(TrendView view)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
+
+    /// <summary>
     /// Maps a game time in milliseconds to its place on the game-time axis.
     /// </summary>
     /// <param name="gameTime">The game time in milliseconds</param>
