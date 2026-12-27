@@ -405,8 +405,8 @@ public sealed class TrendSeriesBuilderTests
     }
 
     /// <summary>
-    /// An hourly mean sits at its largest game time, and its line joins the next point unless more than 15 minutes of game
-    /// time pass between the largest game time and the next point's smallest.
+    /// The line of an hourly mean joins the next point unless more than 15 minutes of game time pass between the largest
+    /// game time and the next point's smallest.
     /// </summary>
     [TestMethod]
     [TestCategory("AC3")]
@@ -455,10 +455,10 @@ public sealed class TrendSeriesBuilderTests
     }
 
     /// <summary>
-    /// A game time lies on the axis from the smallest to the largest date, and outside it has no place.
+    /// A game time maps to a date from the smallest to the largest one, and outside it to none.
     /// </summary>
     /// <param name="gameTime">The game time in milliseconds</param>
-    /// <param name="expected">The expected place, or <c>null</c></param>
+    /// <param name="expected">The expected date, or <c>null</c></param>
     [TestMethod]
     [TestCategory("AC3")]
     [DataRow(0L, "1970-01-01T00:00:00.000")]
@@ -472,14 +472,14 @@ public sealed class TrendSeriesBuilderTests
     public void TrendSeriesBuilderGameAxisTimeMapsInRangeOnly(long gameTime, string expected)
     {
         // Act
-        var place = TrendSeriesBuilder.GameAxisTime(gameTime);
+        var date = TrendSeriesBuilder.GameAxisTime(gameTime);
 
         // Assert
-        Assert.AreEqual(expected, place is { } time ? time.ToString("yyyy-MM-dd'T'HH:mm:ss.fff", CultureInfo.InvariantCulture) : "null", $"The game time {gameTime} should have its place on the axis, or none outside the dates");
+        Assert.AreEqual(expected, date is { } time ? time.ToString("yyyy-MM-dd'T'HH:mm:ss.fff", CultureInfo.InvariantCulture) : "null", $"The game time {gameTime} should map to its date, or to none outside the dates");
     }
 
     /// <summary>
-    /// A line breaks before a point when its smallest game time, or its own when that has no place, lies more than 15
+    /// A line breaks before a point when its smallest game time, or its own when that maps to no date, lies more than 15
     /// minutes of game time after the game time of the earlier point, and when its own game time is lower than the earlier
     /// point's.
     /// </summary>
@@ -542,7 +542,7 @@ public sealed class TrendSeriesBuilderTests
         var breaks = TrendSeriesBuilder.BreaksBeforeInGameTime(earlier, later);
 
         // Assert
-        Assert.IsFalse(breaks, "A first game time without a place should fall back to the point's game time, 500 s after the earlier point");
+        Assert.IsFalse(breaks, "A first game time that maps to no date should fall back to the point's game time, 500 s after the earlier point");
     }
 
     /// <summary>
@@ -652,7 +652,7 @@ public sealed class TrendSeriesBuilderTests
     }
 
     /// <summary>
-    /// Gives the place of a game time as text.
+    /// Gives the date of a game time as text.
     /// </summary>
     /// <param name="gameTime">The game time in milliseconds</param>
     /// <returns>The text</returns>
@@ -690,13 +690,13 @@ public sealed class TrendSeriesBuilderTests
     /// Tells whether a line is joined between the chart points with values at two places.
     /// </summary>
     /// <param name="chartPoints">The chart points of a line</param>
-    /// <param name="earlierGameTime">The game time of the earlier point</param>
-    /// <param name="laterGameTime">The game time of the later point</param>
+    /// <param name="earlierPlace">The place of the earlier point in milliseconds after the first point</param>
+    /// <param name="laterPlace">The place of the later point in milliseconds after the first point</param>
     /// <returns><c>joined</c> when every chart point between the two has a value, otherwise <c>interrupted</c></returns>
-    private static string GamePair(IReadOnlyList<ChartPoint<double>> chartPoints, long earlierGameTime, long laterGameTime)
+    private static string GamePair(IReadOnlyList<ChartPoint<double>> chartPoints, long earlierPlace, long laterPlace)
     {
-        var earlier = IndexOfValuedAt(chartPoints, DateTime.UnixEpoch.AddMilliseconds(earlierGameTime));
-        var later = IndexOfValuedAt(chartPoints, DateTime.UnixEpoch.AddMilliseconds(laterGameTime));
+        var earlier = IndexOfValuedAt(chartPoints, DateTime.UnixEpoch.AddMilliseconds(earlierPlace));
+        var later = IndexOfValuedAt(chartPoints, DateTime.UnixEpoch.AddMilliseconds(laterPlace));
 
         return chartPoints.Skip(earlier + 1).Take(later - earlier - 1).All(point => point.HasValue)
                    ? "joined"
