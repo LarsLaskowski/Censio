@@ -3,7 +3,8 @@ using Censio.Server.Data;
 namespace Censio.Server;
 
 /// <summary>
-/// Reads the view of a profile for a page, one read at a time.
+/// Reads the view of a profile for a page, one read at a time. A profile the source does not hold is read off the
+/// caller's thread.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The semaphore is never waited on through its handle, so it holds nothing to dispose")]
 public sealed class PageReader
@@ -86,7 +87,8 @@ public sealed class PageReader
     }
 
     /// <summary>
-    /// Reads the view of a profile.
+    /// Reads the view of a profile. A held profile is built before this method returns; a profile not held is read and
+    /// built off the caller's thread.
     /// </summary>
     /// <param name="profileId">The profile identity</param>
     /// <param name="island">The shown island, or <see langword="null"/> for none</param>
@@ -104,7 +106,8 @@ public sealed class PageReader
             return Build(held, island, tradeRoutes, region, goods);
         }
 
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        // The source can block its thread, which must not be the caller's: it serves the caller's circuit
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 
         try
         {
