@@ -1490,7 +1490,8 @@ public sealed class RegionWorkforceTests
     }
 
     /// <summary>
-    /// Selects a cell of the workforce table by clicking its button.
+    /// Selects a cell of the workforce table by clicking its button. The button is found and clicked in one step on the
+    /// dispatcher, because a render between the two replaces its click handler.
     /// </summary>
     /// <param name="page">The rendered page</param>
     /// <param name="row">The index of the row</param>
@@ -1498,7 +1499,7 @@ public sealed class RegionWorkforceTests
     /// <returns>A task that completes when the click was handled</returns>
     private static Task SelectAsync(IRenderedComponent<RegionWorkforce> page, int row, int column)
     {
-        return CellButton(page, row, column).ClickAsync(new MouseEventArgs());
+        return page.InvokeAsync(() => CellButton(page, row, column).ClickAsync(new MouseEventArgs()));
     }
 
     /// <summary>
