@@ -46,7 +46,9 @@ changes a sum. The rules are in [web-filters](../areas/web-filters.md).
   of them; and each filter change costs a build of the region, ungated for a held profile and behind the gate for any
   other, one read at a time per page. The numbers of tabs, changes and searches are not limited; restricting who reaches
   the port is the remedy. The measured cost is in the area document.
-- The read of a filter change runs off the circuit's thread, because a database read blocks its thread: the page shows the
-  choice and answers input meanwhile. Loads and live updates read as before.
+- The read of a filter change runs off the circuit's thread as a whole, the build from a held state included: the page shows
+  the choice and answers input meanwhile. A load or live update leaves that thread only for a profile the server does not
+  hold, because a database read blocks its thread (issue #376); a held profile is built on it, so its page shows no
+  `Loading…` in between.
 - A read that fails after a filter change loses the filter with the reload.
 - Revisit if a region of normal size makes a filter change noticeably slow.
