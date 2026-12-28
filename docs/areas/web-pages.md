@@ -294,18 +294,18 @@ value ([`server-state.md`](server-state.md), *Logging*); a failed read of a char
 ### Reads and memory
 
 - A profile that the server holds is shown from the held state, without a database read. A profile that is not held is
-  read from the database by one reader for the whole server, one read at a time; the pages that wait behind it show
-  `Loading…` when they show nothing yet ([record 0074](../decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md)).
+  read from the database by one reader for the whole server, one read at a time, off the circuit's thread; a page that
+  waits or reads answers input meanwhile and shows `Loading…` when it shows nothing yet ([record 0074](../decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md)).
   The state is read through the same gate, never beside it: a profile that leaves the held profiles between the check
   and the read is read inside the gate.
 - A page owns a cancellation token that it passes to every read, so a cancelled page leaves the gate. The token is
-  cancelled when the request of the prerender is aborted and when the page is disposed (a navigation, the end of the
-  circuit). A closed tab disposes the page at once, because the browser tells the server when it hides the page; a tab whose
-  connection is lost without that signal keeps its circuit until the retention of disconnected circuits ends (default
+  cancelled when the request of the prerender is aborted and when the page is disposed (a navigation to another page, the
+  end of the circuit). A closed tab disposes the page at once, because the browser tells the server when it hides the page; a
+  tab whose connection is lost without that signal keeps its circuit until the retention of disconnected circuits ends (default
   3 minutes), so its read is cancelled that much later. A cancelled read ends quietly: nothing is
   shown, logged or retried.
 - An address with a known-form profile but another malformed segment reads nothing for the page. On an open (interactive)
-  page one read for the navigation then follows `Not found.`, through the same reader but off the circuit's thread; another
+  page one read for the navigation then follows `Not found.`, through the same reader; another
   address or disposal cancels it, and a late result is dropped. Notices during it cause one follow-up read, also when it
   fails. After a failure, of this read or the page's, notices read nothing until another page is opened; a deletion of the
   shown profile still clears the navigation's groups.
