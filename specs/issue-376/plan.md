@@ -167,3 +167,38 @@ is blocked by such a read, where before it was the thread serving the circuit.
   await `TrendReader` on the dispatcher, whose `ReadAsync` awaits its own free gate the same way; the trend columns are
   not affected (`SparklineLoader` uses `Task.Run`).
 - Fact 8 stays as it is: documented and tested behavior.
+
+## Challenge notes
+
+Plan challenge for issue #376. The plan holds up: no major objection, three minor ones on tests and comments. This is from reading only; I built and ran nothing.
+
+**Claims checked**
+- **Root cause (facts 1, 2, 4, 7) is right.**
+  - `src/Censio.Server/Components/Pages/DataPageBase.cs:639-642` calls the reader directly.
+  - `PageReader.cs:102-111` returns held profiles before the gate, then goes on synchronously when the gate is free.
+  - `ServerState.cs:1167-1207`, `StoreAccess.ReadAsync` and `TickReader` contain no yield.
+- **Cancellation (fact 3):** the token reaches every `reader.ReadAsync` in the store. I did not check the efcore source the plan cites.
+- **`ForceYielding` (fact 5):** matches the documented behavior as I know it. I did not run it.
+- **Callers:** the workforce selection (`RegionWorkforce.razor.cs:56`, through `ReadAgainAsync`) also runs on the dispatcher today. The fix inside `PageReader` covers it; a page-level fix limited to loads and live updates would have missed it.
+- **Follow-up:** the chart reads are a real sibling defect (`IslandDetail.razor.cs:267`, `GoodTrend.razor.cs:186` and `:202`, `TrendReader.cs:327`). They use another reader and another gate, so a linked issue is acceptable.
+- **Record 0149:** no release tag contains it, so editing it in place is allowed.
+- **Tier:** standard fits.
+
+**Minor objections**
+
+1. **minor (Tester): two existing navigation tests get a new, small race.**
+   - **Cause:** `FlushReadsAsync` (`tests/Censio.Server.Tests/RegionNavigationTests.cs:1464-1470`) assumes that once its own read has passed the gate, the earlier read has already posted its result to the dispatcher. `PageReader` releases the gate in `finally` (`PageReader.cs:124-127`), before its task completes and the page's continuation is posted. Today the page's own read finishes synchronously on the dispatcher, so the `/regions` rows are safe. After the change they are not.
+   - **Affected:** the `/regions` rows of `RegionNavigationAfterFailureReadsOnNextPageOnly` (from line 616) and `RegionNavigationDeletionAfterFailedReadClearsGroups` (from line 964). If the next notice arrives while `_isReading` is still true, it sets `_isPending`. The page then reads once more and the exact `source.Reads` assertion fails.
+   - **Instruction:** in the `/regions` rows of both tests, wait until the page shows the reload text (`ReadFailedText`) after the flush and before the next notice or deletion. Do not rely on 30 green runs to rule this out. The `/sessions/x/balance` rows already have this race through `Task.Run`; steady them too if there is a cheap signal to wait for.
+   - **Why minor:** test-only, and the plan's approach does not change.
+
+2. **minor (Tester): the existing AC5 tests detect a broken gate less reliably after the change.**
+   - **Cause:** the plan says AC5 fails "when the read leaves the gate". `PageReaderNotHeldReadsOneAtATime` (`PageReaderTests.cs:118-122`) and `PageReaderEvictedBetweenCheckAndReadReadsInsideGate` (`:157-160`) take `source.Reads.Count` right after the calls and release at once. That works today because an ungated read would reach the source synchronously. With a forced yield, an ungated read may not have started when the count is taken, and `MaxActive` can miss it because the reads are released immediately.
+   - **Instruction:** before taking the count, give a wrongly started read time to show up, with a bounded negative wait like the `NegativeWaitMilliseconds` pattern of the page tests.
+   - **Order:** AC5 also promises the order of the reads, which `PageReaderNotHeldReadsOneAtATime` does not assert; it checks only which view each caller gets. Assert there that the source was read in the order asked, which its calls at lines 113, 118 and 119 make first, second, first.
+   - **Why minor:** the criterion stands; only its proof needs strengthening.
+
+3. **minor (Dev): two more comments in `DataPageBase.cs` become incomplete.**
+   - **Cause:** the plan updates only `ReadAgainAsideAsync` and the comment in `ReadGroupsAsync`. The summary of `_isReadAside` (line 56, "whether the next read of the profile runs off the circuit") and that of `ReadProfileAsync` (line 627, "off the circuit when the next read is marked so") would then suggest that unmarked reads stay on the circuit. For a profile that is not held, that is no longer true.
+   - **Instruction:** say in both that the mark moves the whole read off the circuit, the build from a held state included, and that the reader itself leaves the circuit for a profile not held.
+   - **Why minor:** wording only.
