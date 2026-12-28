@@ -47,6 +47,11 @@ public sealed class PageReaderTests : IDisposable
     /// </summary>
     private const string NoEfficiency = "efficiency none";
 
+    /// <summary>
+    /// How long a test waits for a read that must not start.
+    /// </summary>
+    private const int NegativeWaitMilliseconds = 200;
+
     #endregion // Constants
 
     #region Fields
@@ -99,6 +104,7 @@ public sealed class PageReaderTests : IDisposable
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC10")]
+    [TestCategory("AC5")]
     public async Task PageReaderNotHeldReadsOneAtATime()
     {
         // Arrange
@@ -117,6 +123,10 @@ public sealed class PageReaderTests : IDisposable
         // Act
         var secondRead = reader.ReadAsync(second, null, TestContext.CancellationToken);
         var thirdRead = reader.ReadAsync(first, null, TestContext.CancellationToken);
+
+        // A read that wrongly passes the gate starts on a pool thread, so it gets time to show up
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
         var readsWhileFirstInFlight = source.Reads.Count;
 
         source.ReleaseReads();
@@ -126,6 +136,7 @@ public sealed class PageReaderTests : IDisposable
         // Assert
         Assert.AreEqual(1, readsWhileFirstInFlight, "No read should start while the first is in flight");
         Assert.AreEqual(1, source.MaxActive, "At most one read should be in flight at a time");
+        Assert.AreSequenceEqual([first, second, first], source.Reads.ToList(), "The source should be read in the order the reads were asked for");
         Assert.AreSequenceEqual([first, second, first], reads.Select(read => read.View?.ProfileId ?? Guid.Empty).ToList(), "Every page should get the view of its profile");
     }
 
@@ -136,6 +147,7 @@ public sealed class PageReaderTests : IDisposable
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC10")]
+    [TestCategory("AC5")]
     public async Task PageReaderEvictedBetweenCheckAndReadReadsInsideGate()
     {
         // Arrange
@@ -155,6 +167,10 @@ public sealed class PageReaderTests : IDisposable
 
         // Act
         var evictedRead = reader.ReadAsync(evicted, null, TestContext.CancellationToken);
+
+        // A read that wrongly passes the gate starts on a pool thread, so it gets time to show up
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
         var readsWhileFirstInFlight = source.Reads.Count;
 
         source.ReleaseReads();
@@ -198,6 +214,34 @@ public sealed class PageReaderTests : IDisposable
 
         Assert.AreEqual(held, heldRead.View?.ProfileId, "The held profile's view should be built while another read is in flight");
         Assert.AreSequenceEqual([first], source.Reads.ToList(), "The held profile should cause no source read");
+    }
+
+    /// <summary>
+    /// The read of a held profile is completed when the call returns, and causes no source read.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task PageReaderHeldProfileCompletesBeforeReturning()
+    {
+        // Arrange
+        var source = CreateSource(false);
+        var held = Guid.NewGuid();
+
+        source.Hold(CreateState(held));
+
+        var reader = new PageReader(source);
+
+        // Act
+        var read = reader.ReadAsync(held, null, TestContext.CancellationToken);
+        var isCompletedOnReturn = read.IsCompletedSuccessfully;
+
+        // Assert
+        var result = await read.WaitAsync(_waitBound, TestContext.CancellationToken);
+
+        Assert.IsTrue(isCompletedOnReturn, "The read of a held profile should be completed when the call returns");
+        Assert.AreEqual(held, result.View?.ProfileId, "The read should give the held profile's view");
+        Assert.IsEmpty(source.Reads.ToList(), "A held profile should cause no source read");
     }
 
     /// <summary>

@@ -921,6 +921,154 @@ public sealed class RegionsTests
     }
 
     /// <summary>
+    /// A page opened for a profile not held, over a source that blocks its calling thread, renders at once and shows the
+    /// loading text while the read is blocked, then the figures.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task RegionsBlockingReadShowsLoading()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(true)
+                           {
+                               BlocksCaller = true
+                           };
+
+        source.Store(_firstProfile, StoredRead(CreateState(_firstProfile)));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        IRenderedComponent<Regions> page;
+
+        try
+        {
+            // Act
+            var render = Task.Run(() => RenderPicked(host, _firstProfile), TestContext.CancellationToken);
+
+            page = await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+            await page.WaitForAssertionAsync(() => Assert.Contains("Loading…", PageTestHost.Text(page), "A page waiting for a blocked read should show the loading text"), PageTestHost.WaitBound);
+
+            Assert.IsEmpty(page.FindAll("table"), "A page waiting with nothing shown should show no table");
+        }
+        finally
+        {
+            source.ReleaseReads();
+        }
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(RegionLink(_firstProfile, FirstSession)), PageTestHost.RowLinks(page), "The page should show the figures once the read ended"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// A page is disposed while its read blocks its thread: the disposal completes, its cancellation ends the read and the
+    /// next read of a profile not held starts.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task RegionsDisposedDuringBlockingReadCancelsIt()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(true)
+                           {
+                               BlocksCaller = true,
+                               BlockedReadsObserveToken = true
+                           };
+
+        source.Store(_firstProfile, StoredRead(CreateState(_firstProfile)));
+        source.Store(_secondProfile, StoredRead(CreateState(_secondProfile)));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        try
+        {
+            var render = Task.Run(() => RenderPicked(host, _firstProfile), TestContext.CancellationToken);
+
+            await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+            await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Act
+            var disposal = Task.Run(() => host.Context.DisposeComponentsAsync(), TestContext.CancellationToken);
+
+            await disposal.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            var reader = host.Context.Services.GetRequiredService<PageReader>();
+            var laterRead = Task.Run(() => reader.ReadAsync(_secondProfile, null, TestContext.CancellationToken), TestContext.CancellationToken);
+
+            await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.AreSequenceEqual([_firstProfile, _secondProfile], source.Reads.ToList(), "The next read should start once the disposed page's blocked read was cancelled");
+
+            source.ReleaseReads();
+
+            var read = await laterRead.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.AreEqual(_secondProfile, read.View?.ProfileId, "The next read should give its profile's view");
+        }
+        finally
+        {
+            source.ReleaseReads();
+        }
+    }
+
+    /// <summary>
+    /// A page that shows figures and reads again, its profile no longer held and the read blocking its thread, keeps its
+    /// figures and handles other work on its dispatcher meanwhile.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task RegionsTickDuringBlockingReadKeepsPageAnswering()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(true)
+                           {
+                               BlocksCaller = true
+                           };
+
+        source.Hold(CreateState(_firstProfile));
+        source.Store(_firstProfile, StoredRead(CreateState(_firstProfile)));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        var page = RenderPicked(host, _firstProfile);
+        var expected = PageTestHost.Expect(RegionLink(_firstProfile, FirstSession));
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(expected, PageTestHost.RowLinks(page), "The page should show the held profile"), PageTestHost.WaitBound);
+
+        source.EvictOnCheck(_firstProfile);
+
+        Task tick;
+
+        try
+        {
+            // Act
+            tick = Task.Run(() => host.StoreTicksAsync(FirstSessionTick(_firstProfile, 10, 5)), TestContext.CancellationToken);
+
+            await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await page.InvokeAsync(() =>
+                                   {
+                                   })
+                      .WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.AreSequenceEqual(expected, PageTestHost.RowLinks(page), "The page should keep its figures while the read is blocked");
+            Assert.DoesNotContain("Loading…", PageTestHost.Text(page), "A page that shows figures should not show the loading text");
+        }
+        finally
+        {
+            source.ReleaseReads();
+        }
+
+        await tick.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+    }
+
+    /// <summary>
     /// A disposed page cancels its read in flight, so the next read through the gate starts without waiting for it.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
@@ -978,11 +1126,7 @@ public sealed class RegionsTests
 
         // Act
         source.Forget(_firstProfile);
-#pragma warning disable S1215 // The test checks that the page leaves the state collectable, which only a collection shows
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-#pragma warning restore S1215
+        await CollectUntilDeadAsync(state);
 
         // Assert
         Assert.IsFalse(state.IsAlive, "The page should hold no reference to the profile state it read");
@@ -1697,6 +1841,29 @@ public sealed class RegionsTests
         _temporaryDirectories.Add(directory);
 
         return Path.Combine(directory, "censio.db");
+    }
+
+    /// <summary>
+    /// Collects the garbage until a weakly referenced object is gone or the wait bound has passed: the thread that built
+    /// the page's view can still hold it for a moment after the page shows the view.
+    /// </summary>
+    /// <param name="reference">The weak reference</param>
+    /// <returns>A task that completes when the object is gone or the bound has passed</returns>
+    private async Task CollectUntilDeadAsync(WeakReference reference)
+    {
+        using var bound = new CancellationTokenSource(PageTestHost.WaitBound);
+
+        do
+        {
+#pragma warning disable S1215 // The test checks that the page leaves the state collectable, which only a collection shows
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+#pragma warning restore S1215
+
+            await Task.Delay(10, TestContext.CancellationToken).ConfigureAwait(false);
+        }
+        while (reference.IsAlive && bound.IsCancellationRequested == false);
     }
 
     #endregion // Methods

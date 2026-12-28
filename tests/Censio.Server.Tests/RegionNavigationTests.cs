@@ -617,12 +617,13 @@ public sealed class RegionNavigationTests
     /// </summary>
     /// <param name="first">The path of the failing page after the profile</param>
     /// <param name="next">The path of the next page after the profile</param>
+    /// <param name="showsFailure">Whether the failing page shows the text of a failed read</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC10")]
-    [DataRow("/regions", "/goods")]
-    [DataRow("/sessions/x/balance", "/sessions/y/efficiency")]
-    public async Task RegionNavigationAfterFailureReadsOnNextPageOnly(string first, string next)
+    [DataRow("/regions", "/goods", true)]
+    [DataRow("/sessions/x/balance", "/sessions/y/efficiency", false)]
+    public async Task RegionNavigationAfterFailureReadsOnNextPageOnly(string first, string next, bool showsFailure)
     {
         // Arrange
         using var source = new FakeProfileStateSource(false);
@@ -637,6 +638,7 @@ public sealed class RegionNavigationTests
 
         await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
         await FlushReadsAsync(host, routes);
+        await WaitForFailureTextAsync(routes, showsFailure);
 
         source.Store(_otherProfile, Read(_otherProfile, false, OtherSession));
 
@@ -804,6 +806,53 @@ public sealed class RegionNavigationTests
     }
 
     /// <summary>
+    /// A move to another page while the read of the first page blocks its thread completes and shows that page.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task RegionNavigationMoveDuringBlockingReadShowsNextPage()
+    {
+        // Arrange
+        using var source = new FakeProfileStateSource(true)
+                           {
+                               BlocksCaller = true
+                           };
+
+        source.Store(_profile, Read(_profile, false, Latium));
+        source.Hold(State(_otherProfile, OtherSession));
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+
+        await host.StoreTicksAsync(Tick(_otherProfile, 0, OtherSession));
+
+        var target = $"{OtherBase}/sessions/{OtherSession}/balance";
+
+        try
+        {
+            var open = Task.Run(() => Open(host, Overview), TestContext.CancellationToken);
+            var routes = await open.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Act
+            var move = Task.Run(() => GoAsync(host, routes, target), TestContext.CancellationToken);
+
+            await move.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await WaitForGroupsAsync(routes, "Region 800|true");
+
+            Assert.AreEqual(Mark(target), Marked(routes), "The entry of the next page should be marked while the first read is blocked");
+            Assert.AreSequenceEqual([_profile], source.Reads.ToList(), "Only the first page should have read the source");
+        }
+        finally
+        {
+            source.ReleaseReads();
+        }
+    }
+
+    /// <summary>
     /// A blocked read for a malformed address of one profile that ends after the move to another changes nothing: the other
     /// profile's groups stand, its address's group is open and marked, and its next tick is followed.
     /// </summary>
@@ -963,12 +1012,13 @@ public sealed class RegionNavigationTests
     /// After a failed repeated read the deletion of the shown profile drops its groups without a further read.
     /// </summary>
     /// <param name="path">The path of the page after the profile</param>
+    /// <param name="showsFailure">Whether the page shows the text of a failed read</param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC9")]
-    [DataRow("/regions")]
-    [DataRow("/sessions/x/balance")]
-    public async Task RegionNavigationDeletionAfterFailedReadClearsGroups(string path)
+    [DataRow("/regions", true)]
+    [DataRow("/sessions/x/balance", false)]
+    public async Task RegionNavigationDeletionAfterFailedReadClearsGroups(string path, bool showsFailure)
     {
         // Arrange
         using var source = new FakeProfileStateSource(false);
@@ -988,6 +1038,7 @@ public sealed class RegionNavigationTests
         await host.StoreTicksAsync(Tick(_otherProfile, 10, OtherSession));
         await source.WaitForReadAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
         await FlushReadsAsync(host, routes);
+        await WaitForFailureTextAsync(routes, showsFailure);
 
         // Act
         await host.State.DeleteProfileAsync(_otherProfile, TestContext.CancellationToken);
@@ -1144,6 +1195,20 @@ public sealed class RegionNavigationTests
     private static string Groups(IRenderedComponent<Routes> routes)
     {
         return string.Join(',', routes.FindAll("div.censio-nav-region").Select(group => $"{group.QuerySelector("button .mud-nav-link-text")?.TextContent.Trim()}|{group.QuerySelector("button")?.GetAttribute("aria-expanded")}"));
+    }
+
+    /// <summary>
+    /// Waits until a page that shows a failed read shows its text: the reader lets the next read pass before the page has
+    /// taken the failed one.
+    /// </summary>
+    /// <param name="routes">The rendered router</param>
+    /// <param name="showsFailure">Whether the page shows the text of a failed read</param>
+    /// <returns>A task that completes when the text is shown, or at once</returns>
+    private static Task WaitForFailureTextAsync(IRenderedComponent<Routes> routes, bool showsFailure)
+    {
+        return showsFailure
+                   ? routes.WaitForAssertionAsync(() => Assert.Contains(ReadFailedText, PageTestHost.Text(routes), "The page should show the failed read"), PageTestHost.WaitBound)
+                   : Task.CompletedTask;
     }
 
     /// <summary>

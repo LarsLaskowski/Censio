@@ -92,10 +92,17 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
     public CatalogHold CatalogHold { get; set; } = CatalogHold.None;
 
     /// <summary>
-    /// Gets a value indicating whether a held read waits on its calling thread until <see cref="ReleaseReads" /> and
-    /// ignores its token, as the real source does past its last check of it.
+    /// Gets a value indicating whether a held read waits on its calling thread until <see cref="ReleaseReads" /> and,
+    /// unless <see cref="BlockedReadsObserveToken" /> is set, ignores its token, as the real source does past its last
+    /// check of it.
     /// </summary>
     public bool BlocksCaller { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a read blocked by <see cref="BlocksCaller" /> ends with the cancellation of its
+    /// token, as the real source's reader does between rows.
+    /// </summary>
+    public bool BlockedReadsObserveToken { get; init; }
 
     #endregion // Properties
 
@@ -176,11 +183,13 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
     }
 
     /// <summary>
-    /// Waits on the calling thread until the held reads may end.
+    /// Waits on the calling thread until the held reads may end, or, with <see cref="BlockedReadsObserveToken" />, until
+    /// the token of the read is cancelled.
     /// </summary>
-    private void BlockUntilReleased()
+    /// <param name="cancellationToken">The cancellation token of the read</param>
+    private void BlockUntilReleased(CancellationToken cancellationToken)
     {
-        _release?.Task.Wait(CancellationToken.None);
+        _release?.Task.Wait(BlockedReadsObserveToken ? cancellationToken : CancellationToken.None);
     }
 
     /// <summary>
@@ -244,7 +253,7 @@ public sealed class FakeProfileStateSource : IProfileStateSource, IDisposable
 
             if (BlocksCaller)
             {
-                BlockUntilReleased();
+                BlockUntilReleased(cancellationToken);
             }
             else if (_release is not null)
             {
