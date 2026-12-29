@@ -176,8 +176,8 @@ public sealed class GoodsSearchFieldTests
 
         await TypeAsync(field, "Ho");
         await field.Find(ClearSelector).ClickAsync(new MouseEventArgs());
+        EndDelay(host, applied);
         field.Render(parameters => parameters.Add(search => search.Value, string.Empty));
-        applied.Clear();
 
         // Act
         await ApplyLateAsync(field, "Ho");
@@ -208,6 +208,7 @@ public sealed class GoodsSearchFieldTests
 
         await TypeAsync(field, "Ho");
         await field.InvokeAsync(empty ? field.Instance.Empty : field.Instance.DropPendingText);
+        EndDelay(host, applied);
         field.Render(parameters => parameters.Add(search => search.Value, shown));
 
         // Act
@@ -248,6 +249,21 @@ public sealed class GoodsSearchFieldTests
                                                     {
                                                         Value = text
                                                     });
+    }
+
+    /// <summary>
+    /// Ends the delay of the dropped text <c>Ho</c> and forgets the texts applied so far. The text field has no delay running
+    /// when it applies a late text; with one, it would cancel it on the thread pool and could then ignore the next blur.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <param name="applied">The list that receives the applied texts</param>
+    private static void EndDelay(PageTestHost host, List<string> applied)
+    {
+        ((FakeTimeProvider)host.Context.Services.GetRequiredService<TimeProvider>()).Advance(TimeSpan.FromMilliseconds(300));
+
+        Assert.DoesNotContain("Ho", applied, "The dropped text should not take effect when the delay ends");
+
+        applied.Clear();
     }
 
     /// <summary>
