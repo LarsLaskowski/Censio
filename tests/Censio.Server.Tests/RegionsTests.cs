@@ -528,6 +528,7 @@ public sealed class RegionsTests
         var page = RenderPicked(host, _firstProfile);
 
         // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains("No data yet.", PageTestHost.Text(page), "The page should show the no-data text"), PageTestHost.WaitBound);
         await page.WaitForAssertionAsync(() => Assert.HasCount(1, Buttons(page, "Delete history"), "The page should offer the Delete history button"), PageTestHost.WaitBound);
 
         var block = Buttons(page, "Delete history")[0].ParentElement!;
