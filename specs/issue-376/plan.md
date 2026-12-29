@@ -114,9 +114,10 @@ As in *Tests per criterion*, plus, all by the Tester:
   token: `RegionNavigationDropsLateReadOfMalformedAddress` needs the late read.
 - `RegionsPageHoldsNoState` (adapt): the page now renders from a pool thread whose frames can still hold the state when
   the test collects. Collect repeatedly, in a helper, until the weak reference is dead or `WaitBound` has passed.
-- No changed signature. Every other test over a stored, not held profile already waits for its outcome (read through);
-  after the change the Tester runs the whole `Censio.Server.Tests` project and then `RegionsTests`, `PageReaderTests` and
-  `RegionNavigationTests` 30 times, and reports the completed and the failed count.
+- `RegionWorkforceTests` (adapt): `SelectAsync` finds and clicks the button in one step on the dispatcher.
+- `RegionsDeleteBlockFollowsNoDataText` (adapt): waits for the no-data text before it reads the block.
+- No changed signature. After the change the Tester runs the whole `Censio.Server.Tests` project and then
+  `RegionsTests`, `PageReaderTests` and `RegionNavigationTests` 30 times, and reports the completed and the failed count.
 
 Files no unit test can cover: none.
 
