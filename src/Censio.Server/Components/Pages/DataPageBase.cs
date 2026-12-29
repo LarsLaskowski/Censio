@@ -53,7 +53,8 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     private bool _isDetailsDue;
 
     /// <summary>
-    /// A value that indicates whether the next read of the profile runs off the circuit.
+    /// A value that indicates whether the whole of the next read of the profile runs off the circuit, the build of a held
+    /// profile's view included. Without it, the reader still leaves the circuit for a profile not held.
     /// </summary>
     private bool _isReadAside;
 
@@ -270,7 +271,8 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Reads the page again off the circuit, so that a read that blocks its thread does not keep the page from rendering.
+    /// Reads the page again off the circuit, so that the build of a held profile's view does not keep the page from
+    /// rendering either.
     /// </summary>
     /// <returns>A task that completes when the read is shown</returns>
     protected Task ReadAgainAsideAsync()
@@ -532,7 +534,7 @@ public abstract class DataPageBase : ComponentBase, IDisposable
                 _isGroupsDue = false;
                 _isGroupsFailed = false;
 
-                // The read of a profile not held blocks its thread, which must not be the one of the circuit
+                // The build of a held profile's view must not keep the page from rendering either
                 var read = await Task.Run(() => Reader.ReadAsync(profileId, null, false, null, null, token), token).ConfigureAwait(true);
 
                 if (_isDisposed || token.IsCancellationRequested)
@@ -624,7 +626,8 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     }
 
     /// <summary>
-    /// Reads the profile, off the circuit when the next read is marked so, and takes the mark.
+    /// Reads the profile and takes the mark of the next read. A marked read runs off the circuit as a whole, the build
+    /// from a held state included; the reader itself leaves the circuit for a profile not held.
     /// </summary>
     /// <param name="profileId">The profile to read</param>
     /// <param name="island">The island of the address, or <see langword="null" /></param>

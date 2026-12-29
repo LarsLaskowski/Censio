@@ -80,7 +80,7 @@ measured cost. What each page shows is in [`web-balance.md`](web-balance.md), [`
 - Each change of a filter costs one read of the page, like a load: a build of the region's page, and for a profile the server
   does not hold also one database read behind the gate of the reads ([`web-pages.md`](web-pages.md), *Reads and memory*). The
   read of a change runs off the thread that serves the page, so the choice shows while the read waits; loads and live updates
-  read as before. Typing reads nothing.
+  do so only for a profile the server does not hold. Typing reads nothing.
 - A read that fails shows the reload text of [`web-pages.md`](web-pages.md) in place of tables and fields; the reloaded page
   is unfiltered.
 
