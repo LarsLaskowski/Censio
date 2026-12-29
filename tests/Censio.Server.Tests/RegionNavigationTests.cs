@@ -222,6 +222,30 @@ public sealed class RegionNavigationTests
     }
 
     /// <summary>
+    /// Every link and button of the navigation takes the focus ring inside its own edge, where the drawer does not clip it.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task RegionNavigationFocusRingLiesInsideEveryEntry()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreCatalogKindAsync(host, "regions");
+        await StoreProfileDataAsync(host);
+
+        // Act
+        var routes = Open(host, $"{Base}/sessions/{SecondLatium}/balance");
+
+        // Assert
+        await routes.WaitForAssertionAsync(() => Assert.HasCount(5, routes.FindAll(".censio-nav-region a"), "The open group should show its entries"), PageTestHost.WaitBound);
+
+        Assert.IsEmpty(routes.FindAll(".mud-drawer a:not(.mud-nav-link), .mud-drawer button:not(.mud-nav-link)"), "Every control of the navigation should carry the class the ring's rule selects");
+        Assert.MatchesRegex(@"\.censio-frame \.mud-nav-link:focus-visible\s*\{\s*outline-offset:\s*-2px;\s*\}", RepositoryDocument.Read("src/Censio.Server/wwwroot/css/censio.css"), "The ring should lie inside the entry's edge");
+    }
+
+    /// <summary>
     /// On the pages of a region exactly one group entry is marked, the one of the page shown, whichever session of the
     /// region the address names.
     /// </summary>

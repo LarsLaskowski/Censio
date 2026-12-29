@@ -7,6 +7,10 @@
     outline-color: var(--mud-palette-appbar-text);
 }
 
+.censio-frame .mud-nav-link:focus-visible {
+    outline-offset: -2px;
+}
+
 .censio-frame .censio-island-links a {
     color: var(--mud-palette-primary);
 }

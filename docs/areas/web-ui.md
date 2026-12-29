@@ -139,6 +139,8 @@ Both palettes meet WCAG 2.1 level AA, checked by a unit test for every pair:
 - A control that takes the keyboard focus shows a 2 px outline with a 2 px offset in the primary colour, in the app
   bar in the app bar text colour. It replaces MudBlazor's own focus tint, which reaches only 1.05:1 on the app bar.
   It is defined in `wwwroot/css/censio.css` for everything inside the frame.
+- The entries and region groups of the navigation draw the same outline just inside their own edge (offset -2 px), because
+  the drawer cuts off what lies beyond its left and right edge.
 - The search field of the goods search ([`web-goods.md`](web-goods.md), *Layout*) and the filter fields of the trade routes
   page ([`web-trade-routes.md`](web-trade-routes.md), *Filters*) and of the balance, efficiency and economics pages
   ([`web-filters.md`](web-filters.md)) are the exception: MudBlazor removes the outline from their inputs, and the field's own frame turns 2 px wide in the primary colour instead.
