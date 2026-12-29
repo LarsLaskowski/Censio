@@ -403,8 +403,15 @@ public sealed partial class TrendChart : IDisposable
         }
         else if (_drawn is { } drawn && (ReferenceEquals(drawn.SeriesTexts, Texts) == false || drawn.Axis != Axis))
         {
-            _drawn = CreateDrawn(drawn.Read, drawn.ReadNumber, drawn.OffsetMinutes);
-            _isRebuildPending = true;
+            if (HoldsNoValue(drawn.Read.View!, Axis))
+            {
+                _drawn = null;
+            }
+            else
+            {
+                _drawn = CreateDrawn(drawn.Read, drawn.ReadNumber, drawn.OffsetMinutes);
+                _isRebuildPending = true;
+            }
         }
 
         UpdateOptions();
@@ -435,7 +442,7 @@ public sealed partial class TrendChart : IDisposable
                 var readNumber = ReadNumber;
                 var offset = await AskOffsetAsync(AsOf).ConfigureAwait(true);
 
-                if (_isDisposed || ReferenceEquals(read, Read) == false)
+                if (_isDisposed || _hasNoValues || ReferenceEquals(read, Read) == false)
                 {
                     continue;
                 }
