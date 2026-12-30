@@ -153,9 +153,9 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
   new range is chosen; a notice of the server state does not retry it. A cancelled read (the page is disposed, or its
   address or range changed) shows and logs nothing: a read of an address or range the page has left is cancelled at its
   next part, shown nowhere, and only a failure before that logs the warning of *Logging*.
-- A chart keeps the series it draws when a new read for the same address arrives, until the browser has answered the
-  offset for the new read's as-of time, then replaces it. A change of the address shows `Loading…` until its read has
-  answered.
+- A chart keeps its drawn series while a new read of its address, with values on its axis, awaits the
+  browser's offset for the read's as-of time. It shows `Loading…` instead after a switch to an axis without a value of
+  that series, and after a change of the address.
 
 ### Live updates, theme and language
 

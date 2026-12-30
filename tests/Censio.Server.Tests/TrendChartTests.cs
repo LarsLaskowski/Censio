@@ -559,6 +559,87 @@ public sealed partial class TrendChartTests
     }
 
     /// <summary>
+    /// A switch to the game-time axis while a newer read waits for the browser's offset shows the loading text when the
+    /// drawn read has no point on that axis, and draws the newer read on it once the offset arrives.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task TrendChartAxisSwitchWithoutDrawnPointsWaitsForNewRead()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        SetupOffsetFor(host, _asOf).SetResult(60);
+
+        var pending = SetupOffsetFor(host, _laterAsOf);
+        var chart = RenderChart(host, UiLanguage.English, TrendKind.Good, CreateUnplacedRead(), _asOf, 1);
+
+        await chart.WaitForAssertionAsync(() => Assert.HasCount(6, chart.FindAll(PointSelector), "The first read should be drawn with three lines of two points"), PageTestHost.WaitBound);
+
+        TrendPoint[] placed = [GamePoint(72_000_000, 0, 1), GamePoint(72_120_000, 2, 2), GamePoint(72_240_000, 4, 3)];
+
+        chart.Render(parameters => parameters.Add(component => component.Read, CreateRead(TrendSeriesBuilderTests.GameView(placed)))
+                                             .Add(component => component.AsOf, _laterAsOf)
+                                             .Add(component => component.ReadNumber, 2));
+
+        // Act
+        chart.Render(parameters => parameters.Add(component => component.Axis, ChartAxis.GameTime));
+
+        var loadingWhileAsking = chart.FindAll("p.censio-chart-loading").Select(paragraph => paragraph.TextContent.Trim()).ToList();
+
+        pending.SetResult(60);
+
+        // Assert
+        Assert.AreSequenceEqual([UiTexts.For(UiLanguage.English).Loading], loadingWhileAsking, "The chart should show the loading text while it waits for the newer read's offset");
+        await chart.WaitForAssertionAsync(() => Assert.HasCount(9, chart.FindAll(PointSelector), "The newer read should be drawn once the browser answered"), PageTestHost.WaitBound);
+        Assert.IsEmpty(chart.FindAll(".mud-charts-xaxis > *"), "The newer read should be drawn on the game-time axis, which carries no time label");
+    }
+
+    /// <summary>
+    /// A switch to the game-time axis while a read without a point on that axis waits for the browser's offset shows that
+    /// the period holds no value, also once the offset arrives, and raises no exception.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task TrendChartAxisSwitchWhileAskingShowsNoValues()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        // Act
+        var chart = await SwitchToGameAxisWhileAskingAsync(host);
+
+        // Assert
+        Assert.IsFalse(host.Context.Renderer.UnhandledException.IsCompleted, "The answer of the browser should raise no exception in the chart");
+        Assert.AreSequenceEqual([UiTexts.For(UiLanguage.English).ChartNoValues], [.. chart.FindAll("p").Select(paragraph => paragraph.TextContent.Trim())], "The chart should show only that the period holds no value");
+    }
+
+    /// <summary>
+    /// A switch back to the real-time axis, after the offset arrived on the game-time axis for a read without a point
+    /// there, draws the read again.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task TrendChartAxisSwitchBackDrawsReadAgain()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        var chart = await SwitchToGameAxisWhileAskingAsync(host);
+
+        Assert.IsFalse(host.Context.Renderer.UnhandledException.IsCompleted, "The answer of the browser should raise no exception in the chart");
+
+        // Act
+        chart.Render(parameters => parameters.Add(component => component.Axis, ChartAxis.RealTime));
+
+        // Assert
+        await chart.WaitForAssertionAsync(() => Assert.HasCount(6, chart.FindAll(PointSelector), "The read should be drawn again with three lines of two points"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// Over a week of hourly points the labels carry the date and the step is a day, not three hours.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
@@ -766,6 +847,15 @@ public sealed partial class TrendChartTests
     }
 
     /// <summary>
+    /// Creates a read of two ticks whose game time has no place on the game-time axis.
+    /// </summary>
+    /// <returns>The read</returns>
+    private static TrendRead CreateUnplacedRead()
+    {
+        return CreateRead(TrendSeriesBuilderTests.GameView(GamePoint(long.MaxValue, 0, 1), GamePoint(long.MaxValue, 2, 2)));
+    }
+
+    /// <summary>
     /// Sets up the answer of the browser for the offset at an instant; the answer is outstanding until it is given.
     /// </summary>
     /// <param name="host">The host</param>
@@ -901,6 +991,25 @@ public sealed partial class TrendChartTests
     /// <returns>The expression</returns>
     [GeneratedRegex("^[0-9]{2}:[0-9]{2}$")]
     private static partial Regex TimeText();
+
+    /// <summary>
+    /// Renders a chart of a read without a place on the game-time axis, switches to that axis while the browser's offset
+    /// is outstanding, answers, and waits for what the answer brings about.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <returns>The rendered chart</returns>
+    private async Task<IRenderedComponent<TrendChart>> SwitchToGameAxisWhileAskingAsync(PageTestHost host)
+    {
+        var pending = SetupOffsetFor(host, _asOf);
+        var chart = RenderChart(host, UiLanguage.English, TrendKind.Good, CreateUnplacedRead(), _asOf, 1);
+
+        chart.Render(parameters => parameters.Add(component => component.Axis, ChartAxis.GameTime));
+        pending.SetResult(60);
+
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+
+        return chart;
+    }
 
     #endregion // Methods
 }
