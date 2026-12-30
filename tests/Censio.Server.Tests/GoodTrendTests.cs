@@ -10,10 +10,12 @@ using Censio.Server.Components;
 using Censio.Server.Components.Layout;
 using Censio.Server.Components.Pages;
 using Censio.Server.Data;
+using Censio.Server.Data.Tests;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Logging;
 
 using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
 
@@ -706,7 +708,7 @@ public sealed partial class GoodTrendTests
 
         await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_twoSmallCharts, PointCounts(page), "Both charts should show three lines of two points"), PageTestHost.WaitBound);
 
-        var markup = page.Markup;
+        var markup = await ReadSettledMarkupAsync(page, TestContext.CancellationToken).WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
 
         // Act
         await host.StoreProfileAsync(_otherProfile, "Other profile");
@@ -994,6 +996,268 @@ public sealed partial class GoodTrendTests
     }
 
     /// <summary>
+    /// A page opened over chart reads that block their calling thread renders the loading text in both charts and handles
+    /// other work on its dispatcher while the read is blocked; the charts are drawn once the reads end.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task GoodTrendBlockingReadShowsLoading()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, 2),
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreProfileAsync(host);
+
+        fake.Hold();
+
+        IRenderedComponent<GoodTrend> page;
+
+        try
+        {
+            // Act
+            var render = Task.Run(() => RenderGood(host, UiLanguage.English), TestContext.CancellationToken);
+
+            page = await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            await fake.WaitForCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await PageTestHost.WaitForDispatcherAsync(page, TestContext.CancellationToken);
+
+            Assert.AreEqual(2, CountOf(PageTestHost.Text(page), UiTexts.For(UiLanguage.English).Loading), "Both charts should show the loading text while the read is blocked");
+            Assert.IsEmpty(page.FindAll(ChartSelector), "No chart should be drawn while the read is blocked");
+        }
+        finally
+        {
+            fake.Release();
+        }
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_twoSmallCharts, PointCounts(page), "Both charts should be drawn once the reads end"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// A range chosen while a chart read blocks its thread is taken at once: it is shown as selected, the running read ends
+    /// by cancellation, and the charts show the read of the new range.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task GoodTrendRangeChoiceDuringBlockingReadCancelsIt()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, 2),
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreProfileAsync(host);
+
+        fake.Hold();
+
+        IRenderedComponent<MainLayout> layout;
+
+        try
+        {
+            var render = Task.Run(() => RenderGoodInFrame(host), TestContext.CancellationToken);
+
+            layout = await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            await fake.WaitForCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Act
+            var choice = Task.Run(() => PageTestHost.ChooseAsync(layout, "Period", "Last hour"), TestContext.CancellationToken);
+
+            await choice.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await fake.WaitForCancelledAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, fake.CancelledCount, "The read of the earlier range should end by cancellation");
+            Assert.AreEqual("Last hour", string.Join('|', PageTestHost.Selected(layout, "Period")), "The new range should be selected while the read is blocked");
+
+            fake.GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, 3);
+        }
+        finally
+        {
+            fake.Release();
+        }
+
+        await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_twoLargerCharts, PointCounts(layout), "The charts should show the read of the new range"), PageTestHost.WaitBound);
+        Assert.AreEqual("2026-11-13T11:00:00.0000000Z", fake.GoodQueries[^1].RangeStart.UtcDateTime.ToString("O", CultureInfo.InvariantCulture), "The last read should be the one of the last hour");
+    }
+
+    /// <summary>
+    /// A page is disposed while a chart read blocks its thread: the disposal completes, the read ends by cancellation,
+    /// nothing is logged and the next chart read starts.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task GoodTrendDisposedDuringBlockingReadCancelsIt()
+    {
+        // Arrange
+        using var provider = new RecordingLoggerProvider();
+        using var factory = LoggerFactory.Create(logging => logging.AddProvider(provider));
+
+        var fake = new FakeHistoryTrends
+                   {
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake, trendLogger: factory.CreateLogger<TrendReader>());
+
+        await StoreProfileAsync(host);
+
+        fake.Hold();
+
+        try
+        {
+            var render = Task.Run(() => RenderGood(host, UiLanguage.English), TestContext.CancellationToken);
+
+            await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+            await fake.WaitForCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Act
+            var disposal = Task.Run(() => host.Context.DisposeComponentsAsync(), TestContext.CancellationToken);
+
+            await disposal.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await fake.WaitForCancelledAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, fake.CancelledCount, "The read of the disposed page should end by cancellation");
+
+            var laterRead = host.StartFiguresReadAsync(_profile, new IslandKey(Session, 1, 0), _pointEnd, TestContext.CancellationToken);
+
+            await fake.WaitForCallsAsync(2, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            fake.Release();
+
+            var read = await laterRead.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.IsFalse(read.IsFailed, "The next chart read should give its chart");
+            Assert.IsEmpty(provider.Logger.Entries, "A cancelled read should log nothing");
+        }
+        finally
+        {
+            fake.Release();
+        }
+    }
+
+    /// <summary>
+    /// An open page moved to another good while a chart read blocks its thread ends that read by cancellation and shows the
+    /// charts of the other good.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task GoodTrendMoveDuringBlockingReadShowsOtherGood()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, 2),
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreProfileAsync(host);
+
+        fake.Hold();
+
+        IRenderedComponent<GoodTrend> page;
+
+        try
+        {
+            var render = Task.Run(() => RenderGood(host, UiLanguage.English), TestContext.CancellationToken);
+
+            page = await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            await fake.WaitForCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Act
+            var move = Task.Run(() => page.Render(parameters => parameters.Add(component => component.Good, "1002")), TestContext.CancellationToken);
+
+            await move.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await fake.WaitForCancelledAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, fake.CancelledCount, "The read of the good left should end by cancellation");
+        }
+        finally
+        {
+            fake.Release();
+        }
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_twoSmallCharts, PointCounts(page), "The charts of the other good should be drawn"), PageTestHost.WaitBound);
+        Assert.AreEqual(1002, fake.GoodQueries[^1].ProductGuid, "The last read should be the one of the other good");
+    }
+
+    /// <summary>
+    /// A tick stored while the charts are shown, whose chart read blocks its thread, leaves the drawn charts in place
+    /// without the loading text, and the dispatcher handles other work meanwhile.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task GoodTrendTickDuringBlockingReadKeepsCharts()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd, 2),
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreProfileAsync(host);
+
+        var page = RenderGood(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_twoSmallCharts, PointCounts(page), "Both charts should be drawn"), PageTestHost.WaitBound);
+
+        fake.Hold();
+
+        Task tick;
+
+        try
+        {
+            // Act
+            tick = Task.Run(() => host.StoreTicksAsync(PageTestHost.Tick(_profile, 120, IslandA(), IslandB())), TestContext.CancellationToken);
+
+            await fake.WaitForCallsAsync(3, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await PageTestHost.WaitForDispatcherAsync(page, TestContext.CancellationToken);
+
+            Assert.AreSequenceEqual(_twoSmallCharts, PointCounts(page), "The drawn charts should stay while the read is blocked");
+            Assert.DoesNotContain(UiTexts.For(UiLanguage.English).Loading, PageTestHost.Text(page), "Drawn charts should not show the loading text");
+
+            fake.GoodTrend = FakeHistoryTrends.CreateGoodTrend(_pointEnd.AddMinutes(2), 3);
+        }
+        finally
+        {
+            fake.Release();
+        }
+
+        await tick.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(_twoLargerCharts, PointCounts(page), "Both charts should show the new point once the reads end"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// Renders the page of the shown good.
     /// </summary>
     /// <param name="host">The host</param>
@@ -1207,6 +1471,27 @@ public sealed partial class GoodTrendTests
                     return (texts.ChartNoValues, 2);
                 }
         }
+    }
+
+    /// <summary>
+    /// Waits until the markup of the page stays the same for a while, so that no render of it is still to come.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>The settled markup</returns>
+    private static async Task<string> ReadSettledMarkupAsync(IRenderedComponent<GoodTrend> page, CancellationToken cancellationToken)
+    {
+        string markup;
+
+        do
+        {
+            markup = page.Markup;
+
+            await Task.Delay(NegativeWaitMilliseconds, cancellationToken);
+        }
+        while (markup != page.Markup);
+
+        return markup;
     }
 
     /// <summary>

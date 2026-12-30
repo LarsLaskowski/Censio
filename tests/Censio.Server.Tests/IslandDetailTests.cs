@@ -434,6 +434,220 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// A page opened over chart reads that block their calling thread renders its goods table and the loading text in the
+    /// overview and handles other work on its dispatcher while the read is blocked; the chart is drawn once it ends.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IslandDetailBlockingOverviewReadShowsLoading()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       FiguresTrend = CreateFiguresTrend(3),
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.Entry(1001, 1f, 1f, 0f, 1, 100f));
+
+        fake.Hold();
+
+        IRenderedComponent<IslandDetail> page;
+
+        try
+        {
+            // Act
+            var render = Task.Run(() => RenderIsland(host, UiLanguage.English), TestContext.CancellationToken);
+
+            page = await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            await fake.WaitForFiguresCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await PageTestHost.WaitForDispatcherAsync(page, TestContext.CancellationToken);
+
+            Assert.HasCount(1, page.FindAll("tbody tr"), "The goods table should be shown while the read is blocked");
+            Assert.Contains(UiTexts.For(UiLanguage.English).Loading, PageTestHost.Text(page), "The overview should show the loading text while the read is blocked");
+            Assert.IsEmpty(page.FindAll(ChartSelector), "No chart should be drawn while the read is blocked");
+        }
+        finally
+        {
+            fake.Release();
+        }
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(ChartSelector), "The overview chart should be drawn once the read ends"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// A range chosen while the overview read blocks its thread is taken at once: it is shown as selected, the running read
+    /// ends by cancellation, and the chart shows the read of the new range.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    public async Task IslandDetailRangeChoiceDuringBlockingReadCancelsIt()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       FiguresTrend = CreateFiguresTrend(3),
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.Entry(1001, 1f, 1f, 0f, 1, 100f));
+
+        fake.Hold();
+
+        IRenderedComponent<MainLayout> layout;
+
+        try
+        {
+            var render = Task.Run(() => RenderIslandInFrame(host), TestContext.CancellationToken);
+
+            layout = await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            await fake.WaitForFiguresCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Act
+            var choice = Task.Run(() => PageTestHost.ChooseAsync(layout, "Period", "Last hour"), TestContext.CancellationToken);
+
+            await choice.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await fake.WaitForCancelledAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, fake.CancelledCount, "The read of the earlier range should end by cancellation");
+            Assert.AreEqual("Last hour", string.Join('|', PageTestHost.Selected(layout, "Period")), "The new range should be selected while the read is blocked");
+
+            fake.FiguresTrend = CreateFiguresTrend(4);
+        }
+        finally
+        {
+            fake.Release();
+        }
+
+        await layout.WaitForAssertionAsync(() => Assert.AreSequenceEqual([12], [.. layout.FindAll(ChartSelector).Select(chart => chart.QuerySelectorAll("circle").Length)], "The overview should show the read of the new range"), PageTestHost.WaitBound);
+        Assert.AreEqual("2026-11-13T11:00:00.0000000Z", fake.FiguresQueries[^1].RangeStart.UtcDateTime.ToString("O", CultureInfo.InvariantCulture), "The last read should be the one of the last hour");
+    }
+
+    /// <summary>
+    /// A page is disposed while the overview read blocks its thread: the disposal completes, the read ends by cancellation,
+    /// nothing is logged and the next chart read starts.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public async Task IslandDetailDisposedDuringBlockingReadCancelsIt()
+    {
+        // Arrange
+        using var provider = new RecordingLoggerProvider();
+        using var factory = LoggerFactory.Create(logging => logging.AddProvider(provider));
+
+        var fake = new FakeHistoryTrends
+                   {
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake, trendLogger: factory.CreateLogger<TrendReader>());
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.Entry(1001, 1f, 1f, 0f, 1, 100f));
+
+        fake.Hold();
+
+        try
+        {
+            var render = Task.Run(() => RenderIsland(host, UiLanguage.English), TestContext.CancellationToken);
+
+            await render.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+            await fake.WaitForFiguresCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Act
+            var disposal = Task.Run(() => host.Context.DisposeComponentsAsync(), TestContext.CancellationToken);
+
+            await disposal.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await fake.WaitForCancelledAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.AreEqual(1, fake.CancelledCount, "The read of the disposed page should end by cancellation");
+
+            var laterRead = host.StartFiguresReadAsync(_profile, new IslandKey(Session, 1, 0), _latestTick, TestContext.CancellationToken);
+
+            await fake.WaitForFiguresCallsAsync(2, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            fake.Release();
+
+            var read = await laterRead.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            Assert.IsFalse(read.IsFailed, "The next chart read should give its chart");
+            Assert.AreEqual(0, fake.RowTrendCallCount, "The disposed page should read no row trends");
+            Assert.IsEmpty(provider.Logger.Entries, "A cancelled read should log nothing");
+        }
+        finally
+        {
+            fake.Release();
+        }
+    }
+
+    /// <summary>
+    /// A tick stored while the overview chart is shown, whose chart read blocks its thread, leaves the drawn chart in place
+    /// without the loading text, and the dispatcher handles other work meanwhile.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task IslandDetailTickDuringBlockingReadKeepsChart()
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       FiguresTrend = CreateFiguresTrend(2),
+                       BlocksCaller = true
+                   };
+
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, trends: fake);
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.Entry(1001, 1f, 1f, 0f, 1, 100f));
+
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.HasCount(1, page.FindAll(ChartSelector), "The overview chart should be drawn"), PageTestHost.WaitBound);
+        await fake.WaitForRowTrendCallsAsync(1, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+        fake.Hold();
+
+        Task tick;
+
+        try
+        {
+            // Act
+            tick = Task.Run(() => host.StoreTicksAsync(PageTestHost.Tick(_profile, 120, PageTestHost.Island(Session, 1, "Isle A", PageTestHost.Entry(1001, 2f, 1f, 0f, 1, 100f)))), TestContext.CancellationToken);
+
+            await fake.WaitForFiguresCallsAsync(2, PageTestHost.WaitBound, TestContext.CancellationToken);
+
+            // Assert
+            await PageTestHost.WaitForDispatcherAsync(page, TestContext.CancellationToken);
+
+            Assert.HasCount(1, page.FindAll(ChartSelector), "The drawn chart should stay while the read is blocked");
+            Assert.DoesNotContain(UiTexts.For(UiLanguage.English).Loading, PageTestHost.Text(page), "A drawn chart should not show the loading text");
+
+            fake.FiguresTrend = CreateFiguresTrend(4);
+        }
+        finally
+        {
+            fake.Release();
+        }
+
+        await tick.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual([12], [.. page.FindAll(ChartSelector).Select(chart => chart.QuerySelectorAll("circle").Length)], "The chart should show the new read once it ends"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// A good shows its icon from the server only when the catalog names one whose PNG is stored; otherwise its icon cell
     /// stays empty.
     /// </summary>

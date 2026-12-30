@@ -684,6 +684,22 @@ public sealed class PageTestHost : IAsyncDisposable
     }
 
     /// <summary>
+    /// Waits until the dispatcher of a rendered page has handled other work, which fails when the dispatcher stays busy.
+    /// </summary>
+    /// <typeparam name="TPage">The type of the page</typeparam>
+    /// <param name="page">The rendered page</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>A task that completes when the work was handled</returns>
+    public static Task WaitForDispatcherAsync<TPage>(IRenderedComponent<TPage> page, CancellationToken cancellationToken)
+        where TPage : IComponent
+    {
+        return page.InvokeAsync(() =>
+                                {
+                                })
+                   .WaitAsync(WaitBound, cancellationToken);
+    }
+
+    /// <summary>
     /// Clicks an item of a toggle group of the chart controls.
     /// </summary>
     /// <typeparam name="TComponent">The type of the rendered component</typeparam>
@@ -723,6 +739,27 @@ public sealed class PageTestHost : IAsyncDisposable
         where TComponent : IComponent
     {
         return [.. component.FindAll($"[role='group'][aria-label='{group}'] button[aria-checked='true']").Select(button => button.TextContent.Trim())];
+    }
+
+    /// <summary>
+    /// Starts a read of an island's figures through the host's chart reader, on a pool thread.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="island">The island</param>
+    /// <param name="latestTick">The receive time of the latest tick</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>The read</returns>
+    public Task<TrendRead> StartFiguresReadAsync(Guid profileId, IslandKey island, DateTimeOffset latestTick, CancellationToken cancellationToken)
+    {
+        var reader = Context.Services.GetRequiredService<TrendReader>();
+        var request = new TrendRequest
+                      {
+                          LatestTick = latestTick,
+                          Choice = ChartChoice.Default,
+                          Held = null
+                      };
+
+        return Task.Run(() => reader.ReadFiguresAsync(profileId, island, request, cancellationToken), cancellationToken);
     }
 
     /// <summary>
