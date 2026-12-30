@@ -78,6 +78,10 @@ each: the double, where it lives and what it stands in for; how it behaves is re
   `IConfiguration` without settings of its own, and cascades `DeletionAllowed` to the page it renders: `true` unless
   the test sets `PageTestHost.DeletionAllowed`, which stands for a page opened by a host the deletion rule does not
   trust.
+- `ServerState` tells its followers of a change on the thread pool (`ServerState.Notify`), so an empty `InvokeAsync`
+  after a store does not prove that a page took the notice. Wait for the page's own reaction, at most
+  `PageTestHost.WaitBound`: a new render (`WaitForStateAsync` on a `RenderCount` taken before the store, once the page
+  has settled) or a further read (`FakeProfileStateSource.WaitForReadAsync`, which also counts the page's first read).
 - `CENSIO_FIXTURE_DENY_LIST`: the path of the local deny list the fixtures are checked against
   (`FixtureDenyListTests`, `tests/Censio.Pipe.Tests/Fixtures/README.md`); unset, that test is reported inconclusive.
 - `CENSIO_ANNO_INSTALL`: the Anno 117 installation folder, set on Windows for the survey test
