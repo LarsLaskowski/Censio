@@ -3,7 +3,7 @@ using Censio.Server.Data;
 namespace Censio.Server;
 
 /// <summary>
-/// Reads the charts of the data pages from the history.
+/// Reads the charts of the data pages from the history, off the caller's thread.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The semaphore is never waited on through its handle, so it holds nothing to dispose")]
 public sealed class TrendReader
@@ -315,7 +315,7 @@ public sealed class TrendReader
     }
 
     /// <summary>
-    /// Runs one chart read at a time: a cancelled read rethrows, any other failure is logged without values and reported.
+    /// Runs one chart read at a time, off the caller's thread: a cancelled read rethrows, any other failure is logged without values and reported.
     /// </summary>
     /// <typeparam name="TResult">The type of the result</typeparam>
     /// <param name="read">The read</param>
@@ -324,7 +324,8 @@ public sealed class TrendReader
     /// <returns>The result</returns>
     private async Task<TResult> ReadAsync<TResult>(Func<Task<TResult>> read, Func<TResult> failed, CancellationToken cancellationToken)
     {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        // The source can block its thread, which must not be the caller's: it serves the caller's circuit
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 
         try
         {

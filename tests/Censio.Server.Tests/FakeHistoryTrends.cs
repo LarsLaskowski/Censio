@@ -5,7 +5,7 @@ namespace Censio.Server.Tests;
 /// <summary>
 /// An <see cref="IHistoryTrends" /> of trends set by the test: it records each query, counts the reads in flight and the
 /// most that ran at once, can hold every read or only the row trend reads (goods and islands) until released, can let a
-/// held read ignore its cancellation, and can fail every read or one kind of read.
+/// held read wait on its calling thread or ignore its cancellation, and can fail every read or one kind of read.
 /// </summary>
 public sealed class FakeHistoryTrends : IHistoryTrends
 {
@@ -135,6 +135,12 @@ public sealed class FakeHistoryTrends : IHistoryTrends
     /// like a store read that completes after its caller gave up.
     /// </summary>
     public bool IsIgnoringCancellation { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether a held read waits on its calling thread, as the real store does; it still ends with
+    /// the cancellation of its token unless <see cref="IsIgnoringCancellation" /> is set.
+    /// </summary>
+    public bool BlocksCaller { get; init; }
 
     /// <summary>
     /// Gets the queries of the good reads, in the order they started.
@@ -402,6 +408,16 @@ public sealed class FakeHistoryTrends : IHistoryTrends
     }
 
     /// <summary>
+    /// Waits on the calling thread until the held read may go on or its token is cancelled.
+    /// </summary>
+    /// <param name="held">Completed when the read may go on</param>
+    /// <param name="cancellationToken">The cancellation token of the read</param>
+    private static void BlockOnCaller(Task held, CancellationToken cancellationToken)
+    {
+        held.Wait(cancellationToken);
+    }
+
+    /// <summary>
     /// Creates a task that has completed.
     /// </summary>
     /// <returns>The source of the task</returns>
@@ -437,9 +453,19 @@ public sealed class FakeHistoryTrends : IHistoryTrends
             rowTrendRelease = isRowTrend ? _rowTrendRelease : CreateCompleted();
         }
 
+        var held = Task.WhenAll(release.Task, rowTrendRelease.Task);
+        var observed = IsIgnoringCancellation ? CancellationToken.None : cancellationToken;
+
         try
         {
-            await Task.WhenAll(release.Task, rowTrendRelease.Task).WaitAsync(IsIgnoringCancellation ? CancellationToken.None : cancellationToken).ConfigureAwait(false);
+            if (BlocksCaller)
+            {
+                BlockOnCaller(held, observed);
+            }
+            else
+            {
+                await held.WaitAsync(observed).ConfigureAwait(false);
+            }
         }
         catch (OperationCanceledException)
         {

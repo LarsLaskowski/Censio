@@ -261,6 +261,57 @@ public sealed class TrendReaderTests
     }
 
     /// <summary>
+    /// A chart read over a history that blocks its calling thread returns to its caller while the history blocks, and
+    /// gives its chart once the history goes on.
+    /// </summary>
+    /// <param name="kind">The chart read</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    [DataRow(TrendKind.Good)]
+    [DataRow(TrendKind.Figures)]
+    public async Task TrendReaderBlockingReadReturnsToCaller(TrendKind kind)
+    {
+        // Arrange
+        var fake = new FakeHistoryTrends
+                   {
+                       BlocksCaller = true
+                   };
+        var reader = new TrendReader(fake, NullLogger<TrendReader>.Instance);
+        var token = TestContext.CancellationToken;
+        var wait = TimeSpan.FromSeconds(WaitSeconds);
+        Task<TrendRead>? read = null;
+        bool isReadEnded;
+
+        fake.Hold();
+
+        try
+        {
+            // Act
+            var call = Task.Run(() =>
+                                {
+                                    read = StartRead(reader, kind, token);
+                                },
+                                token);
+
+            await call.WaitAsync(wait, token);
+            await fake.WaitForCallsAsync(1, wait, token);
+
+            isReadEnded = read!.IsCompleted;
+        }
+        finally
+        {
+            fake.Release();
+        }
+
+        var result = await read.WaitAsync(wait, token);
+
+        // Assert
+        Assert.IsFalse(isReadEnded, "The call should return while the history still blocks");
+        Assert.IsFalse(result.IsFailed, "The read should give its chart once the history goes on");
+    }
+
+    /// <summary>
     /// A read cancelled with its page ends by cancellation, waiting or running, shows and logs nothing, and leaves the
     /// reader free for the next read.
     /// </summary>
@@ -872,6 +923,20 @@ public sealed class TrendReaderTests
         }
 
         return total;
+    }
+
+    /// <summary>
+    /// Starts a chart read of the kind.
+    /// </summary>
+    /// <param name="reader">The reader</param>
+    /// <param name="kind">The chart read</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>The read</returns>
+    private static Task<TrendRead> StartRead(TrendReader reader, TrendKind kind, CancellationToken cancellationToken)
+    {
+        return kind == TrendKind.Good
+                   ? reader.ReadGoodAsync(Guid.NewGuid(), [_island], 2077, Request(_latest), cancellationToken)
+                   : reader.ReadFiguresAsync(Guid.NewGuid(), _island, Request(_latest), cancellationToken);
     }
 
     /// <summary>

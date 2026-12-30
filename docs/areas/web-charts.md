@@ -240,8 +240,8 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
   ([record 0074](../decisions/0074-pages-keep-derived-views-and-read-unheld-profiles-one-at-a-time.md)), so a long chart read
   never leaves the other pages on `Loading…`. A good page reads its island chart and then its region chart; the second read is
   skipped when the first failed. A choice cancels the earlier choice's read (*Live updates, theme and language*).
-- A page reads its charts only when it is interactive. The prerender of the page shows its charts as `Loading…` and reads
-  none, so the response of the first request never waits for a chart; the circuit's page then reads them. A page's reads are
+- A page reads its charts only when it is interactive: the prerender shows them as `Loading…` and reads none, so the first
+  response never waits for a chart. The reads run off the circuit's thread, so the page answers input meanwhile, and are
   cancelled with the page.
 - A page holds, per chart, the points of its read (at most 2,880, three values each) and the series it draws.
 - A chart read never holds the clean-up of a deleted profile back: the clean-up waits for the chart read's part in progress,
