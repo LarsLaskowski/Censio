@@ -139,6 +139,9 @@ XML documentation) rather than adding parameters to a method that already has se
 
 ## Image build check
 
+Behind a session proxy the network step needs its CA (`.squad/orchestration.md`, *An artifact the Product Manager
+cannot build*): `RUN --mount=type=secret,id=ca,required=true SSL_CERT_FILE=/run/secrets/ca dotnet restore …`.
+
 The Dockerfile copies the project files first, restores, then copies the sources and publishes with
 `--no-restore`. The .NET SDK decides at restore time what the publish output holds (content items, static web
 assets, the `_framework/` scripts of a Blazor app), so a publish from the full working tree can contain files
@@ -239,7 +242,8 @@ exists and passes today: the new tests must still fail on the stub, and the Dev 
 A skeleton raises diagnostics by construction, which the zero-diagnostic rule does not count against it: S1144
 (unused private member), S1172 (unused parameter), S4487 (a private field assigned but not read yet), S2325 (a member
 that does not use instance data yet), CA1822 (a member that could be static yet, such as a zero-value stub property),
-CS0067 and S3264 (an event never raised yet), CS0649 (a field never assigned yet), CA1065 (a property or indexer
+CS0067 and S3264 (an event never raised yet), CS0649 (a field never assigned yet), S3453 (a class with a private
+constructor whose factory is still a skeleton, reported on the class declaration line), CA1065 (a property or indexer
 getter that throws; no other member) and RH2003
 (`NotImplementedException`). Wrap exactly the members that raise one in `#pragma warning disable <the ids the
 build reports>` / `#pragma warning restore <the same ids>` with the comment `// Skeleton: removed with the
