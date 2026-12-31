@@ -2611,7 +2611,7 @@ public sealed class IngestSessionTests : IDisposable
     }
 
     /// <summary>
-    /// Starts a session and has its hello with the stored token accepted.
+    /// Starts a session, has its hello with the stored token accepted and waits until the session reads its next message.
     /// </summary>
     /// <returns>The session's run, the client socket and the server's end of the connection</returns>
     private async Task<(Task Run, WebSocket Client, InMemoryDuplexStream ServerStream)> StartAcceptedSessionAsync()
@@ -2623,6 +2623,9 @@ public sealed class IngestSessionTests : IDisposable
         var (reply, _, _) = await IngestClient.ReceiveAsync(session.Client).ConfigureAwait(false);
 
         Assert.IsInstanceOfType<ContractHelloAccepted>(reply, "The hello with the stored token should be accepted");
+
+        // The session reads on only after the reply's send ended, so a test that advances the clock cannot run into its send timeout
+        Assert.IsTrue(SpinWait.SpinUntil(() => session.ServerStream.IsReading, _followerBound), "The session should read on after its reply");
 
         return session;
     }
