@@ -72,6 +72,20 @@ public sealed class InMemoryDuplexStream : Stream
     /// </summary>
     public long BytesRead => Interlocked.Read(ref _bytesRead);
 
+    /// <summary>
+    /// Gets a value indicating whether a read from this end is in progress.
+    /// </summary>
+    public bool IsReading
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _isReading;
+            }
+        }
+    }
+
     #endregion // Properties
 
     #region Methods
