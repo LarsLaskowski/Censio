@@ -2835,6 +2835,31 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// A deficit the supplier's surplus does not meet looks as without the route, and the deliveries still name it.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IslandDetailInsufficientSupplyStaysDeficit()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 0, 0.5f));
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreEqual("Supply from Isle B", NormalizeSpace(page.FindAll("table")[0].QuerySelector("tbody tr td:nth-last-child(2)")!.TextContent), "The deliveries should be unchanged");
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-1.00|error|", DescribeDeltaCell(page, 0), "The insufficient supply should leave the deficit"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// A good listed several times in deficit marks each of its rows in deficit.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>

@@ -464,6 +464,26 @@ public sealed class HomeTests
     }
 
     /// <summary>
+    /// Without trade routes every deficit counts, although another island has a surplus of the good.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    public async Task HomeWithoutTradeRoutesCountsEveryDeficit()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync();
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_firstProfile, 0, 2f));
+
+        // Act
+        var page = RenderHome(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains("1|Goods in deficit", Figures(page), "Without routes the deficit should count"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// A new tick of the newest profile updates the figures of an open page.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>

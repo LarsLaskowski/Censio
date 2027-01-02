@@ -675,6 +675,62 @@ public sealed class GoodsSearchTests
     }
 
     /// <summary>
+    /// With an island's covered deficit the sum row of its region keeps the error colour and no sum row carries the marker.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC11")]
+    public async Task GoodsSearchSumRowsKeepColour()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync(CreateClock());
+
+        // The supplier lies in another session, so the consumer's region sums to its deficit
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                     0,
+                                                     PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(CoverageScenario.Good, 1f, 2f, -1f, 1, 100f)),
+                                                     PageTestHost.Island(OtherSession, 1, Beta, PageTestHost.Entry(CoverageScenario.Good, 5f, 1f, 2f, 1, 100f))));
+        await host.StoreRoutesAsync(_profile,
+                                    _baseReceiveTime.AddSeconds(5),
+                                    new ContractTradeRoute
+                                    {
+                                        Id = 1,
+                                        Name = "Supply",
+                                        Folder = "F",
+                                        MajorProblems = 0,
+                                        MinorProblems = 0,
+                                        Ships = 1,
+                                        LostShips = 0,
+                                        Stations = [
+                                                       new ContractTradeRouteStation
+                                                       {
+                                                           SessionGuid = OtherSession,
+                                                           IslandId = 1,
+                                                           AreaIndex = 0,
+                                                           Loads = [CoverageScenario.Good],
+                                                           Unloads = []
+                                                       },
+                                                       new ContractTradeRouteStation
+                                                       {
+                                                           SessionGuid = Session,
+                                                           IslandId = 1,
+                                                           AreaIndex = 0,
+                                                           Loads = [],
+                                                           Unloads = [CoverageScenario.Good]
+                                                       }
+                                                   ]
+                                    });
+
+        // Act
+        var page = Render(host, UiLanguage.English, ProfileText, CoveredText);
+
+        // Assert
+        var expected = PageTestHost.Expect($"-1.00|none|{CoverageScenario.Marker}", "-1.00|error|", "+2.00|success|", "+2.00|success|", "+1.00|success|");
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(expected, [.. page.FindAll(RowSelector).Select(DescribeDeltaOf)], "Only the island's row should be marked and the sum rows keep their colours"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// An open result follows a new set of trade routes and a new tick that change what is covered.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
@@ -2316,14 +2372,18 @@ public sealed class GoodsSearchTests
     private static string DescribeDeficit(IRenderedComponent<GoodsSearch> page)
     {
         var rows = page.FindAll(RowSelector);
-        var cells = rows.Count > 0 ? rows[0].QuerySelectorAll("td") : null;
 
-        if (cells is null)
-        {
-            return string.Empty;
-        }
+        return rows.Count > 0 ? DescribeDeltaOf(rows[0]) : string.Empty;
+    }
 
-        var cell = cells[3];
+    /// <summary>
+    /// Describes the delta cell of a body row as the delta, its colour and the marker, empty for none.
+    /// </summary>
+    /// <param name="row">The row</param>
+    /// <returns>The description</returns>
+    private static string DescribeDeltaOf(IElement row)
+    {
+        var cell = row.QuerySelectorAll("td")[DeltaCell];
 
         return $"{cell.QuerySelector("span")?.TextContent.Trim()}|{PageTestHost.Colour(cell)}|{cell.QuerySelector("span + div.censio-covered")?.TextContent.Trim()}";
     }
