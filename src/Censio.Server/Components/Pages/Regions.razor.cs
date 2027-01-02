@@ -146,6 +146,9 @@ public partial class Regions
     #region DataPageBase
 
     /// <inheritdoc />
+    protected override bool ReadsDeficitCoverage => true;
+
+    /// <inheritdoc />
     protected override object AddressKey => ValueTuple.Create(Profile);
 
     /// <inheritdoc />

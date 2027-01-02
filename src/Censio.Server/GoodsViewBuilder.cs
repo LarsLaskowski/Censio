@@ -31,7 +31,7 @@ public static class GoodsViewBuilder
 
         foreach (var region in regions)
         {
-            var regionRows = CollectRegion(region, tickIslands, catalog, missingIcons, request, goods);
+            var regionRows = CollectRegion(region, tickIslands, catalog, missingIcons, request, coverage, goods);
 
             if (regionRows.Count > 0)
             {
@@ -74,6 +74,7 @@ public static class GoodsViewBuilder
     /// <param name="catalog">The catalog lookup, or <see langword="null"/></param>
     /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/></param>
     /// <param name="request">The request</param>
+    /// <param name="coverage">The deficits the trade routes cover</param>
     /// <param name="goods">The goods found so far, which the method adds to</param>
     /// <returns>The rows of the islands of the region that carry the requested good</returns>
     private static List<GoodIslandRow> CollectRegion(RegionView region,
@@ -81,6 +82,7 @@ public static class GoodsViewBuilder
                                                      PageCatalog? catalog,
                                                      IReadOnlySet<string>? missingIcons,
                                                      GoodsRequest request,
+                                                     DeficitCoverage coverage,
                                                      Dictionary<int, GoodsItem> goods)
     {
         var rows = new List<GoodIslandRow>();
@@ -110,7 +112,8 @@ public static class GoodsViewBuilder
                                  Production = entry.Generation,
                                  Consumption = entry.Consumption,
                                  Delta = entry.Delta,
-                                 Buildings = entry.BuildingCount
+                                 Buildings = entry.BuildingCount,
+                                 IsCovered = coverage.IsCoveredDeficit(island.Key, entry.ProductGuid, entry.Delta)
                              });
                 }
             }

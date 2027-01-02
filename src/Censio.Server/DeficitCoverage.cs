@@ -49,5 +49,17 @@ public sealed class DeficitCoverage
         return _covered.Contains((island, productGuid));
     }
 
+    /// <summary>
+    /// Tells whether a delta of a good on an island is a deficit that is covered.
+    /// </summary>
+    /// <param name="island">The island</param>
+    /// <param name="productGuid">The product GUID of the good</param>
+    /// <param name="delta">The delta</param>
+    /// <returns><see langword="true" /> when the delta is a covered deficit</returns>
+    internal bool IsCoveredDeficit(IslandKey island, int productGuid, float? delta)
+    {
+        return PageFormat.IsDeficit(delta) && IsCovered(island, productGuid);
+    }
+
     #endregion // Methods
 }

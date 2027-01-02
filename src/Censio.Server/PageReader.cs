@@ -23,6 +23,11 @@ public sealed class PageReader
     /// </summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
 
+    /// <summary>
+    /// The coverage of each state a page asked for it.
+    /// </summary>
+    private readonly DeficitCoverageCache _coverages = new();
+
     #endregion // Fields
 
     #region Constructors
@@ -99,13 +104,34 @@ public sealed class PageReader
     /// <param name="goods">The goods search the view carries, or <see langword="null"/> for none</param>
     /// <param name="cancellationToken">The cancellation token</param>
     /// <returns>The read result</returns>
-    public async Task<PageRead> ReadAsync(Guid profileId, IslandKey? island, bool tradeRoutes, RegionPageRequest? region, GoodsRequest? goods, CancellationToken cancellationToken)
+    public Task<PageRead> ReadAsync(Guid profileId, IslandKey? island, bool tradeRoutes, RegionPageRequest? region, GoodsRequest? goods, CancellationToken cancellationToken)
+    {
+        var request = new ProfileViewRequest
+                      {
+                          Island = island,
+                          HasTradeRoutes = tradeRoutes,
+                          Region = region,
+                          Goods = goods
+                      };
+
+        return ReadAsync(profileId, request, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the view of a profile as a request asks for it. A literal null second argument keeps meaning no island.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="request">What the view carries</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>The read result</returns>
+    [OverloadResolutionPriority(-1)]
+    public async Task<PageRead> ReadAsync(Guid profileId, ProfileViewRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (_source.TryGetHeld(profileId, out var held) && held is not null)
         {
-            return Build(held, island, tradeRoutes, region, goods);
+            return Build(held, request);
         }
 
         // The source can block its thread, which must not be the caller's: it serves the caller's circuit
@@ -117,7 +143,7 @@ public sealed class PageReader
 
             if (read.State is { } state)
             {
-                return Build(state, island, tradeRoutes, region, goods);
+                return Build(state, request);
             }
 
             return new PageRead
@@ -132,37 +158,20 @@ public sealed class PageReader
         }
     }
 
-#pragma warning disable RH2003 // Skeleton: removed with the implementation
-    /// <summary>
-    /// Reads the view of a profile as a request asks for it. A literal null second argument keeps meaning no island.
-    /// </summary>
-    /// <param name="profileId">The profile identity</param>
-    /// <param name="request">What the view carries</param>
-    /// <param name="cancellationToken">The cancellation token</param>
-    /// <returns>The read result</returns>
-    [OverloadResolutionPriority(-1)]
-    public Task<PageRead> ReadAsync(Guid profileId, ProfileViewRequest request, CancellationToken cancellationToken)
-    {
-        throw new NotImplementedException();
-    }
-#pragma warning restore RH2003
-
     /// <summary>
     /// Builds the view of a profile state with the catalog the source holds.
     /// </summary>
     /// <param name="state">The profile state</param>
-    /// <param name="island">The shown island, or <see langword="null"/> for none</param>
-    /// <param name="tradeRoutes">Whether the view carries the trade routes</param>
-    /// <param name="region">The region page the view carries, or <see langword="null"/> for none</param>
-    /// <param name="goods">The goods search the view carries, or <see langword="null"/> for none</param>
+    /// <param name="request">What the view carries</param>
     /// <returns>The read result</returns>
-    private PageRead Build(StoredProfileState state, IslandKey? island, bool tradeRoutes, RegionPageRequest? region, GoodsRequest? goods)
+    private PageRead Build(StoredProfileState state, ProfileViewRequest request)
     {
         var catalog = _source.Catalog;
+        var coverage = request.HasCoverage ? _coverages.Get(state) : DeficitCoverage.None;
 
         return new PageRead
                {
-                   View = ProfileViewBuilder.Build(state, catalog.Lookup, catalog.MissingIcons, island, tradeRoutes, region, goods),
+                   View = ProfileViewBuilder.Build(state, catalog.Lookup, catalog.MissingIcons, request, coverage),
                    IsFailed = false
                };
     }

@@ -98,13 +98,13 @@ public partial class RegionIslands
     #region DataPageBase
 
     /// <inheritdoc />
+    protected override bool ReadsDeficitCoverage => true;
+
+    /// <inheritdoc />
     protected override object AddressKey => ValueTuple.Create(Profile, Session);
 
     /// <inheritdoc />
     protected override int? NavigationSession => SessionOf(Session);
-
-    /// <inheritdoc />
-    protected override bool FollowsTradeRoutes => true;
 
     /// <inheritdoc />
     protected override PageMode ResolveTarget(out Guid profileId, out IslandKey? island)

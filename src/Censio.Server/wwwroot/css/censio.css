@@ -21,6 +21,10 @@
     text-decoration: underline;
 }
 
+.censio-frame .censio-covered {
+    white-space: normal;
+}
+
 .censio-frame .censio-number {
     text-align: right;
 }
