@@ -88,7 +88,7 @@ One page read on the first set, through the page reader without the database rea
 
 | Page | Read without coverage | First read of a state |
 | ---- | --------------------- | --------------------- |
-| Start page | 31 to 49 ms | 206 to 253 ms |
+| Start page, region overview, island list (the same read) | 31 to 49 ms | 206 to 253 ms |
 | Island page | 37 to 40 ms | 236 to 269 ms |
 | A good's result | 58 to 69 ms | 255 to 302 ms |
 
