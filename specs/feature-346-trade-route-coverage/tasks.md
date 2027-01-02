@@ -13,4 +13,4 @@ Plan: [plan.md](plan.md)
 | 7 | G2 | Carry the coverage into the views; read, follow and show it on the five pages; the line name; the style | `src/Censio.Server/*.cs`, `src/Censio.Server/Components/**`, `src/Censio.Server/wwwroot/css/censio.css` | AC1, AC7, AC9–AC16 | 6 | Dev | [x] |
 | 8 | G2 | Measure one read of each page of AC12 on set (a), held and not held | none in the repository | AC15 | 7 | Tester | [x] |
 | 9 | G2 | Documentation as the plan lists it, with the measured figures | `docs/areas/*.md`, `docs/USER_GUIDE.md`, `README.md` | AC1, AC10, AC13, AC15 | 8 | Dev | [x] |
-| 10 | G2 | Security area entry | `.squad/project.md` | AC1 | 7 | Orchestrator | [ ] |
+| 10 | G2 | Security area entry | `.squad/project.md` | AC1 | 7 | Orchestrator | [x] |
