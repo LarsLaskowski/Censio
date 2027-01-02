@@ -53,7 +53,7 @@ public sealed class GoodRow
     public bool IsCovered { get; init; }
 
     /// <summary>
-    /// Gets a value that indicates whether the good is in deficit, by the rule of the goods-in-deficit figure.
+    /// Gets a value that indicates whether the good is in deficit, covered by trade routes or not.
     /// </summary>
     public bool IsInDeficit => PageFormat.IsDeficit(Delta);
 

@@ -18,7 +18,7 @@ public sealed class KeyFigures
     public required int ProducedGoods { get; init; }
 
     /// <summary>
-    /// Gets the number of goods in deficit.
+    /// Gets the number of goods in deficit, without those the view's coverage holds.
     /// </summary>
     public required int GoodsInDeficit { get; init; }
 
