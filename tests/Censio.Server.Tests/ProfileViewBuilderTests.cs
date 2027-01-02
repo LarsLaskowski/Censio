@@ -1171,6 +1171,58 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// A deficit the production at full output would meet marks its row and still counts in the figures of its island and
+    /// region.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC8")]
+    public void ProfileViewBuilderSufficientDeficitsStayInFigures()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Isle A", PageTestHost.FullOutputEntry(1, 1f, 2f, 3f, 2f)),
+                                           TickIsland(10, 2, "Isle B", PageTestHost.FullOutputEntry(1, 1f, 2f, 3f, 2f))));
+        var request = new ProfileViewRequest
+                      {
+                          Island = new IslandKey(10, 1, 0),
+                          HasCoverage = true
+                      };
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, null, null, request, DeficitCoverage.None);
+
+        // Assert
+        var region = view.Regions.Single();
+        var islands = region.Islands.OrderBy(island => island.Key.IslandId).Select(island => $"{island.Key.IslandId}:{island.Figures?.GoodsInDeficit}");
+
+        Assert.AreSequenceEqual(PageTestHost.Expect("True"), [.. view.Rows.Select(row => $"{row.IsSufficientAtFullProduction}")], "The row should be marked");
+        Assert.AreEqual("1:1,2:1", string.Join(',', islands), "The marked deficit should count per island");
+        Assert.AreEqual(2, region.Figures?.GoodsInDeficit, "The region should count the marked deficits");
+    }
+
+    /// <summary>
+    /// In the latest entries of the recorded sample's islands 36 of the 165 deficits are met at full output, coverage left
+    /// aside.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public async Task ProfileViewBuilderFixtureMarksThirtySixDeficits()
+    {
+        // Arrange
+        var state = await ReplayTradeRoutesStateAsync();
+        var islands = state.LatestTick!.Islands.Select(island => new IslandKey(island.SessionGuid, island.IslandId, island.AreaIndex)).ToList();
+
+        // Act
+        var views = islands.ConvertAll(island => ProfileViewBuilder.Build(state, null, null, island, true));
+
+        // Assert
+        var rows = views.SelectMany(view => view.Rows).ToList();
+
+        Assert.AreEqual(165, rows.Count(row => row.IsInDeficit), "The islands of the last tick should have 165 goods in deficit");
+        Assert.AreEqual(36, rows.Count(row => row.IsSufficientAtFullProduction), "36 deficits should be met at full output");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>

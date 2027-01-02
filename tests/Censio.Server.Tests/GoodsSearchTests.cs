@@ -759,6 +759,60 @@ public sealed class GoodsSearchTests
     }
 
     /// <summary>
+    /// The result of a good marks an island's sufficient deficit as the island page does, and neither its sum row nor the
+    /// total row.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC7")]
+    public async Task GoodsSearchSufficientDeficitShowsMarker()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync(CreateClock());
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                     0,
+                                                     PageTestHost.Island(Session, 1, Alpha, PageTestHost.FullOutputEntry(CoverageScenario.Good, 1.27f, 5f, 19.33f, 6f)),
+                                                     PageTestHost.Island(OtherSession, 1, Beta, PageTestHost.Entry(CoverageScenario.Good, 5f, 1f, 2f, 1, 100f))));
+
+        // Act
+        var page = Render(host, UiLanguage.English, ProfileText, CoveredText);
+
+        // Assert
+        var expected = PageTestHost.Expect($"-3.73|none|{CoverageScenario.SufficientMarker}", "-3.73|error|", "+2.00|success|", "+2.00|success|", "-1.73|error|");
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(expected, [.. page.FindAll(RowSelector).Select(DescribeDeltaOf)], "Only the island's row should be marked and the sum rows keep their colours"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// An open result follows a new set of trade routes and a new tick that change the marker.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task GoodsSearchMarkerFollowsTradeRoutesAndTick()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync(CreateClock());
+
+        await host.StoreTicksAsync(CoverageScenario.FullOutputTick(_profile, 0, 2f, 3f));
+
+        var page = Render(host, UiLanguage.English, ProfileText, CoveredText);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-1.00|none|{CoverageScenario.SufficientMarker}", DescribeDeficit(page), "Without routes the deficit should be marked as sufficient"), PageTestHost.WaitBound);
+
+        // Act
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-1.00|none|{CoverageScenario.Marker}", DescribeDeficit(page), "The new routes should cover the deficit"), PageTestHost.WaitBound);
+
+        await host.StoreTicksAsync(CoverageScenario.FullOutputTick(_profile, 10, 0.5f, 1.5f));
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-1.00|error|", DescribeDeficit(page), "The new tick should end both markers"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// The page without a profile in its address shows the goods of the profile with the newest latest tick and switches to
     /// another profile when its tick makes it the newest, keeping the field's text; a good of the list then leads to the
     /// result address of the shown profile.

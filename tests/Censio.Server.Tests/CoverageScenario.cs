@@ -25,6 +25,11 @@ internal static class CoverageScenario
     /// </summary>
     public const string Marker = "Covered by trade route";
 
+    /// <summary>
+    /// The text of the marker of a deficit the production at full output would meet, in English.
+    /// </summary>
+    public const string SufficientMarker = "Sufficient at full production";
+
     #endregion // Constants
 
     #region Methods
@@ -41,6 +46,22 @@ internal static class CoverageScenario
         return PageTestHost.Tick(profileId,
                                  receiveSeconds,
                                  PageTestHost.Island(Session, 1, "Isle A", PageTestHost.Entry(Good, 1f, 2f, -1f, 1, 100f)),
+                                 PageTestHost.Island(Session, 2, "Isle B", PageTestHost.Entry(Good, 5f, 1f, supplierDelta, 1, 100f)));
+    }
+
+    /// <summary>
+    /// Creates the tick of both islands where <c>Isle A</c> produces 1.00 and consumes 2.00, also at full output.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="receiveSeconds">The receive time in seconds</param>
+    /// <param name="supplierDelta">The delta of the good on <c>Isle B</c></param>
+    /// <param name="perfectGeneration">The production of <c>Isle A</c> at full output</param>
+    /// <returns>The tick</returns>
+    public static ContractTick FullOutputTick(Guid profileId, long receiveSeconds, float supplierDelta, float perfectGeneration)
+    {
+        return PageTestHost.Tick(profileId,
+                                 receiveSeconds,
+                                 PageTestHost.Island(Session, 1, "Isle A", PageTestHost.FullOutputEntry(Good, 1f, 2f, perfectGeneration, 2f)),
                                  PageTestHost.Island(Session, 2, "Isle B", PageTestHost.Entry(Good, 5f, 1f, supplierDelta, 1, 100f)));
     }
 

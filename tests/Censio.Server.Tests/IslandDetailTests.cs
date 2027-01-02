@@ -2914,6 +2914,109 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// A deficit no route covers, whose production at full output meets both consumptions, shows its delta in the text
+    /// colour with the marker below it, with and without trade routes in the profile.
+    /// </summary>
+    /// <param name="hasRoutes">Whether the profile holds a set of trade routes</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task IslandDetailSufficientDeficitShowsMarker(bool hasRoutes)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.FullOutputEntry(CoverageScenario.Good, 1.27f, 5f, 19.33f, 6f));
+        await StoreElsewhereRouteAsync(host, hasRoutes);
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-3.73|none|{CoverageScenario.SufficientMarker}", DescribeDeltaCell(page, 0), "The sufficient deficit should be marked"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// A marked deficit keeps its deliveries: a route that delivers too little, or that no route delivers it.
+    /// </summary>
+    /// <param name="routeDelivers">Whether a route delivers the good to the island</param>
+    /// <param name="delivered">The text of the deliveries</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC6")]
+    [DataRow(false, "No route")]
+    [DataRow(true, "Supply from Isle B")]
+    public async Task IslandDetailSufficientDeficitKeepsDeliveredBy(bool routeDelivers, string delivered)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.FullOutputTick(_profile, 0, 0.5f, 3f));
+        await StoreDeliveryRouteAsync(host, routeDelivers);
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"{delivered}#-1.00|none|{CoverageScenario.SufficientMarker}", $"{DescribeDelivered(page)}#{DescribeDeltaCell(page, 0)}", "The marked deficit should keep its deliveries"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// Each row of a good listed twice is judged by its own figures.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public async Task IslandDetailRepeatedGoodJudgesEachRow()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreIslandAsync(host,
+                               "Isle A",
+                               PageTestHost.FullOutputEntry(CoverageScenario.Good, 1f, 2f, 3f, 2f),
+                               PageTestHost.FullOutputEntry(CoverageScenario.Good, 0.5f, 2f, 1.5f, 2f));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        var expected = PageTestHost.Expect($"-1.00|none|{CoverageScenario.SufficientMarker}", "-1.50|error|");
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(expected, [.. new[] { DescribeDeltaCell(page, 0), DescribeDeltaCell(page, 1) }.Order(StringComparer.Ordinal)], "Only the row with enough production at full output should be marked"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// An open island page follows a new set of trade routes and a new tick that change the marker.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task IslandDetailMarkerFollowsTradeRoutesAndTick()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.FullOutputTick(_profile, 0, 2f, 3f));
+
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-1.00|none|{CoverageScenario.SufficientMarker}", DescribeDeltaCell(page, 0), "Without routes the deficit should be marked as sufficient"), PageTestHost.WaitBound);
+
+        // Act
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-1.00|none|{CoverageScenario.Marker}", DescribeDeltaCell(page, 0), "The new routes should cover the deficit"), PageTestHost.WaitBound);
+
+        await host.StoreTicksAsync(CoverageScenario.FullOutputTick(_profile, 10, 0.5f, 1.5f));
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-1.00|error|", DescribeDeltaCell(page, 0), "The new tick should end both markers"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// Finds the element that gives an element the 16-pixel spacing above it: itself or its nearest ancestor with the
     /// class <c>mt-4</c>.
     /// </summary>
@@ -2950,6 +3053,46 @@ public sealed class IslandDetailTests
         var cell = cells[DeltaCell];
 
         return $"{cell.QuerySelector("span")?.TextContent.Trim()}|{PageTestHost.Colour(cell)}|{cell.QuerySelector("span + div.censio-covered")?.TextContent.Trim()}";
+    }
+
+    /// <summary>
+    /// Gives the text of the deliveries in the first row of the goods table.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The text, empty while the page shows no such row</returns>
+    private static string DescribeDelivered(IRenderedComponent<IslandDetail> page)
+    {
+        var tables = page.FindAll("table");
+        var cells = tables.Count > 0 ? tables[0].QuerySelector("tbody tr")?.QuerySelectorAll("td") : null;
+
+        return cells is null ? string.Empty : NormalizeSpace(cells[^2].TextContent);
+    }
+
+    /// <summary>
+    /// Stores a set of one trade route that stops on another island only, when wanted.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <param name="isStored">Whether to store the set</param>
+    /// <returns>A task that completes when the set is stored</returns>
+    private static async Task StoreElsewhereRouteAsync(PageTestHost host, bool isStored)
+    {
+        if (isStored)
+        {
+            await host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10), CreateRoute(3, "Elsewhere", 0, CreateStation(Session, 2, [CoverageScenario.Good], [])));
+        }
+    }
+
+    /// <summary>
+    /// Stores the route of the scenario, or a set without routes.
+    /// </summary>
+    /// <param name="host">The host</param>
+    /// <param name="routeDelivers">Whether to store the route of the scenario</param>
+    /// <returns>A task that completes when the set is stored</returns>
+    private static Task StoreDeliveryRouteAsync(PageTestHost host, bool routeDelivers)
+    {
+        return routeDelivers
+                   ? CoverageScenario.StoreRouteAsync(host, _profile)
+                   : host.StoreRoutesAsync(_profile, _latestTick.AddSeconds(10));
     }
 
     /// <summary>
