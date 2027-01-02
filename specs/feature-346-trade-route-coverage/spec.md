@@ -1,7 +1,7 @@
 # Spec: Show a deficit as covered when trade routes supply enough of the good
 
 Source: Issue #346
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
@@ -55,12 +55,14 @@ draw on it, as long as the split delivers as much as possible in total.
 - E6: An island that lists a good several times needs the sum of its rows in deficit and has a surplus only when no row is
   in deficit. When covered, each of its rows in deficit has the marker.
 - E7: A delta that rounds to `0.00` needs nothing and supplies nothing. A surplus equal to the need covers it.
+- E8: A good for which an island's need or surplus passes 10,000,000,000 per minute is not judged: its deficits stay
+  deficits.
 
 ## Non-functional requirements
 
-- N1: At the bounds of the contract (1,024 routes, 52,428 stations, 116,508 goods, 256 islands with 512 entries each) a
-  page still shows its result; the added time and memory are measured and stated in the area document, as for the
-  present pages.
+- N1: At the bounds of the contract (1,024 routes, 52,428 stations, also on as many distinct known islands, 116,508 goods,
+  256 islands with 2,048 entries each) a page still shows its result; the added time and memory are measured against a
+  ceiling the plan sets, and stated in the area document. A page that shows no coverage does not pay for it.
 - N2: No change of the contract, the database, the configuration or the Companion, and no new log message.
 - N3: The marker is text, so its meaning does not rest on the colour.
 
@@ -70,7 +72,8 @@ draw on it, as long as the split delivers as much as possible in total.
   page's language; a deficit that is not covered looks as today, and `Delivered by` is unchanged in both cases
   (S1, S2, N3).
 - AC2: A deficit is compared by its rounded delta with the rounded surplus of its suppliers, added up over them; an
-  equal surplus covers it, and a surplus 0.01 smaller does not (S2, S3, S4, E7).
+  equal surplus covers it, and a surplus 0.01 smaller does not (S2, S3, S4, E7). A good
+  beyond the limit of E8 stays a deficit (E8).
 - AC3: Surplus shared by several islands counts once: the examples of S5 give neither, both and both covered, in every
   order of routes and islands (S5).
 - AC4: Supply is followed over one and over several stopovers, a stopover's own deficit drawing on the same surplus,
@@ -78,7 +81,8 @@ draw on it, as long as the split delivers as much as possible in total.
 - AC5: A supplier in another region or session counts (S7).
 - AC6: A route with no ships, or no more ships than lost ships, supplies nothing; one with problems or some lost ships
   supplies (E1).
-- AC7: Without trade routes, or with a set that carries no good, every page shows what it shows today (E2).
+- AC7: Without trade routes, or with a set that carries no good, every page shows what it shows today,
+  apart from the line name of AC13 (E2).
 - AC8: A station on an unknown island passes nothing on, a known island without values can be a stopover, and a delta
   without a value and product GUID 0 neither need nor supply (E4, E5).
 - AC9: A good listed several times on an island follows E6 (E6).
@@ -90,8 +94,8 @@ draw on it, as long as the split delivers as much as possible in total.
 - AC13: The chart line of an island that counts every negative delta is named `Goods with negative delta` / `Waren mit
   negativem Delta`, its values unchanged (S8).
 - AC14: The recorded sample gives 40 covered deficits of 165 (S1, S5).
-- AC15: With a profile at the bounds of N1 each page of AC12 shows its result, and the measured time and memory stand in
-  the area document (N1).
+- AC15: With a profile at the bounds of N1 each page of AC12 shows its result, the measured time and memory are within the
+  plan's ceiling and stand in the area document, and a page that shows no coverage derives none (N1).
 - AC16: Contract version, database schema, settings and the list of log messages are unchanged (N2).
 
 ## Out of scope
@@ -125,41 +129,19 @@ draw on it, as long as the split delivers as much as possible in total.
   name and live updates, each by a pointer to the new document.
 - `web-balance.md`: its sentence that the trade-routes message names no goods is wrong since contract version 4; it says
   instead that the status ignores the routes.
+- `docs/USER_GUIDE.md` (English and German) says what the marker and the counts mean. A new record amends record 0137, which
+  is released.
 
-## Challenge notes
+## Challenge
 
-Mode spec, issue #346, head edb2eb2. The feature rule holds up; I found no reason to change what is built. There are six minor objections, all exact edits or notes for the Lead.
+Six minor objections of the Devil's Advocate, no major one.
 
-**Checked and confirmed**
-- **AC14 and the figures in *Problem*:** I decoded `tests/Censio.Pipe.Tests/Fixtures/protocol-3-trade-routes.jsonl` with a throwaway script (latest frame of each island, last route frame, max-flow per good). It gives 165 deficits, 70 of them unloaded by a route, and 40 covered under "covered in every split that delivers the most".
-  - Under "covered in some such split" the result is 51, so AC14 tells the two readings apart.
-  - All 57 routes have ships and 0 lost ships, and no station is unknown. AC14 therefore proves nothing about E1 or E4; AC6 and AC8 need their own tests.
-- **AC12 is real work:** only the trade routes page, the island page and the island list follow the trade-routes notice today (`DataPageBase.cs:190`, `RegionIslands.razor.cs:107`, `docs/areas/web-pages.md:199-201`). The start page, the region overview and the goods search do not.
-- **AC13:** the chart shares `ColumnGoodsInDeficit` with the tables (`TrendChart.razor.cs:176`), so it needs a text of its own.
+1. N1 understated the contract's bound and set no limit: accepted. N1 and AC15 name the real bounds and a ceiling, and
+   pages without coverage derive none.
+2. AC7 contradicted AC13: accepted, AC7 excepts the line name.
+3. "Does not know by name" was ambiguous: accepted, E4 reworded.
+4. Nothing was said about old routes: accepted, E2 says the latest stored set counts whatever its age.
+5. E1 rests on an unconfirmed meaning: accepted, E1 names the assumption, and the area document will too.
+6. The user guide and a decision record were missing: accepted, added to *Area documents*; the plan lists the sentences.
 
-**Objections**
-
-1. **minor, changes AC15: N1 understates the contract's bound and sets no limit.**
-   - The contract bounds a tick at 524,288 entries and pairs in total (`ContractReader.cs:45`), not 512 entries per island. `web-goods.md` (*Measured cost*) already measures 256 islands of 2,048 goods.
-   - Stations may name up to 52,428 distinct islands, and `web-trade-routes.md` measures that set as *distinct*.
-   - `ProfileViewBuilder.Build` calls `CreateRegions`, which computes the key figures, for every page. The coverage cost therefore also reaches pages outside AC12 unless the plan prevents it.
-   - "Measured and stated" passes at any duration.
-   - Edit N1. As it stands: "(1,024 routes, 52,428 stations, 116,508 goods, 256 islands with 512 entries each) a page still shows its result; the added time and memory are measured and stated in the area document, as for the present pages." It should read: "(1,024 routes, 52,428 stations, also on as many distinct known islands, 116,508 goods, 256 islands with 2,048 entries each) a page still shows its result; the added time and memory are measured against a ceiling the plan sets, and stated in the area document. A page that shows no coverage does not pay for it, or its added time is measured too."
-   - Edit AC15. As it stands: "the measured time and memory stand in the area document (N1)". It should read: "the measured time and memory are within the plan's ceiling and stand in the area document (N1)".
-
-2. **minor, changes AC7: AC7 contradicts AC13.** AC13 renames the chart line on every island page, with or without routes, so a literal AC7 test on the island page would fail on a correct build. Edit AC7. As it stands: "every page shows what it shows today (E2)". It should read: "every page shows what it shows today, apart from the line name of AC13 (E2)".
-
-3. **minor: E4 "does not know by name" is ambiguous.** A known island can have an empty name and is shown as `Unnamed island` (`web-pages.md`, *Island list*). In the code, unknown means the key is missing from the name map (`ProfileViewBuilder.CreateStop`). Edit E4. As it stands: "A station on an island the server does not know by name passes nothing on". It should read: "A station on an island that neither the profile's island list nor its latest tick holds passes nothing on (an island with an empty name is known)".
-
-4. **minor: the spec does not say what happens with old routes.** The stored set has its own receive time and can be older than the tick, for example after another savegame is loaded or when the game stops sending routes. Until now that only affected `Delivered by`; now it also lowers the `Goods in deficit` counts. Add to E2: "The latest stored set counts whatever its age, as for `Delivered by`." State the same under the limits in `web-coverage.md`.
-
-5. **minor: E1 rests on an unconfirmed meaning.** `docs/protocol.md` confirms only that lost ships never exceed ships. It does not say that `ships` includes the lost ones, and the fixture's ship counts are perturbed (`Fixtures/README.md`). The rule is reasonable, but add to E1: "That `ships` includes the lost ships is assumed (`docs/protocol.md` confirms only that the lost ships never exceed the ships)." Word it as an assumption in `web-coverage.md` too.
-
-6. **minor: documents missing from the spec's list.** *Area documents* leaves out the user guide and the decision record. Carry these into the plan:
-   - **`docs/USER_GUIDE.md`, English and German:**
-     - *Start page*: "`Goods in deficit` counts a good once for each island that lacks it" becomes untrue.
-     - *Regions and islands*: "delta (red for a deficit, …)" becomes untrue.
-     - *Goods balance*: the reason its rows differ from the counts now also includes covered deficits.
-     - *Goods search*: add the marker.
-     - *Charts*: the line name changes, also in the alt text of `web-island-goods.png` (lines 349 and 786). Check whether that image shows the old name and must be generated again (record 0121).
-   - **Decision record:** 0137 is released (its commit is in v1.2.0), so it cannot be edited. Write a new record that names 0137 under *Supersedes* and says what it amends. Its sentence "The link says that a route is set up to unload the good, never that it brings enough" stays true of the link. The new record adds that the marker compares production and consumption only.
+Found while planning: amounts are compared as whole hundredths, so a bound is needed; E8 states it and AC2 covers it.

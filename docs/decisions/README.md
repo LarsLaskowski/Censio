@@ -216,4 +216,5 @@ once in the [area document](../areas/README.md) of the record's area, and the re
 | [0148](0148-region-groups-of-the-navigation-fed-by-the-pages-read.md) | The region groups of the navigation are fed by the page's own read | Accepted | 2026-12-25 |
 | [0149](0149-region-pages-filtered-by-a-read-before-the-row-limit.md) | The region pages are filtered by a read, before the row limit | Accepted | 2026-12-26 |
 | [0150](0150-game-time-axis-draws-points-in-received-order-with-a-fixed-gap.md) | The game-time axis draws the points in the order received, with a fixed gap at every jump | Accepted | 2026-12-27 |
+| [0151](0151-deficit-covered-when-every-best-split-of-the-suppliers-surplus-meets-it.md) | A deficit is covered when every best split of its suppliers' surplus meets it | Proposed | 2027-01-02 |
 <!-- project:end index -->
