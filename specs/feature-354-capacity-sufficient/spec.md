@@ -1,7 +1,7 @@
 # Spec: Mark a deficit that the island's own production would meet at full output
 
 Source: Issue #354
-Status: Draft
+Status: Approved by Lead
 
 ## Problem
 
