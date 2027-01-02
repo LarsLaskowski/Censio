@@ -61,8 +61,7 @@ the delta is production minus consumption unless given. Each guard has a row onl
   full production, else none), in `if` statements, not a nested conditional. With a text the delta has no colour class and
   one `div` follows the `span`.
 - **Layout.** As the coverage marker: the text below the delta in the same cell, same class `censio-covered`, which wraps it.
-  The class keeps its name; no stylesheet change. The longest words (`ausreichend`, `production`) are shorter than
-  `Handelsroute`, so no column grows.
+  The class keeps its name; no stylesheet change. In German the longest word (`ausreichend`) is shorter than `Handelsroute`, so the column does not grow. In English `Sufficient` and `production` are about three letters longer than `Covered`, so the `Delta` column of the island page can grow slightly, which is accepted; the goods search has fixed column widths.
 - **Cost.** At most three roundings and one flag per shown row, no lookup and no state of its own.
 
 Early draft PR: no
@@ -153,3 +152,49 @@ No guarantee is touched. The pages keep derived views only (record 0074): the ro
 ## Out of scope / follow-ups
 
 None beyond the spec's *Out of scope*.
+
+## Challenge notes
+
+Plan challenge, issue #354 (mode `plan`). The plan holds up: no major objection, five minor ones.
+
+**Checked and confirmed**
+- **Fact 1:** `ContractMessageConverter.cs:200-201` passes both full-output values on as `float?`.
+- **Fact 2:** `TickReader.cs:37,201-202` and `TickWriter.cs:184-185` read and store both values. Ticks stored before the update therefore have them.
+- **Fact 3:** `DeltaCell` is rendered only in `IslandDetail.razor:72` and `GoodsSearch.razor:116`. The sum and total row is a plain `span`.
+- **Fact 4:** `ProfileViewBuilder.Figure` (line 491) counts from the entries and the coverage, not from the rows. The counts stay as they are.
+- **Fact 6:** the three named entry factories give no marker (`PageTestHost.cs:441-442`, `ProfileViewBuilderTests.cs:1379-1383`, `GoodsViewBuilderTests.cs:341-342`).
+- **Fact 10:** v1.2.1 is an ancestor of 593d8bc, which carries record 0151, so 0151 is unreleased.
+- **Visibility:** `Censio.Server` has no `InternalsVisibleTo`, so the rule class does have to be public.
+- **Rule inputs:** I worked through the listed rows by hand against `PageFormat.Round` and `IsDeficit`. Their expected results are right, apart from the gap in m2.
+- **Need, tier and scope:** they fit. I found no further page that shows a deficit's delta through `DeltaCell`. The goods balance is excluded explicitly.
+
+**Not re-run:** I read the code and ran no build, test or fixture decoding. The sample figures (36 of 165, and facts 8 and 9) rest on the Lead's script, and for 36 of 165 also on the spec challenge.
+
+**Minor objections**
+
+- **m1 (Tester): the shared factory cannot build some of the listed inputs.**
+  - Evidence: *Test files* says the `PageTestHost` factory computes the delta from production and consumption and is "used by all the files above". *Tests per criterion* needs a given delta of -1 for the row with missing consumption and for `0 / 0 / 0 / 0`. A computed delta would be missing or 0 there, so the deficit guard would reject the row instead of the guard under test.
+  - Instruction: give the factory an optional explicit delta that overrides the computed one, and use it for those two rows.
+  - Minor because the plan already lists the right inputs ("unless given").
+
+- **m2 (Tester): the row "consumption missing, delta -1, 19 at full output" names no consumption at full output.**
+  - Evidence: if that value is missing too, an implementation that just takes whichever consumption is present can still return "no" without having the guard E3 asks for.
+  - Instruction: set the consumption at full output to 5 in that row. 19 would then meet it, and only the missing consumption of the moment rejects the row.
+  - Minor because one input value settles it.
+
+- **m3 (Lead): the *Layout* claim "so no column grows" is wrong for the English island page.**
+  - Evidence: it compares the English word `production` with the German `Handelsroute`. The longest word of the English marker today is `Covered` (7 letters); the new text has `Sufficient` and `production` (10 each). The island table has no fixed layout (`IslandDetail.razor:30`, class `mt-4` only), and `.censio-covered` wraps only between words (`censio.css:24-26`). The goods search has fixed 7rem columns (`censio.css:124-144`), so its columns do not grow.
+  - Edit in `plan.md`:
+    - As it stands: "The longest words (`ausreichend`, `production`) are shorter than `Handelsroute`, so no column grows."
+    - Should read: "In German the longest word (`ausreichend`) is shorter than `Handelsroute`, so the column does not grow. In English `Sufficient` and `production` are about three letters longer than `Covered`, so the `Delta` column of the island page can grow slightly, which is accepted; the goods search has fixed column widths."
+  - Minor because the effect is a few pixels and needs no stylesheet change.
+
+- **m4 (Dev): facts 8 and 9 need their sample named in `docs/protocol.md`.**
+  - Evidence: `docs/protocol.md:26` defines *confirmed* as the 90-minute recording, or all four where stated. The row at line 75 already gives 20,980 of 21,091 entries, so 111 above perfect generation. Fact 8 gives 159 of 31,522 from the three anonymised fixtures. Side by side without a source, the two counts read as a contradiction.
+  - Instruction: keep the existing figure, and introduce the new ones with "in the three anonymised fixtures under `tests/Censio.Pipe.Tests/Fixtures/`". Do not mark them plainly *confirmed*.
+  - Minor because it only concerns wording in a document.
+
+- **m5 (Dev): the user guide should connect the marker to the figure the user can look up.**
+  - Evidence: the value compared is already shown on the `Efficiency` page as `Perfect production` / `Optimale Produktion` (`UiTexts.cs:84,242`; `docs/USER_GUIDE.md:357`). The marker says "full production" / "voller Produktion", and the plan's *Documentation updates* do not link the two terms.
+  - Instruction: in *Regions and islands* (English and German), say that full production is the figure the `Efficiency` page shows as `Perfect production` / `Optimale Produktion`.
+  - Minor because it adds half a sentence and changes no behavior.
