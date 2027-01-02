@@ -104,7 +104,7 @@ application rely on it.
   route that only loads it there does not. A route **takes** a good from an island when it loads it at a station on that
   island; a route that only unloads it there does not.
 - A good is **in deficit** when its delta, rounded to two decimals, is below 0 (*Key figures* of [`web-pages.md`](web-pages.md#key-figures)).
-  A covered deficit ([`web-coverage.md`](web-coverage.md)) stays a deficit for `Delivered by`.
+  A marked deficit ([`web-coverage.md`](web-coverage.md)) stays a deficit for `Delivered by`.
 
 ### Island list and island page
 

@@ -46,6 +46,7 @@ public sealed class UiTexts
                                                    ColumnProducedGoods = "Produced goods",
                                                    ColumnGoodsInDeficit = "Goods in deficit",
                                                    CoveredByTradeRoute = "Covered by trade route",
+                                                   SufficientAtFullProduction = "Sufficient at full production",
                                                    LineNegativeDelta = "Goods with negative delta",
                                                    ColumnIsland = "Island",
                                                    ColumnTrend = "Trend",
@@ -204,6 +205,7 @@ public sealed class UiTexts
                                                   ColumnProducedGoods = "Produzierte Waren",
                                                   ColumnGoodsInDeficit = "Waren im Defizit",
                                                   CoveredByTradeRoute = "Durch Handelsroute gedeckt",
+                                                  SufficientAtFullProduction = "Bei voller Produktion ausreichend",
                                                   LineNegativeDelta = "Waren mit negativem Delta",
                                                   ColumnIsland = "Insel",
                                                   ColumnTrend = "Trend",
@@ -496,6 +498,11 @@ public sealed class UiTexts
     /// Gets the text that marks a deficit the trade routes cover.
     /// </summary>
     public required string CoveredByTradeRoute { get; init; }
+
+    /// <summary>
+    /// Gets the text that marks a deficit the island's production at full output would meet.
+    /// </summary>
+    public required string SufficientAtFullProduction { get; init; }
 
     /// <summary>
     /// Gets the name of the chart line that counts the goods with a negative delta.

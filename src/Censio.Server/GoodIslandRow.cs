@@ -42,5 +42,10 @@ public sealed class GoodIslandRow
     /// </summary>
     public bool IsCovered { get; init; }
 
+    /// <summary>
+    /// Gets a value that indicates whether the row is a deficit that the island's production at full output would meet.
+    /// </summary>
+    public bool IsSufficientAtFullProduction { get; init; }
+
     #endregion // Properties
 }

@@ -1,10 +1,10 @@
-# Web coverage
+# Web coverage and deficit markers
 
 ## Scope
 
-The coverage of a deficit by trade routes: when the surplus of other islands meets a good's deficit on an island, which
-pages mark it, what the counts leave out, how the pages follow it, and its limits and measured cost. Users of the web
-application rely on it.
+The markers of a deficit on an island. The coverage by trade routes: when the surplus of other islands meets a good's
+deficit, which pages mark it, what the counts leave out, how the pages follow it, and its limits and measured cost. The
+marker of a deficit that the island's own production would meet at full output. Users of the web application rely on it.
 
 ## Behavior
 
@@ -41,15 +41,35 @@ application rely on it.
 - The comparison is production against consumption of the latest tick. The data carries no amounts, capacity or travel
   time, so a covered deficit does not say that the ships carry enough.
 
+### Sufficient at full production
+
+- A deficit (delta rounded to two decimals below 0) is **sufficient at full production** when the production at full
+  output ("perfect generation") is above 0 and at least the higher of the consumption of the moment and the consumption
+  at full output ("perfect consumption"), all rounded to two decimals as the pages show figures
+  ([record 0152](../decisions/0152-deficit-met-at-full-production-is-marked-and-still-counts.md)). Equal is enough,
+  0.01 less is not. The meaning of the two values at full output is assumed ([`protocol.md`](../protocol.md)).
+- Without a consumption at full output, the consumption of the moment alone decides. A missing consumption or a missing
+  production at full output gives no marker, and so does a production at full output that rounds to `0.00`, as that of
+  a good without buildings. A production of the moment of 0.00 does not prevent the marker.
+- Each row is judged by its own figures, also where an island lists a good several times. Trade routes play no part, so
+  the marker shows without them, and data stored earlier is judged too.
+- The marker is `Sufficient at full production` / `Bei voller Produktion ausreichend`. It names no cause: the data holds
+  neither storage levels nor missing input or workforce, and it does not promise that the deficit ends.
+- A covered deficit shows the coverage marker alone.
+- A marked deficit stays in `Goods in deficit`: since the cause is unknown, leaving it out could hide a real shortage,
+  so the count can be higher than the number of red rows.
+- The marker describes the latest tick and can come and go from one tick to the next.
+
 ### What the pages show
 
 - On the island page and in a good's result of the goods search, a row in deficit of a covered good shows its delta in the
   text colour instead of the `Error` colour, and below it in the same cell `Covered by trade route` / `Durch Handelsroute
-  gedeckt`, which wraps in a narrow column. Every row in deficit of a repeated good has it. A deficit that is not covered
-  looks as any deficit. The sum and total rows of the goods search have no marker.
+  gedeckt`, which wraps in a narrow column. Every row in deficit of a repeated good has it.
+- A row that is sufficient at full production and not covered shows its delta and its marker the same way. A deficit
+  with neither marker is red. The sum and total rows of the goods search have no marker.
 - `Goods in deficit` on the start page, the region overview and the island list leaves covered deficits out
   ([`web-pages.md`](web-pages.md), *Key figures*).
-- `Delivered by` of the island page is filled also for a covered deficit ([`web-trade-routes.md`](web-trade-routes.md)).
+- `Delivered by` of the island page is filled also for a marked deficit, with `No route` where no route delivers ([`web-trade-routes.md`](web-trade-routes.md)).
 - The goods balance ignores coverage ([`web-balance.md`](web-balance.md)). The island's overview chart counts every
   negative delta, since no past routes are stored; its line is named `Goods with negative delta`
   ([`web-charts.md`](web-charts.md)).
@@ -57,7 +77,7 @@ application rely on it.
 ### Live updates
 
 - The start page, the region overview, the island list, the island page and a good's result in the goods search follow a
-  new tick and a new trade-routes message of their profile without a reload. The goods search's list follows no
+  new tick and a new trade-routes message of their profile without a reload, the markers included. The goods search's list follows no
   trade-routes message.
 
 ## Limits and errors
@@ -99,6 +119,7 @@ MiB of short-lived memory, which the ceiling does not cover.
 ## Related decisions
 
 - [`decisions/0151-deficit-covered-when-every-best-split-of-the-suppliers-surplus-meets-it.md`](../decisions/0151-deficit-covered-when-every-best-split-of-the-suppliers-surplus-meets-it.md) — covered only when every split that delivers the most meets the need.
+- [`decisions/0152-deficit-met-at-full-production-is-marked-and-still-counts.md`](../decisions/0152-deficit-met-at-full-production-is-marked-and-still-counts.md) — sufficient at full production is marked and still counts.
 
 ## Not here
 

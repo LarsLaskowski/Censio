@@ -65,6 +65,55 @@ public sealed class DeltaCellTests
     }
 
     /// <summary>
+    /// A deficit the production at full output would meet shows its delta without a colour and the marker of the language
+    /// after it.
+    /// </summary>
+    /// <param name="language">The language shown</param>
+    /// <param name="delta">The shown delta</param>
+    /// <param name="marker">The shown marker</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    [DataRow(UiLanguage.English, "-3.73", "Sufficient at full production")]
+    [DataRow(UiLanguage.German, "-3,73", "Bei voller Produktion ausreichend")]
+    public async Task DeltaCellSufficientShowsMarkerInTextColour(UiLanguage language, string delta, string marker)
+    {
+        await using var context = PageTestHost.CreateComponentContext();
+
+        var cell = context.Render<DeltaCell>(parameters => parameters.Add(component => component.Delta, -3.73f)
+                                                                     .Add(component => component.IsSufficientAtFullProduction, true)
+                                                                     .Add(component => component.Language, language)
+                                                                     .Add(component => component.Texts, UiTexts.For(language)));
+
+        var values = cell.FindAll("span").Select(value => value.TextContent.Trim());
+        var markers = cell.FindAll("span + div.censio-covered").Select(element => element.TextContent.Trim());
+        var colours = cell.FindAll(".mud-error-text, .mud-success-text").Count;
+
+        Assert.AreEqual($"{delta}|0|{marker}", $"{string.Join(',', values)}|{colours}|{string.Join(',', markers)}", "The delta should keep its number, take the text colour and carry the marker of the language");
+    }
+
+    /// <summary>
+    /// A covered deficit the production at full output would also meet shows the marker of the coverage only.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task DeltaCellCoveredAndSufficientShowsCoverageOnly()
+    {
+        await using var context = PageTestHost.CreateComponentContext();
+
+        var cell = context.Render<DeltaCell>(parameters => parameters.Add(component => component.Delta, -3.73f)
+                                                                     .Add(component => component.IsCovered, true)
+                                                                     .Add(component => component.IsSufficientAtFullProduction, true)
+                                                                     .Add(component => component.Language, UiLanguage.English)
+                                                                     .Add(component => component.Texts, UiTexts.For(UiLanguage.English)));
+
+        var markers = cell.FindAll("div.censio-covered").Select(element => element.TextContent.Trim());
+
+        Assert.AreEqual(CoverageScenario.Marker, string.Join(',', markers), "Only the marker of the coverage should show");
+    }
+
+    /// <summary>
     /// A delta that is not covered shows as before, in the colour of its sign and without a marker.
     /// </summary>
     /// <param name="delta">The delta</param>

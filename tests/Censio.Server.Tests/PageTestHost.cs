@@ -432,23 +432,22 @@ public sealed class PageTestHost : IAsyncDisposable
     /// <returns>The entry</returns>
     public static ContractTickEntry Entry(int productGuid, float? generation, float? consumption, float? delta, int buildings, float? productivity)
     {
-        return new ContractTickEntry
-               {
-                   ProductGuid = productGuid,
-                   Generation = generation,
-                   Consumption = consumption,
-                   Delta = delta,
-                   PerfectGeneration = null,
-                   PerfectConsumption = null,
-                   BuildingCount = buildings,
-                   Maintenance = 0,
-                   Income = null,
-                   Profit = 0,
-                   SummedProductivity = null,
-                   AverageProductivity = productivity,
-                   WorkforceAmounts = new Dictionary<int, int>(),
-                   BuildingAmounts = new Dictionary<int, int>()
-               };
+        return CreateEntry(productGuid, generation, consumption, delta, buildings, productivity, (null, null));
+    }
+
+    /// <summary>
+    /// Creates an entry with values at full output, one building and a productivity of 100 percent.
+    /// </summary>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="generation">The production</param>
+    /// <param name="consumption">The consumption</param>
+    /// <param name="perfectGeneration">The production at full output</param>
+    /// <param name="perfectConsumption">The consumption at full output</param>
+    /// <param name="delta">The delta, or <see langword="null" /> for the production minus the consumption</param>
+    /// <returns>The entry</returns>
+    public static ContractTickEntry FullOutputEntry(int productGuid, float? generation, float? consumption, float? perfectGeneration, float? perfectConsumption, float? delta = null)
+    {
+        return CreateEntry(productGuid, generation, consumption, delta ?? (generation - consumption), 1, 100f, (perfectGeneration, perfectConsumption));
     }
 
     /// <summary>
@@ -868,6 +867,38 @@ public sealed class PageTestHost : IAsyncDisposable
         var result = await State.StoreIconAsync(icon, _cancellationToken).ConfigureAwait(false);
 
         EnsureStored(result.Outcome, "icon");
+    }
+
+    /// <summary>
+    /// Creates an entry of the given values.
+    /// </summary>
+    /// <param name="productGuid">The product GUID</param>
+    /// <param name="generation">The production</param>
+    /// <param name="consumption">The consumption</param>
+    /// <param name="delta">The delta</param>
+    /// <param name="buildings">The building count</param>
+    /// <param name="productivity">The average productivity in percent</param>
+    /// <param name="perfect">The production and consumption at full output</param>
+    /// <returns>The entry</returns>
+    private static ContractTickEntry CreateEntry(int productGuid, float? generation, float? consumption, float? delta, int buildings, float? productivity, (float? Generation, float? Consumption) perfect)
+    {
+        return new ContractTickEntry
+               {
+                   ProductGuid = productGuid,
+                   Generation = generation,
+                   Consumption = consumption,
+                   Delta = delta,
+                   PerfectGeneration = perfect.Generation,
+                   PerfectConsumption = perfect.Consumption,
+                   BuildingCount = buildings,
+                   Maintenance = 0,
+                   Income = null,
+                   Profit = 0,
+                   SummedProductivity = null,
+                   AverageProductivity = productivity,
+                   WorkforceAmounts = new Dictionary<int, int>(),
+                   BuildingAmounts = new Dictionary<int, int>()
+               };
     }
 
     /// <summary>
