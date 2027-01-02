@@ -147,7 +147,7 @@ application rely on it.
 - Rounding rule: a delta is rounded to two decimals, midpoint away from zero, before anything is derived from it: its
   text, its sign, its colour and the goods-in-deficit count follow the rounded value. A delta of -0.004 therefore shows
   `0.00` in the text colour and is no deficit, and a rounded negative zero shows `0.00`.
-- A negative delta takes the `Error` colour (a covered deficit not, [`web-coverage.md`](web-coverage.md)), a positive one `Success` ([`web-ui.md`](web-ui.md)); zero takes
+- A negative delta takes the `Error` colour (a marked deficit not, [`web-coverage.md`](web-coverage.md)), a positive one `Success` ([`web-ui.md`](web-ui.md)); zero takes
   the text colour. The sign carries the meaning without the colour.
 - Productivity is stored as a percent (up to 435): it is rounded to a whole number, not multiplied, and shown `87%` in
   English and `87 %` in German; a value that rounds to negative zero shows `0%`.

@@ -72,7 +72,7 @@ One island per frame; the frames of one tick follow each other. *Confirmed*: 789
 | Product GUID | The product of an entry; 125 distinct in the recording, none twice in an island | none | confirmed |
 | Generation, consumption | Produced and consumed amount | per minute | assumed (reference names; the unit is not visible) |
 | Delta | Generation minus consumption | as generation | confirmed: holds for all 21,091 entries |
-| Perfect generation, perfect consumption | Amount at full productivity | as generation | assumed (reference names; the unit is not visible); confirmed: perfect generation is at least generation in 20,980 of 21,091 entries, so it is not an upper bound |
+| Perfect generation, perfect consumption | Amount at full productivity | as generation | assumed (reference names; the unit is not visible); confirmed: perfect generation is at least generation in 20,980 of 21,091 entries, so it is not an upper bound; further evidence below the table |
 | Building count | Buildings of the product | count | confirmed |
 | Maintenance | Maintenance cost, never negative | per minute | assumed (unit; no source states it); confirmed (sign) |
 | Income | Income of the product | per minute | assumed (reference name; no source states the unit) |
@@ -82,6 +82,13 @@ One island per frame; the frames of one tick follow each other. *Confirmed*: 789
 | Workforce map | Workforce GUID to amount | count | confirmed: at most 3 pairs, amounts not negative, no GUID twice |
 | Building map | Building GUID to amount | count | confirmed: at most 8 pairs, no GUID twice; the amounts sum to the building count in all entries |
 
+- *Assumed*: perfect generation is the production at full output, and perfect consumption likewise (the game documents
+  neither). Evidence, in the three anonymised fixtures under `tests/Censio.Pipe.Tests/Fixtures/`, whose anonymiser
+  scales each entry by its own factor of 0.80 to 1.20: of 202 cases of a good on an island whose production, with the
+  same buildings, moved between below 50 % and above 90 % of perfect generation, 187 kept perfect generation within a
+  factor of 1.5; generation equals perfect generation in about 79 % of the entries with buildings and is above it in 159
+  of 31,522 entries; perfect consumption equals consumption in 23,852 of 26,682 entries with consumption above 0 and is
+  below it in 73.
 - *Confirmed*: perfect generation per building (perfect generation divided by building count) ranges from 0 to about
   9, mostly from 0.5 to 2.4; the unit (per minute) is *assumed* (no source states it).
 - *Confirmed*: with a building count of 0 (3,587 entries) generation, perfect generation, summed and average
