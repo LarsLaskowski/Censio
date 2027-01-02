@@ -109,7 +109,10 @@ draw on it, as long as the split delivers as much as possible in total.
   tells a deficit with a route from one without.
 - "Sufficient" without amounts? Answered: (Lead) production against consumption only, as the issue says; the delta is
   generation minus consumption without trade (`docs/protocol.md`).
-- Does a covered good still count in `Goods in deficit`, and do other views follow?
+- Does a covered good still count in `Goods in deficit`, and do other views follow? Answered: (Product Manager,
+  2027-01-02) no, it no longer counts on the start page, the region overview and the island list (S8). The marker shows on
+  the island page and in the goods search (S1, S9), the goods balance is unchanged, and the island page's chart line keeps
+  its values under the new name (AC13).
 
 ## Area documents
 
