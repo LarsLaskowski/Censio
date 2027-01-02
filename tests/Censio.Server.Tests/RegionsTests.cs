@@ -1258,40 +1258,52 @@ public sealed class RegionsTests
     }
 
     /// <summary>
-    /// A trade-routes notice of the shown profile causes no read of the overview; a later catalog notice reads again.
+    /// The goods in deficit of a region leave out a deficit the trade routes cover.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
-    [TestCategory("AC4")]
-    public async Task RegionsIgnoresTradeRoutesNotice()
+    [TestCategory("AC10")]
+    public async Task RegionsCountsOnlyUncoveredDeficits()
     {
         // Arrange
-        using var source = new FakeProfileStateSource(false);
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
 
-        source.Store(_firstProfile, StoredRead(CreateState(_firstProfile)));
+        await host.StoreTicksAsync(CoverageScenario.Tick(_firstProfile, 0, 2f));
+        await CoverageScenario.StoreRouteAsync(host, _firstProfile);
 
-        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken, source);
+        // Act
+        var page = RenderPicked(host, _firstProfile);
 
-        await host.StoreProfileAsync(_firstProfile, FirstProfileName);
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("0", GoodsInDeficitCell(page), "The covered deficit should not count"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// An open overview follows a new set of trade routes and a new tick that change what is covered.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task RegionsFollowsTradeRoutesAndTick()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_firstProfile, 0, 2f));
 
         var page = RenderPicked(host, _firstProfile);
 
-        await page.WaitForStateAsync(() => page.FindAll("tbody tr").Count == 1, PageTestHost.WaitBound);
-
-        var told = ObserveNotice(host.State, ServerStateChangeKind.TradeRoutes);
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("1", GoodsInDeficitCell(page), "Without routes the deficit should count"), PageTestHost.WaitBound);
 
         // Act
-        var stored = await host.State.StoreTradeRoutesAsync(OneRouteMessage(_firstProfile), TestContext.CancellationToken);
+        await CoverageScenario.StoreRouteAsync(host, _firstProfile);
 
         // Assert
-        await told.WaitAsync(PageTestHost.WaitBound, TestContext.CancellationToken);
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("0", GoodsInDeficitCell(page), "The new routes should cover the deficit"), PageTestHost.WaitBound);
 
-        source.Store(_firstProfile, StoredRead(CreateSecondSessionState(_firstProfile)));
-        await host.StoreCatalogAsync(PageTestHost.RegionEntry(FirstSession, 900001, "Latium", "Latium"));
+        await host.StoreTicksAsync(CoverageScenario.Tick(_firstProfile, 10, 0.5f));
 
-        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(RegionLink(_firstProfile, SecondSession)), PageTestHost.RowLinks(page), "The catalog notice should read the profile again"), PageTestHost.WaitBound);
-        Assert.AreEqual(ServerStoreOutcome.Stored, stored.Outcome, "The trade routes should be stored, or the test would prove less");
-        Assert.AreSequenceEqual([_firstProfile, _firstProfile], source.Reads.ToList(), "Only the first read and the catalog's should read, never the trade-routes notice");
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("1", GoodsInDeficitCell(page), "The new tick should end the coverage"), PageTestHost.WaitBound);
     }
 
     /// <summary>
@@ -1564,81 +1576,13 @@ public sealed class RegionsTests
     }
 
     /// <summary>
-    /// Creates a state of a profile whose latest tick holds one island in the second session.
+    /// Gives the cell of the goods in deficit of the first region row.
     /// </summary>
-    /// <param name="profileId">The profile identity</param>
-    /// <returns>The state</returns>
-    private static StoredProfileState CreateSecondSessionState(Guid profileId)
+    /// <param name="page">The rendered page</param>
+    /// <returns>The text, empty while there is no row</returns>
+    private static string GoodsInDeficitCell(IRenderedComponent<Regions> page)
     {
-        return new StoredProfileState
-               {
-                   LatestTradeRoutes = null,
-                   Profile = new StoredProfile
-                             {
-                                 Id = profileId,
-                                 Name = FirstProfileName
-                             },
-                   LatestTick = SecondSessionTick(profileId, 10),
-                   Islands = []
-               };
-    }
-
-    /// <summary>
-    /// Gives a task that completes once the state has told a notice of a kind.
-    /// </summary>
-    /// <param name="state">The server state</param>
-    /// <param name="kind">The kind</param>
-    /// <returns>The task</returns>
-    private static Task ObserveNotice(ServerState state, ServerStateChangeKind kind)
-    {
-        var told = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        state.Changed += (_, change) =>
-                         {
-                             if (change.Kind == kind)
-                             {
-                                 told.TrySetResult();
-                             }
-                         };
-
-        return told.Task;
-    }
-
-    /// <summary>
-    /// Creates a set of trade routes of a profile with one route of one station in the first session.
-    /// </summary>
-    /// <param name="profileId">The profile identity</param>
-    /// <returns>The set</returns>
-    private static ContractTradeRoutes OneRouteMessage(Guid profileId)
-    {
-        return new ContractTradeRoutes
-               {
-                   Id = Guid.NewGuid(),
-                   ProfileId = profileId,
-                   ReceiveTime = new DateTimeOffset(2026, 11, 13, 12, 0, 5, TimeSpan.Zero),
-                   Routes = [
-                                new ContractTradeRoute
-                                {
-                                    Id = 1,
-                                    Name = "Route 1",
-                                    Folder = "Folder 1",
-                                    MajorProblems = 1,
-                                    MinorProblems = 0,
-                                    Ships = 1,
-                                    LostShips = 0,
-                                    Stations = [
-                                                   new ContractTradeRouteStation
-                                                   {
-                                                       SessionGuid = FirstSession,
-                                                       IslandId = 1,
-                                                       AreaIndex = 0,
-                                                       Loads = [],
-                                                       Unloads = []
-                                                   }
-                                               ]
-                                }
-                            ]
-               };
+        return page.FindAll("tbody tr td").ElementAtOrDefault(4)?.TextContent.Trim() ?? string.Empty;
     }
 
     /// <summary>

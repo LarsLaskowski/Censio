@@ -516,6 +516,42 @@ public sealed class PageReaderTests : IDisposable
     }
 
     /// <summary>
+    /// A request without coverage counts every deficit, for a held profile and for one read from the source, though the
+    /// routes cover one; a request with coverage leaves that one out.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC15")]
+    public async Task PageReaderWithoutCoverageCountsEveryDeficit()
+    {
+        // Arrange
+        var source = CreateSource(false);
+        var held = Guid.NewGuid();
+        var stored = Guid.NewGuid();
+
+        source.Hold(CreateCoverageState(held));
+        source.Store(stored, StoredRead(CreateCoverageState(stored)));
+
+        var reader = new PageReader(source);
+        var without = new ProfileViewRequest();
+        var with = new ProfileViewRequest
+                   {
+                       HasCoverage = true
+                   };
+
+        // Act
+        var heldWithout = await reader.ReadAsync(held, without, TestContext.CancellationToken);
+        var storedWithout = await reader.ReadAsync(stored, without, TestContext.CancellationToken);
+        var heldWith = await reader.ReadAsync(held, with, TestContext.CancellationToken);
+        var storedWith = await reader.ReadAsync(stored, with, TestContext.CancellationToken);
+
+        // Assert
+        int?[] counts = [CountDeficits(heldWithout), CountDeficits(storedWithout), CountDeficits(heldWith), CountDeficits(storedWith)];
+
+        Assert.AreSequenceEqual([1, 1, 0, 0], counts, "Only a request with coverage should leave the covered deficit out");
+    }
+
+    /// <summary>
     /// A read with a balance session gives a view with the balance of the session's region, for a held profile and for one
     /// read from the source; the overload without a session gives none.
     /// </summary>
@@ -838,6 +874,40 @@ public sealed class PageReaderTests : IDisposable
                                  }
                              ]
                };
+    }
+
+    /// <summary>
+    /// Creates a state of a profile whose island <c>Isle A</c> needs 1.00 of a good that a route brings from <c>Isle B</c>.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <returns>The state</returns>
+    private static StoredProfileState CreateCoverageState(Guid profileId)
+    {
+        var state = DeficitCoverageBuilderTests.State([DeficitCoverageBuilderTests.Island(1, -1f), DeficitCoverageBuilderTests.Island(2, 2f)],
+                                                      [],
+                                                      [DeficitCoverageBuilderTests.Supply(2, 1)]);
+
+        return new StoredProfileState
+               {
+                   Profile = new StoredProfile
+                             {
+                                 Id = profileId,
+                                 Name = "Profile 3a9e"
+                             },
+                   LatestTick = state.LatestTick,
+                   Islands = state.Islands,
+                   LatestTradeRoutes = state.LatestTradeRoutes
+               };
+    }
+
+    /// <summary>
+    /// Counts the goods in deficit of the regions of a read.
+    /// </summary>
+    /// <param name="read">The read</param>
+    /// <returns>The count</returns>
+    private static int? CountDeficits(PageRead read)
+    {
+        return read.View?.Regions.Sum(region => region.Figures?.GoodsInDeficit);
     }
 
     /// <summary>

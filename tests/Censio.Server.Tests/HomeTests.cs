@@ -411,6 +411,59 @@ public sealed class HomeTests
     }
 
     /// <summary>
+    /// The goods in deficit leave out a deficit the trade routes cover.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public async Task HomeCountsOnlyUncoveredDeficits()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync();
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_firstProfile,
+                                                     0,
+                                                     PageTestHost.Island(CoverageScenario.Session, 1, "Isle A", PageTestHost.Entry(CoverageScenario.Good, 1f, 2f, -1f, 1, 100f)),
+                                                     PageTestHost.Island(CoverageScenario.Session, 2, "Isle B", PageTestHost.Entry(CoverageScenario.Good, 5f, 1f, 2f, 1, 100f)),
+                                                     PageTestHost.Island(SecondSession, 1, "Isle C", PageTestHost.Entry(CoverageScenario.Good, 1f, 2f, -1f, 1, 100f))));
+        await CoverageScenario.StoreRouteAsync(host, _firstProfile);
+
+        // Act
+        var page = RenderHome(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains("1|Goods in deficit", Figures(page), "Only the deficit no route covers should count"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// An open start page follows a new set of trade routes and a new tick that change what is covered.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task HomeFollowsTradeRoutesAndTick()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync();
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_firstProfile, 0, 2f));
+
+        var page = RenderHome(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.Contains("1|Goods in deficit", Figures(page), "Without routes the deficit should count"), PageTestHost.WaitBound);
+
+        // Act
+        await CoverageScenario.StoreRouteAsync(host, _firstProfile);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.Contains("0|Goods in deficit", Figures(page), "The new routes should cover the deficit"), PageTestHost.WaitBound);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_firstProfile, 10, 0.5f));
+
+        await page.WaitForAssertionAsync(() => Assert.Contains("1|Goods in deficit", Figures(page), "The new tick should end the coverage"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// A new tick of the newest profile updates the figures of an open page.
     /// </summary>
     /// <returns>A task that represents the asynchronous test</returns>

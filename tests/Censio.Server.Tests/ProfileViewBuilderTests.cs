@@ -1111,6 +1111,66 @@ public sealed class ProfileViewBuilderTests
     }
 
     /// <summary>
+    /// The goods in deficit of an island and its region leave out the covered deficits, and only a row in deficit of a
+    /// covered good on its island is marked.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public void ProfileViewBuilderCoveredDeficitsLeaveFigures()
+    {
+        // Arrange
+        var state = CreateState(CreateTick(TickIsland(10, 1, "Isle A", Entry(1, 1, -1f), Entry(1, 1, 0.5f), Entry(2, 1, -1f)),
+                                           TickIsland(10, 2, "Isle B", Entry(1, 1, -1f))));
+        var shown = new IslandKey(10, 1, 0);
+        var coverage = new DeficitCoverage([(shown, 1)]);
+        var request = new ProfileViewRequest
+                      {
+                          Island = shown,
+                          HasCoverage = true,
+                          Goods = new GoodsRequest(1)
+                      };
+
+        // Act
+        var view = ProfileViewBuilder.Build(state, null, null, request, coverage);
+
+        // Assert
+        var region = view.Regions.Single();
+        var islands = region.Islands.OrderBy(island => island.Key.IslandId).Select(island => $"{island.Key.IslandId}:{island.Figures?.GoodsInDeficit}");
+        var rows = view.Rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{row.ProductGuid} {row.Delta} {row.IsCovered}")).Order(StringComparer.Ordinal);
+        var goods = view.Goods?.Result?.Regions.SelectMany(item => item.Islands).OrderBy(row => row.Key.IslandId).Select(row => string.Create(CultureInfo.InvariantCulture, $"{row.Key.IslandId} {row.Delta} {row.IsCovered}")) ?? [];
+
+        Assert.AreEqual("1:1,2:1", string.Join(',', islands), "Only the deficit not covered should count per island");
+        Assert.AreEqual(2, region.Figures?.GoodsInDeficit, "The region should count the deficits not covered");
+        Assert.AreSequenceEqual(["1 -1 True", "1 0.5 False", "2 -1 False"], rows.ToList(), "Only the deficit row of the covered good should be marked");
+        Assert.AreSequenceEqual(["1 -1 True", "2 -1 False"], goods.ToList(), "The goods search should mark the covered island");
+    }
+
+    /// <summary>
+    /// The recorded sample holds 165 deficits in the latest entries of its islands, and the routes cover 40 of them.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC14")]
+    public async Task ProfileViewBuilderFixtureCoversFortyDeficits()
+    {
+        // Arrange
+        var state = await ReplayTradeRoutesStateAsync();
+        var coverage = DeficitCoverageBuilder.Build(state);
+        var request = new ProfileViewRequest
+                      {
+                          HasCoverage = true
+                      };
+
+        // Act
+        var all = ProfileViewBuilder.Build(state, null, null, request, DeficitCoverage.None);
+        var covered = ProfileViewBuilder.Build(state, null, null, request, coverage);
+
+        // Assert
+        Assert.AreEqual(165, all.Regions.Sum(region => region.Figures?.GoodsInDeficit), "Without coverage every deficit of the sample should count, or the figure below would prove less");
+        Assert.AreEqual(125, covered.Regions.Sum(region => region.Figures?.GoodsInDeficit), "The 40 covered deficits should leave the figures");
+    }
+
+    /// <summary>
     /// Gives the catalog of the balance tests: sessions 10 and 20 form region 500, session 30 is a region of its own.
     /// </summary>
     /// <returns>The lookup</returns>

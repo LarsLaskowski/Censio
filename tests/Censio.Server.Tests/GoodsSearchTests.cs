@@ -201,6 +201,11 @@ public sealed class GoodsSearchTests
     /// </summary>
     private const string FailedState = "Failed";
 
+    /// <summary>
+    /// The good segment of the address of the good of <see cref="CoverageScenario" />.
+    /// </summary>
+    private const string CoveredText = "1001";
+
     #endregion // Constants
 
     #region Fields
@@ -621,44 +626,80 @@ public sealed class GoodsSearchTests
     }
 
     /// <summary>
-    /// On a profile's list and result addresses a trade-routes notice of the profile and a tick of another profile make the
-    /// page read nothing and leave it unchanged; a later catalog notice does read.
+    /// A stored set of trade routes of the shown profile and a tick of another profile leave the list of an open page: the
+    /// page reads nothing and leaves it unchanged; a later catalog notice does read.
     /// </summary>
     /// <param name="good">The good segment of the address, or <see langword="null" /> for the list</param>
-    /// <param name="shown">The shown goods or result rows, joined by <c>;</c></param>
+    /// <param name="shown">The shown goods, joined by <c>;</c></param>
     /// <returns>A task that represents the asynchronous test</returns>
     [TestMethod]
     [TestCategory("AC4")]
+    [TestCategory("AC15")]
     [DataRow(null, "Good 7")]
-    [DataRow(WoodText, "Alpha|1.00|1.00|-1.00|1;Sum|1.00|1.00|-1.00|1")]
-    public async Task GoodsSearchOtherProfileOrTradeRoutesNoticeLeavesPage(string? good, string shown)
+    public Task GoodsSearchOtherProfileOrTradeRoutesNoticeLeavesPage(string? good, string shown)
+    {
+        return AssertNoticeLeavesPageAsync(good, shown, true);
+    }
+
+    /// <summary>
+    /// A tick of another profile leaves the result of a good of an open page: the page reads nothing and leaves it
+    /// unchanged; a later catalog notice does read.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC4")]
+    public Task GoodsSearchResultOtherProfileLeavesPage()
+    {
+        return AssertNoticeLeavesPageAsync(WoodText, "Alpha|1.00|1.00|-1.00|1;Sum|1.00|1.00|-1.00|1", false);
+    }
+
+    /// <summary>
+    /// The result of a good marks an island's covered deficit as the island page does.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC11")]
+    public async Task GoodsSearchCoveredDeficitShowsMarker()
     {
         // Arrange
-        var clock = CreateClock();
+        await using var host = await CreateHostAsync(CreateClock());
 
-        using var source = new FakeProfileStateSource(false);
-
-        source.Store(_profile, StoredRead(CreateState(PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(Wood, 1f, 1f, -1f, 1, 100f)))));
-
-        await using var host = await CreateHostAsync(clock, source);
-
-        await host.StoreProfileAsync(_profile, ProfileName);
-
-        var page = Render(host, UiLanguage.English, ProfileText, good);
-
-        await page.WaitForAssertionAsync(() => Assert.AreEqual(shown, Shown(page), "The page should show the stored state first"), PageTestHost.WaitBound);
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 0, 2f));
+        await CoverageScenario.StoreRouteAsync(host, _profile);
 
         // Act
-        await StoreTradeRoutesAsync(host);
-        await host.StoreTicksAsync(PageTestHost.Tick(_otherProfile, 10, PageTestHost.Island(Session, 1, Beta, PageTestHost.Entry(Clay, 1f, 1f, 5f, 1, 100f))));
-        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
-        await host.StoreCatalogAsync(PageTestHost.GoodEntry(Salt, "Salt", "Salz", null));
+        var page = Render(host, UiLanguage.English, ProfileText, CoveredText);
 
         // Assert
-        await page.WaitForAssertionAsync(() => Assert.HasCount(2, source.Reads, "The catalog notice should cause one more read"), PageTestHost.WaitBound);
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-1.00|none|{CoverageScenario.Marker}", DescribeDeficit(page), "The island's covered deficit should be marked"), PageTestHost.WaitBound);
+    }
 
-        Assert.AreSequenceEqual([_profile, _profile], source.Reads.ToList(), "Only the first read and the catalog's should read, never for the trade routes or the other profile's tick");
-        Assert.AreEqual(shown, Shown(page), "The shown goods or rows should stay unchanged");
+    /// <summary>
+    /// An open result follows a new set of trade routes and a new tick that change what is covered.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task GoodsSearchFollowsTradeRoutesAndTick()
+    {
+        // Arrange
+        await using var host = await CreateHostAsync(CreateClock());
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 0, 2f));
+
+        var page = Render(host, UiLanguage.English, ProfileText, CoveredText);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-1.00|error|", DescribeDeficit(page), "Without routes the deficit should show"), PageTestHost.WaitBound);
+
+        // Act
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-1.00|none|{CoverageScenario.Marker}", DescribeDeficit(page), "The new routes should cover the deficit"), PageTestHost.WaitBound);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 10, 0.5f));
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-1.00|error|", DescribeDeficit(page), "The new tick should end the coverage"), PageTestHost.WaitBound);
     }
 
     /// <summary>
@@ -2268,6 +2309,26 @@ public sealed class GoodsSearchTests
     }
 
     /// <summary>
+    /// Describes the delta cell of the first island row of a result as the delta, its colour and the marker, empty for none.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The description, empty while there is no row</returns>
+    private static string DescribeDeficit(IRenderedComponent<GoodsSearch> page)
+    {
+        var rows = page.FindAll(RowSelector);
+        var cells = rows.Count > 0 ? rows[0].QuerySelectorAll("td") : null;
+
+        if (cells is null)
+        {
+            return string.Empty;
+        }
+
+        var cell = cells[3];
+
+        return $"{cell.QuerySelector("span")?.TextContent.Trim()}|{PageTestHost.Colour(cell)}|{cell.QuerySelector("span + div.censio-covered")?.TextContent.Trim()}";
+    }
+
+    /// <summary>
     /// Creates the tick of a state of the list: with <c>Wood</c> and <c>Clay</c>, or with an island without goods.
     /// </summary>
     /// <param name="hasEntries">Whether the island carries goods</param>
@@ -2331,6 +2392,48 @@ public sealed class GoodsSearchTests
         builder.OpenComponent<GoodsSearchProbe>(0);
         builder.AddComponentParameter(1, nameof(GoodsSearch.Profile), ProfileText);
         builder.CloseComponent();
+    }
+
+    /// <summary>
+    /// Renders an address of the goods search over a stored state, stores a tick of another profile, with a set of trade
+    /// routes of the shown profile before it when asked to, and then a catalog, and checks that only the catalog reads.
+    /// </summary>
+    /// <param name="good">The good segment of the address, or <see langword="null" /> for the list</param>
+    /// <param name="shown">The shown goods or result rows, joined by <c>;</c></param>
+    /// <param name="storesRoutes">Whether a set of trade routes is stored</param>
+    /// <returns>A task that represents the asynchronous check</returns>
+    private async Task AssertNoticeLeavesPageAsync(string? good, string shown, bool storesRoutes)
+    {
+        // Arrange
+        var clock = CreateClock();
+
+        using var source = new FakeProfileStateSource(false);
+
+        source.Store(_profile, StoredRead(CreateState(PageTestHost.Island(Session, 1, Alpha, PageTestHost.Entry(Wood, 1f, 1f, -1f, 1, 100f)))));
+
+        await using var host = await CreateHostAsync(clock, source);
+
+        await host.StoreProfileAsync(_profile, ProfileName);
+
+        var page = Render(host, UiLanguage.English, ProfileText, good);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual(shown, Shown(page), "The page should show the stored state first"), PageTestHost.WaitBound);
+
+        // Act
+        if (storesRoutes)
+        {
+            await StoreTradeRoutesAsync(host);
+        }
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_otherProfile, 10, PageTestHost.Island(Session, 1, Beta, PageTestHost.Entry(Clay, 1f, 1f, 5f, 1, 100f))));
+        await Task.Delay(NegativeWaitMilliseconds, TestContext.CancellationToken);
+        await host.StoreCatalogAsync(PageTestHost.GoodEntry(Salt, "Salt", "Salz", null));
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.HasCount(2, source.Reads, "The catalog notice should cause one more read"), PageTestHost.WaitBound);
+
+        Assert.AreSequenceEqual([_profile, _profile], source.Reads.ToList(), "Only the first read and the catalog's should read, never for the trade routes or the other profile's tick");
+        Assert.AreEqual(shown, Shown(page), "The shown goods or rows should stay unchanged");
     }
 
     /// <summary>
