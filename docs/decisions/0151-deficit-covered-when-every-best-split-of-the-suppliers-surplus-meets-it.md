@@ -1,6 +1,6 @@
 # 0151: A deficit is covered when every best split of its suppliers' surplus meets it
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-02
 - **Area:** web-trade-routes
 - **Source:** Issue #346
