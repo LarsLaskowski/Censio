@@ -88,8 +88,10 @@ generation"; the anonymiser keeps its ratio to production and consumption of the
 
 ## Open questions
 
-- Does a marked deficit still count in `Goods in deficit`, and which pages show the marker? Put to the Product Manager;
-  this draft assumes that it counts and that the island page and the goods search show the marker.
+- Does a marked deficit still count in `Goods in deficit`, and which pages show the marker? Answered: (Product
+  Manager) it still counts on the start page, the region overview and the island list; the island page and the goods
+  search show the marker. The data cannot tell a full storage from missing input or workforce, so leaving it out of the
+  count could hide a real shortage.
 - What does the marker say? Answered: (Lead) `Sufficient at full production` / `Bei voller Produktion ausreichend`: it
   states the comparison as a condition and names neither a cause nor the storage.
 - How does it combine with `Delivered by` and `Covered by trade route`? Answered: (Lead) `Delivered by` stays as it is,
