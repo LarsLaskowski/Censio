@@ -3,6 +3,7 @@
 Source: Issue #346 | [spec.md](spec.md)
 Tier: standard — the pages' figures and markup change, no security control does.
 Security areas touched: Logging and showing external data (`ProfileViewBuilder`, `GoodsViewBuilder`, `GoodsSearch`)
+Plan size: five pages, 16 criteria, ten documents and the bounded flow with its five measurement sets need the words.
 
 ## Problem / root cause
 
@@ -23,7 +24,7 @@ The pages judge a deficit by the island's delta alone; see [spec.md](spec.md).
 | 9 | `ships` includes the lost ships | to verify: a route with a lost ship in the game, Product Manager, after the merge; `docs/protocol.md` confirms only lost ≤ ships, and the area document states the assumption | unverified |
 | 10 | The chart line shares `ColumnGoodsInDeficit` with the tables | `TrendChart.razor.cs`, `LineNames` | confirmed |
 | 11 | The tests of `Censio.Server` see public members only | no `InternalsVisibleTo` in `Censio.Server.csproj` | confirmed |
-| 12 | The derivation stays within the ceiling of *Approach* at the bounds | to verify: the measurement of AC15, Tester, step 6 | unverified |
+| 12 | The derivation stays within the ceiling of *Approach* at the bounds | to verify: the measurement of AC15 on the real code, Tester, step 6. A throwaway probe (Lead) of steps 3 to 5 alone took at most 320 ms on sets (c) to (e), without reading the tick | unverified |
 | 13 | Record 0137 is released | its commit is in two release tags | confirmed |
 | 14 | `web-island-goods.png` shows the old line name | the image read | confirmed |
 
@@ -32,8 +33,8 @@ The pages judge a deficit by the island's delta alone; see [spec.md](spec.md).
 | AC | Test(s) | Test file |
 | -- | ------- | --------- |
 | AC1 | `DeltaCellCoveredShowsMarkerInTextColour` (both languages), `DeltaCellUncoveredShowsColourOnly`; `IslandDetailCoveredDeficitShowsMarkerAndKeepsDeliveredBy`, `IslandDetailInsufficientSupplyStaysDeficit` | `tests/Censio.Server.Tests/DeltaCellTests.cs`, `tests/Censio.Server.Tests/IslandDetailTests.cs` |
-| AC2 | `DeficitCoverageBuilderComparesRoundedSums` (equal, 0.01 short, own production, supplier's consumption, two suppliers, deltas ±0.004), `DeficitCoverageBuilderAmountBeyondLimitIsNotJudged` (need and surplus both beyond it) | `tests/Censio.Server.Tests/DeficitCoverageBuilderTests.cs` |
-| AC3 | `DeficitCoverageBuilderSharedSurplusCountsOnce` (the three cases of S5), `DeficitCoverageBuilderOrderChangesNothing` | as AC2 |
+| AC2 | `DeficitCoverageBuilderComparesRoundedSums` (equal, 0.01 short, own production, supplier's consumption, two suppliers, deltas ±0.004), `DeficitCoverageBuilderAmountBeyondLimitIsNotJudged` (need and surplus both beyond it; a good listed at -1e30, -1e30 and -2.00) | `tests/Censio.Server.Tests/DeficitCoverageBuilderTests.cs` |
+| AC3 | `DeficitCoverageBuilderSharedSurplusCountsOnce` (the three cases of S5), `DeficitCoverageBuilderOrderChangesNothing`, `DeficitCoverageBuilderReroutesEarlierSupply`, `DeficitCoverageBuilderShortageSpreadsOverSharedSuppliers` (inputs below) | as AC2 |
 | AC4 | `DeficitCoverageBuilderFollowsStopovers` (one, several, one with its own deficit), `DeficitCoverageBuilderLoopsEndAndCountOnce` (loop, same island, station twice) | as AC2 |
 | AC5 | `DeficitCoverageBuilderSupplierInOtherSessionCounts` | as AC2 |
 | AC6 | `DeficitCoverageBuilderRouteCountsByShips` (0/0, 2/2, 1/2, 2/1 ships/lost, problems) | as AC2 |
@@ -45,11 +46,20 @@ The pages judge a deficit by the island's delta alone; see [spec.md](spec.md).
 | AC12 | `HomeFollowsTradeRoutesAndTick`, `RegionsFollowsTradeRoutesAndTick`, `RegionIslandsCoverageFollowsTradeRoutesAndTick`, `IslandDetailCoverageFollowsTradeRoutesAndTick`, `GoodsSearchFollowsTradeRoutesAndTick` | the page test files above |
 | AC13 | `TrendChartTests` rows of `TrendKind.Figures`; `UiTextsTests` rows of the two new texts | `tests/Censio.Server.Tests/TrendChartTests.cs`, `tests/Censio.Server.Tests/UiTextsTests.cs` |
 | AC14 | `ProfileViewBuilderFixtureCoversFortyDeficits` | `tests/Censio.Server.Tests/ProfileViewBuilderTests.cs` |
-| AC15 | `DeficitCoverageCacheDerivesOncePerState`; `PageReaderWithoutCoverageCountsEveryDeficit`; and manual: Tester, step 6, the measurement of *Approach* | `tests/Censio.Server.Tests/DeficitCoverageCacheTests.cs`, `tests/Censio.Server.Tests/PageReaderTests.cs` |
+| AC15 | `DeficitCoverageCacheDerivesOncePerState`, `DeficitCoverageCacheConcurrentCallersDeriveOnce`; `PageReaderWithoutCoverageCountsEveryDeficit`; the list row of `GoodsSearchOtherProfileOrTradeRoutesNoticeLeavesPage`; and manual: Tester, step 6, the measurement of *Approach* | `tests/Censio.Server.Tests/DeficitCoverageCacheTests.cs`, `tests/Censio.Server.Tests/PageReaderTests.cs`, `tests/Censio.Server.Tests/GoodsSearchTests.cs` |
 | AC16 | the existing `ServerDatabaseOpenCurrentSchemaKeepsDataAndReportsOpened` and the version rows of `ContractReaderTests`, unchanged; the Reviewer confirms that the diff touches no contract, migration, setting or log method | `tests/Censio.Server.Data.Tests/ServerDatabaseTests.cs`, `tests/Censio.Contracts.Tests/ContractReaderTests.cs` |
 
 Inputs only one guard rejects: AC6 row 2/2 (lost ships), AC8 a chain whose only link is an unknown island, AC2 need and
-surplus both beyond the limit, AC3 a surplus of 3.00 for two needs of 2.00.
+surplus both beyond the limit, AC2 the good listed at -1e30 twice, with a supplier of 2.00 (the limit per entry), AC3 a surplus
+of 3.00 for two needs of 2.00.
+
+- Rerouting: suppliers X, Y, Z of 2.00, consumers A, B, C at -2.00, one route each for X to A and C, Y to B and C, Z to A and B:
+  all three are covered, in every order of the islands. Only a flow that moves supply already given passes in all of them.
+- Spreading: suppliers X, Y of 2.00, a route from X to A and B, one from Y to B and C, A at -1.00, B at -2.00, C at -1.01: none
+  is covered.
+- Concurrent callers: the test gives the cache a counting derivation that holds its first call until every other caller has
+  started and had time to enter; the count is 1. Comparing instances alone proves nothing, as the table returns one instance
+  to all callers also when its factory ran several times.
 
 ## Approach
 
@@ -57,23 +67,34 @@ surplus both beyond the limit, AC3 a surplus of 3.00 for two needs of 2.00.
 
 1. Known islands are the keys of `state.Islands` and of the latest tick. A route counts when `Ships > LostShips` and
    `Ships > 0`. Product GUID 0 is skipped.
-2. Per good and island, the rounded deltas (`PageFormat.Round`) of the entries become whole hundredths (`long`). Need is the
+2. Per good and island, the rounded deltas (`PageFormat.Round`) of the entries, each first limited to ±(10^12 + 1)
+   hundredths so that no sum overflows, become whole hundredths (`long`). Need is the
    sum of the negative ones; surplus is the sum of all when none is negative. A good with a need or surplus above
    10^12 hundredths is skipped.
 3. Only goods with a need, a surplus and an unload at a counting route are judged. For each supplier a breadth-first search
    over *island loads → route → island unloads* gives the needy islands it reaches; visited islands and routes end loops.
    Nothing limits what a link carries, so the stopovers drop out here and only the pairs supplier–consumer remain (at most
    256 islands in all).
-4. A maximum flow over those pairs (greedy first, then augmenting paths) spends each surplus once.
+4. A maximum flow over those pairs spends each surplus once: Dinic's algorithm (blocking flows over breadth-first levels, each
+   node with a current-edge pointer). The shortest path grows with each phase, so there are at most as many phases as consumers
+   plus one, whatever the amounts. Suppliers are ranked by the consumers they reach and consumers by their suppliers, fewest
+   first, which solves nested reachability in one phase. Pairs, and the suppliers a consumer draws from, are bit sets, so a
+   phase does not scan all pairs.
 5. An island is *not* covered when its need is unmet, or when it draws flow from a supplier that also reaches an island not
-   covered; repeat until nothing changes. What is left is covered in every distribution that delivers the most, whatever
-   the order of the input. Every step is a loop, no recursion.
+   covered. One queue starts with the unmet islands and takes each supplier and each island at most once, in place of repeated
+   rounds. What is left is covered in every distribution that delivers the most, whatever the order of the input. Every step is a
+   loop, no recursion.
 
 **Where it runs.** `DeficitCoverageCache` keeps one result per `StoredProfileState` in a `ConditionalWeakTable`, so all tabs
-share it and it goes with the state. `PageReader` owns the cache and asks it only when the request has `HasCoverage`;
+of a held profile share it and it goes with the state. The table may run its factory several times at once, so its value is a
+`Lazy<DeficitCoverage>` (`ExecutionAndPublication`): one caller derives, the others wait for it. A profile that is not held
+gets a new state at each read, so each read derives, inside the gate of `PageReader` like the rest of its view: derived after the
+gate, any number of page loads could derive at once, each holding its state (record 0074). `PageReader` owns the cache and asks
+it only when the request has `HasCoverage`;
 otherwise it passes `DeficitCoverage.None`, and the figures count every deficit (no such page shows them).
-`DataPageBase.ReadsDeficitCoverage` is overridden to `true` by the start page, overview, island list, island page and goods
-search. `FollowsTradeRoutes` becomes `ReadsTradeRoutes || ReadsDeficitCoverage`, and the override in `RegionIslands` goes.
+`DataPageBase.ReadsDeficitCoverage` is overridden to `true` by the start page, overview, island list and island page, and by the
+goods search while its address names a good. `FollowsTradeRoutes` becomes `ReadsTradeRoutes || ReadsDeficitCoverage`, and the
+override in `RegionIslands` goes.
 
 **Views.** `IsInDeficit` and with it `Delivered by` stay. `IsCovered` of a row is true when the row's own delta is a deficit
 and the coverage holds its island and good. `Figure` leaves covered entries out of `GoodsInDeficit`.
@@ -90,8 +111,13 @@ colour are those of the cell. The sum rows of the goods search and the goods bal
 **Ceiling (AC15).** One derivation takes at most 1 second (median of 10, Release) and its result keeps at most 16 MiB, for each
 set: (a) the bound set of `web-trade-routes.md` with a tick of 256 islands of 2,048 entries; (b) one good over 52,428
 distinct known islands in a chain, 128 suppliers and 128 consumers; (c) as many goods as the bounds allow, each with 128
-suppliers and 128 consumers on shared routes and a surplus one hundredth short. The Tester measures with a throwaway test
-outside the repository, also one read of each page of AC12 on set (a), and reports the figures for the Dev's document. Past
+suppliers and 128 consumers on shared routes and a surplus one hundredth short; (d) nested reachability, 303 goods: route i loads
+at consumer i-1 and supplier i and unloads at consumer i (two stations an island, for 256 goods each); (e) a spreading shortage,
+303 goods: route i loads at supplier i and unloads at consumers i and i+1, supply equals need but for one hundredth at the last
+consumer, so step 5 takes the islands one after another. In (c) to (e) every island has 2,048 entries; (d) and (e) run with equal and
+with uneven amounts and with islands and routes forward, reversed and shuffled (fixed seed): in the probe only the shuffled
+order made the flow take many phases (up to 48 without the ranking). The Tester measures with a throwaway test
+outside the repository, also one read of each page of AC12 on set (a), held and not held, and reports the figures for the Dev's document. Past
 the ceiling the plan comes back to the Lead.
 
 No path becomes asynchronous. The image build is sensitive to the `.razor` and `wwwroot` changes: the orchestrator runs the
@@ -101,17 +127,15 @@ Early draft PR: no
 
 ## Options considered
 
-1. **Maximum flow per good, covered only when every best split meets the need** (chosen): right for shared suppliers and
-   independent of the order.
-2. **Compare the sums of all islands connected by routes**: simpler, but one short island makes every other one short, also
-   one with a supplier of its own.
-3. **Divide a surplus by need among the consumers**: gives a partial amount per island, which the data does not support, and
-   misses relief by a second supplier.
-4. **Covered when some best split meets the need**: 51 instead of 40 in the sample, but it calls two islands covered of which
-   only one can be.
-5. **Derive in `ServerState` when a message is stored**: no cost at the first read, but every stored tick pays, also with no
+The rule's alternatives (sums over connected islands, a share by need, one best split only, a partial state, a stored
+coverage) and why they lost are in record 0151, as is deriving outside the gate. Of the implementation:
+
+1. **Dinic's algorithm on supplier–consumer pairs, derived at the first read** (chosen).
+2. **Greedy, then single augmenting paths**: simpler, but up to 5.9 s on set (d) in the Devil's Advocate's measurement.
+3. **The flow directly on islands and routes**: fewer edges, but paths as long as the chain of stopovers, so more phases; not
+   measured, as the chosen way is well inside the ceiling in the probe.
+4. **Derive in `ServerState` when a message is stored**: no cost at the first read, but every stored tick pays, also with no
    page open.
-6. **Store the coverage in the history**, so the chart could follow: a schema change, and nothing for past ticks.
 
 ## Affected projects and types
 
@@ -138,6 +162,8 @@ methods short (S3776, RH2008).
 
 `DeficitCoverageCache` (sealed class):
 
+- `public DeficitCoverageCache()`, derives with `DeficitCoverageBuilder.Build`
+- `public DeficitCoverageCache(Func<StoredProfileState, DeficitCoverage> derive)`, the seam of the concurrency test
 - `public DeficitCoverage Get(StoredProfileState state)`
 
 `ProfileViewRequest` (sealed class, every property optional):
@@ -175,8 +201,8 @@ Existing tests the change affects:
 - The Dev, with the skeleton: the eight calls of `GoodsViewBuilder.Build` in `GoodsViewBuilderTests.cs` get
   `DeficitCoverage.None`.
 - The Tester: `RegionsIgnoresTradeRoutesNotice` is replaced by `RegionsFollowsTradeRoutesAndTick`;
-  `GoodsSearchOtherProfileOrTradeRoutesNoticeLeavesPage` keeps only the other profile's tick (new name
-  `GoodsSearchOtherProfileLeavesPage`); the four `TrendKind.Figures` rows of `TrendChartTests.cs` with the old line name.
+  `GoodsSearchOtherProfileOrTradeRoutesNoticeLeavesPage` keeps its list row (`null`) with the trade-routes notice, and its
+  result row moves without that notice to `GoodsSearchResultOtherProfileLeavesPage`; the four `TrendKind.Figures` rows of `TrendChartTests.cs` with the old line name.
 - Unchanged: the route tests of `IslandDetailTests.cs` compare the two delivery columns, not the delta cell; the fixture
   test with 165 deficits counts `Deliveries`; the trade-routes tests of the region pages, which still ignore the notice.
 
@@ -186,7 +212,7 @@ before step 9, on a replay of the sample, at a narrow and a wide window.
 ## Areas
 
 - `docs/areas/web-coverage.md` (+1000 words), new: the terms, the rule, the counting routes, the edge cases, the marker, what
-  the figures count, live updates, limits, ceiling and measurements. Scope for the index: the coverage of a deficit by trade
+  the figures count, live updates, limits, ceiling, measurements and the accepted risk. Scope for the index: the coverage of a deficit by trade
   routes and where the pages show it.
 - `docs/areas/web-pages.md` (+0 words): at its limit, so each edit replaces words.
 - `docs/areas/web-trade-routes.md` (+50 words)
@@ -201,14 +227,16 @@ before step 9, on a replay of the sample, at a narrow and a wide window.
 Owner: the Dev, against the green code.
 
 - `docs/areas/web-coverage.md` with its row in `docs/areas/README.md` and record 0151 under *Related decisions*. It states the assumption of E1, that the latest stored
-  set counts whatever its age, and that the marker compares production and consumption only.
+  set counts whatever its age, and that the marker compares production and consumption only. Under *Limits*, as `web-goods.md`
+  does: a held state is derived once for all tabs, a profile not held at each read, inside the one reader;
+  and the accepted risk of *Security considerations* with its remedy (`SECURITY.md`).
 - `docs/areas/web-pages.md`: *Key figures* (goods in deficit without the covered ones, link); *Number formats* (the count
   follows the rounded value; the `Error` colour except a covered deficit); *Live updates* ("only the trade-routes page, the
-  island list and the island page": now also start page, overview and goods search).
+  island list and the island page": now also start page, overview and a good's result in the goods search).
 - `docs/areas/web-trade-routes.md`: *Stops and deliveries* (a deficit stays one for `Delivered by` when covered), *Live
   updates*, and the new record under *Related decisions*.
-- `docs/areas/web-goods.md`: the result's delta with the marker; *Live updates* ("a stored trade-routes message leaves every
-  address of the page unchanged" is no longer true).
+- `docs/areas/web-goods.md`: the result's delta with the marker; *Live updates*: a stored trade-routes message
+  leaves the list unchanged and updates a good's result.
 - `docs/areas/web-charts.md`: the line's name in the overview, in the colours and its German name, no longer "the table
   columns"; the tick's values are the key figures with every negative delta counted.
 - `docs/areas/web-balance.md`: *Columns and statuses* ("the trade-routes message names no goods" is wrong); *The count of
@@ -232,7 +260,10 @@ stays: pages read the held state through `PageReader`.
 ## Security considerations
 
 - [x] No new limit on parsed input; E8 bounds already parsed numbers, and the contract's bounds limit routes and entries. A
-  sender needs the ingest token; the cost it can cause is the measured ceiling, once per stored message and not per tab.
+  sender needs the ingest token; the cost it can cause is the measured ceiling, once per held state and not per tab; a profile
+  that is not held is derived at each read, one read at a time.
+- [x] Accepted risk: anyone who reaches the port (no login) can cause one derivation with each load of a profile not held, and
+  other such reads wait for it. Held profiles never wait for the gate. Remedy: restricting who reaches the port.
 - [x] No exception reaches a user: the builder throws none on any accepted message. The marker is a fixed text, and no name
   is rendered in a new place.
 
@@ -243,3 +274,26 @@ stays: pages read the held state through `PageReader`.
 ## Out of scope / follow-ups
 
 The spec's *Out of scope*: #349, #354, #358. At the next release preparation: a new `web-island-goods.png` with its alt text.
+
+## Challenge
+
+Three objections of the Devil's Advocate, one major.
+
+1. Major, the flow can pass the ceiling and no set forces it: accepted. Step 4 names Dinic's algorithm with a bound on its
+   phases, ranks and bit sets; step 5 is one pass. Sets (d) and (e) are added. A probe of steps 3 to 5 (Lead, Release, median of
+   10) took at most 183 ms on (d), 108 ms on (e) and 314 ms on (c). Forward and reversed order alone did not force the expensive
+   case, so a shuffled one is added. The ceiling on the real code stays unverified (fact 12).
+2. Minor, "once per stored message" is untrue: accepted. `Lazy` per state, the sentences corrected, and the area document names
+   the derivation at each read of a profile not held. The parallel test counts derivations instead of comparing instances,
+   because the table returns one instance also without `Lazy`.
+3. Minor, the goods list derives for nothing: accepted. The goods search reads and follows the coverage only while its address
+   names a good; the list row of the existing test keeps the trade-routes notice.
+
+## Security review
+
+1. Blocking, the cost claim: accepted. One derivation per held state also with concurrent callers, tested with a counting
+   derivation. For a profile not held the derivation stays inside the gate, with the reason in *Where it runs*; the cost per
+   read is an accepted risk in *Security considerations* and in `web-coverage.md`.
+2. Blocking, the ceiling's inputs and the choice of paths: accepted. Phases are bounded by the graph alone (step 4), step 5
+   visits each node once, and sets (d) and (e) reach both steps with uneven amounts and a shuffled order.
+3. Non-blocking, overflow of the sums: accepted, each entry is limited first (step 2), with the named input in AC2.
