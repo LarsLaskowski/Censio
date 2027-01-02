@@ -223,6 +223,24 @@ public sealed class DeficitCoverageBuilderTests
     }
 
     /// <summary>
+    /// An island no route of the good stops at neither supplies nor is supplied: island 3 has a surplus and island 4 a deficit off every route.
+    /// </summary>
+    /// <param name="surplus">The delta of the routed supplier</param>
+    /// <param name="expected">The expected result</param>
+    [TestMethod]
+    [TestCategory("AC4")]
+    [DataRow(2.00f, "2")]
+    [DataRow(1.00f, "")]
+    public void DeficitCoverageBuilderIslandOnNoRouteTakesNoPart(float surplus, string expected)
+    {
+        var state = State([Island(1, surplus), Island(2, -2.00f), Island(3, 5.00f), Island(4, -1.00f)], Supply(1, 2));
+
+        var coverage = DeficitCoverageBuilder.Build(state);
+
+        Assert.AreEqual(expected, CoveredIslands(coverage, 2, 4), "Only the islands on the route should take part");
+    }
+
+    /// <summary>
     /// A supplier in another session counts like any other.
     /// </summary>
     [TestMethod]
@@ -405,6 +423,28 @@ public sealed class DeficitCoverageBuilderTests
     }
 
     /// <summary>
+    /// Creates an island of the tick with one row of the good per delta.
+    /// </summary>
+    /// <param name="islandId">The island ID</param>
+    /// <param name="deltas">The deltas of the rows</param>
+    /// <returns>The island</returns>
+    internal static ContractTickIsland Island(byte islandId, params float?[] deltas)
+    {
+        return Island(islandId, Session, Good, deltas);
+    }
+
+    /// <summary>
+    /// Creates a route that takes the good from one island to another.
+    /// </summary>
+    /// <param name="from">The loading island</param>
+    /// <param name="to">The unloading island</param>
+    /// <returns>The route</returns>
+    internal static ContractTradeRoute Supply(byte from, byte to)
+    {
+        return Route((from * 100) + to, Loads(from), Unloads(to));
+    }
+
+    /// <summary>
     /// Creates a state without listed islands beyond those of its tick.
     /// </summary>
     /// <param name="islands">The islands of the latest tick</param>
@@ -430,17 +470,6 @@ public sealed class DeficitCoverageBuilderTests
                    AreaIndex = 0,
                    Name = name
                };
-    }
-
-    /// <summary>
-    /// Creates an island of the tick with one row of the good per delta.
-    /// </summary>
-    /// <param name="islandId">The island ID</param>
-    /// <param name="deltas">The deltas of the rows</param>
-    /// <returns>The island</returns>
-    private static ContractTickIsland Island(byte islandId, params float?[] deltas)
-    {
-        return Island(islandId, Session, Good, deltas);
     }
 
     /// <summary>
@@ -576,17 +605,6 @@ public sealed class DeficitCoverageBuilderTests
                    LostShips = lost,
                    Stations = stations
                };
-    }
-
-    /// <summary>
-    /// Creates a route that takes the good from one island to another.
-    /// </summary>
-    /// <param name="from">The loading island</param>
-    /// <param name="to">The unloading island</param>
-    /// <returns>The route</returns>
-    private static ContractTradeRoute Supply(byte from, byte to)
-    {
-        return Route((from * 100) + to, Loads(from), Unloads(to));
     }
 
     /// <summary>

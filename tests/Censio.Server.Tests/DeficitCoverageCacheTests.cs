@@ -69,6 +69,23 @@ public sealed class DeficitCoverageCacheTests
     }
 
     /// <summary>
+    /// A cache created without a derivation derives the coverage of the state's trade routes.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC15")]
+    public void DeficitCoverageCacheDefaultDerivesFromTradeRoutes()
+    {
+        var cache = new DeficitCoverageCache();
+        var state = DeficitCoverageBuilderTests.State([DeficitCoverageBuilderTests.Island(1, 2.00f), DeficitCoverageBuilderTests.Island(2, -2.00f)],
+                                                      [],
+                                                      [DeficitCoverageBuilderTests.Supply(1, 2)]);
+
+        var coverage = cache.Get(state);
+
+        Assert.IsTrue(coverage.IsCovered(new IslandKey(10, 2, 0), 1), "The route should cover the deficit of island 2");
+    }
+
+    /// <summary>
     /// Callers that ask for one state at once wait for one derivation.
     /// </summary>
     /// <returns>The task</returns>
