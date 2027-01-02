@@ -2939,6 +2939,31 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// A deficit whose production at full output misses the consumption of the moment, misses the consumption at full
+    /// output only, or is zero without buildings, shows the red delta and no marker.
+    /// </summary>
+    /// <param name="perfectGeneration">The production at full output</param>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC2")]
+    [DataRow(4f)]
+    [DataRow(5.5f)]
+    [DataRow(0f)]
+    public async Task IslandDetailInsufficientProductionStaysDeficit(float perfectGeneration)
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await StoreIslandAsync(host, "Isle A", PageTestHost.FullOutputEntry(CoverageScenario.Good, 1.27f, 5f, perfectGeneration, 6f));
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-3.73|error|", DescribeDeltaCell(page, 0), "The insufficient production should leave the deficit"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// A marked deficit keeps its deliveries: a route that delivers too little, or that no route delivers it.
     /// </summary>
     /// <param name="routeDelivers">Whether a route delivers the good to the island</param>

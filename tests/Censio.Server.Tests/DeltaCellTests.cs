@@ -93,6 +93,27 @@ public sealed class DeltaCellTests
     }
 
     /// <summary>
+    /// A covered deficit the production at full output would also meet shows the marker of the coverage only.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC5")]
+    public async Task DeltaCellCoveredAndSufficientShowsCoverageOnly()
+    {
+        await using var context = PageTestHost.CreateComponentContext();
+
+        var cell = context.Render<DeltaCell>(parameters => parameters.Add(component => component.Delta, -3.73f)
+                                                                     .Add(component => component.IsCovered, true)
+                                                                     .Add(component => component.IsSufficientAtFullProduction, true)
+                                                                     .Add(component => component.Language, UiLanguage.English)
+                                                                     .Add(component => component.Texts, UiTexts.For(UiLanguage.English)));
+
+        var markers = cell.FindAll("div.censio-covered").Select(element => element.TextContent.Trim());
+
+        Assert.AreEqual(CoverageScenario.Marker, string.Join(',', markers), "Only the marker of the coverage should show");
+    }
+
+    /// <summary>
     /// A delta that is not covered shows as before, in the colour of its sign and without a marker.
     /// </summary>
     /// <param name="delta">The delta</param>
