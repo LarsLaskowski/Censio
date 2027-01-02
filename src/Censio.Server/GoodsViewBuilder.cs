@@ -17,12 +17,14 @@ public static class GoodsViewBuilder
     /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
     /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
     /// <param name="request">The request</param>
+    /// <param name="coverage">The deficits the trade routes cover</param>
     /// <returns>The goods search</returns>
     public static GoodsView Build(IReadOnlyList<RegionView> regions,
                                   IReadOnlyDictionary<IslandKey, ContractTickIsland> tickIslands,
                                   PageCatalog? catalog,
                                   IReadOnlySet<string>? missingIcons,
-                                  GoodsRequest request)
+                                  GoodsRequest request,
+                                  DeficitCoverage coverage)
     {
         var goods = new Dictionary<int, GoodsItem>();
         var carried = new List<(RegionView Region, List<GoodIslandRow> Rows)>();

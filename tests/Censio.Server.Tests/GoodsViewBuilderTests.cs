@@ -71,7 +71,7 @@ public sealed class GoodsViewBuilderTests
         var request = new GoodsRequest(99);
 
         // Act
-        var view = GoodsViewBuilder.Build(regions, tick, catalog, missingIcons, request);
+        var view = GoodsViewBuilder.Build(regions, tick, catalog, missingIcons, request, DeficitCoverage.None);
 
         // Assert
         var result = view.Result ?? throw new AssertFailedException("A good of the request should give a result even when no island carries it");
@@ -94,7 +94,7 @@ public sealed class GoodsViewBuilderTests
         var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(0, 1f, 1f, 0f, 1), Entry(8, 1f, 1f, 0f, 1)));
 
         // Act
-        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(null));
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(null), DeficitCoverage.None);
 
         // Assert
         Assert.AreSequenceEqual([8], [.. view.Goods.Select(item => item.ProductGuid)], "The goods list should hold no item of product GUID 0 and still the other good");
@@ -112,7 +112,7 @@ public sealed class GoodsViewBuilderTests
         var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(0, 1f, 1f, 0f, 1), Entry(8, 1f, 1f, 0f, 1)));
 
         // Act
-        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(0));
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(0), DeficitCoverage.None);
 
         // Assert
         var result = view.Result ?? throw new AssertFailedException("A request for a good should give a result");
@@ -132,7 +132,7 @@ public sealed class GoodsViewBuilderTests
         var tick = CreateTickIslands(TickIsland(10, 1, IsleA, Entry(AskedGood, 1f, 1f, 0f, 1), Entry(8, 1f, 1f, 0f, 1)));
 
         // Act
-        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(null));
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(null), DeficitCoverage.None);
 
         // Assert
         Assert.IsNull(view.Result, "A request without a good should give no result");
@@ -153,7 +153,7 @@ public sealed class GoodsViewBuilderTests
                                      TickIsland(10, 2, IsleB, Entry(AskedGood, 0.2f, 0.5f, 0.3f, 3)));
 
         // Act
-        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(AskedGood));
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(AskedGood), DeficitCoverage.None);
 
         // Assert
         // Computed once in a scratch run (RegionBalanceBuilderTests): the floats 0.1 and 0.2 widened to double sum to
@@ -181,7 +181,7 @@ public sealed class GoodsViewBuilderTests
                                      TickIsland(30, 1, IsleC, Entry(AskedGood, 1f, 1f, -0.004f, 1)));
 
         // Act
-        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(AskedGood));
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(AskedGood), DeficitCoverage.None);
 
         // Assert
         // Computed once in a scratch run: the float -0.004 widened to double is -0.004000000189989805 (shown 0.00), three of
@@ -214,7 +214,7 @@ public sealed class GoodsViewBuilderTests
                                      TickIsland(20, 1, IsleC, Entry(AskedGood, null, null, null, 4)));
 
         // Act
-        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(AskedGood));
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(AskedGood), DeficitCoverage.None);
 
         // Assert
         string[] expected = [
@@ -241,7 +241,7 @@ public sealed class GoodsViewBuilderTests
                                      TickIsland(20, 1, IsleC, Entry(AskedGood, 1f, 1f, 1f, int.MaxValue)));
 
         // Act
-        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(AskedGood));
+        var view = GoodsViewBuilder.Build(regions, tick, null, null, new GoodsRequest(AskedGood), DeficitCoverage.None);
 
         // Assert
         var result = view.Result ?? throw new AssertFailedException("A carried good should give a result");

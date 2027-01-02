@@ -105,9 +105,25 @@ public static class ProfileViewBuilder
                    Efficiency = BuildRegionPage(RegionPage.Efficiency, region, requested, shown => RegionEfficiencyBuilder.Build(shown, tickIslands, catalog, missingIcons, filter)),
                    Economics = BuildRegionPage(RegionPage.Economics, region, requested, shown => RegionEconomicsBuilder.Build(shown, tickIslands, catalog, missingIcons, filter)),
                    Workforce = BuildRegionPage(RegionPage.Workforce, region, requested, shown => RegionWorkforceBuilder.Build(shown, tickIslands, catalog, missingIcons, region?.Selected)),
-                   Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
+                   Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods, DeficitCoverage.None)
                };
     }
+
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Builds the view of a profile.
+    /// </summary>
+    /// <param name="state">The profile state</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="request">What the view carries</param>
+    /// <param name="coverage">The deficits the trade routes cover</param>
+    /// <returns>The view</returns>
+    public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, ProfileViewRequest request, DeficitCoverage coverage)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
 
     /// <summary>
     /// Groups the islands into regions, ordered by their smallest session GUID.

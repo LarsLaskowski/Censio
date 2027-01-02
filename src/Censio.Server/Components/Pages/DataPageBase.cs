@@ -184,6 +184,13 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// </summary>
     protected virtual bool ReadsTradeRoutes => false;
 
+#pragma warning disable CA1065, RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Gets a value that indicates whether the page shows which deficits the trade routes cover.
+    /// </summary>
+    protected virtual bool ReadsDeficitCoverage => throw new NotImplementedException();
+#pragma warning restore CA1065, RH2003
+
     /// <summary>
     /// Gets a value that indicates whether the page follows the notices of new trade routes.
     /// </summary>

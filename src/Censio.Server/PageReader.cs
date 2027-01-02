@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 using Censio.Server.Data;
 
 namespace Censio.Server;
@@ -129,6 +131,21 @@ public sealed class PageReader
             _gate.Release();
         }
     }
+
+#pragma warning disable RH2003 // Skeleton: removed with the implementation
+    /// <summary>
+    /// Reads the view of a profile as a request asks for it. A literal null second argument keeps meaning no island.
+    /// </summary>
+    /// <param name="profileId">The profile identity</param>
+    /// <param name="request">What the view carries</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>The read result</returns>
+    [OverloadResolutionPriority(-1)]
+    public Task<PageRead> ReadAsync(Guid profileId, ProfileViewRequest request, CancellationToken cancellationToken)
+    {
+        throw new NotImplementedException();
+    }
+#pragma warning restore RH2003
 
     /// <summary>
     /// Builds the view of a profile state with the catalog the source holds.
