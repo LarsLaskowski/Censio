@@ -66,19 +66,7 @@ public static class DeficitCoverageBuilder
     /// <returns>The covered islands</returns>
     private static IEnumerable<IslandKey> Judge(DeficitCoverageAmounts amounts, DeficitCoverageRoutes routes)
     {
-        var consumers = new Dictionary<IslandKey, int>();
-
-        foreach (var (island, _) in amounts.Consumers)
-        {
-            consumers.Add(island, consumers.Count);
-        }
-
-        var reach = amounts.Suppliers.Select(supplier => routes.Reach(supplier.Island)
-                                                               .Where(consumers.ContainsKey)
-                                                               .Select(island => consumers[island])
-                                                               .ToList())
-                                     .ToList();
-        var flow = new DeficitFlow([.. amounts.Suppliers.Select(supplier => supplier.Surplus)], [.. amounts.Consumers.Select(consumer => consumer.Need)], reach);
+        var flow = new DeficitFlow([.. amounts.Suppliers.Select(supplier => supplier.Surplus)], [.. amounts.Consumers.Select(consumer => consumer.Need)], routes.Reach(amounts));
         var covered = flow.FindCovered();
 
         return amounts.Consumers.Where((_, index) => covered[index]).Select(consumer => consumer.Island);

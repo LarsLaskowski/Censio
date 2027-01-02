@@ -3,21 +3,32 @@ using Censio.Contracts;
 namespace Censio.Server;
 
 /// <summary>
-/// Where the routes load and unload one good. Stations on unknown islands are left out, so they pass nothing on.
+/// Where the routes load and unload one good. Stations on unknown islands are left out, so they pass nothing on. The islands and
+/// routes of the good are numbered once, so a search hashes no key.
 /// </summary>
 internal sealed class DeficitCoverageRoutes
 {
     #region Fields
 
     /// <summary>
-    /// The routes that load the good at each island.
+    /// The number of each island a route loads or unloads the good at.
     /// </summary>
-    private readonly Dictionary<IslandKey, List<int>> _loading = [];
+    private readonly Dictionary<IslandKey, int> _numbers = [];
 
     /// <summary>
-    /// The islands each route unloads the good at.
+    /// For each island number the numbers of the routes that load the good there.
     /// </summary>
-    private readonly Dictionary<int, List<IslandKey>> _unloading = [];
+    private readonly List<List<int>> _loading = [];
+
+    /// <summary>
+    /// For each route number the numbers of the islands the route unloads the good at.
+    /// </summary>
+    private readonly List<List<int>> _unloading = [];
+
+    /// <summary>
+    /// The position in the counting routes of the route numbered last.
+    /// </summary>
+    private int _lastRoute = -1;
 
     #endregion // Fields
 
@@ -46,12 +57,12 @@ internal sealed class DeficitCoverageRoutes
 
                 foreach (var productGuid in station.Loads)
                 {
-                    Add(Of(goods, productGuid)._loading, island, route);
+                    Of(goods, productGuid).AddLoad(island, route);
                 }
 
                 foreach (var productGuid in station.Unloads)
                 {
-                    Add(Of(goods, productGuid)._unloading, route, island);
+                    Of(goods, productGuid).AddUnload(route, island);
                 }
             }
         }
@@ -60,33 +71,33 @@ internal sealed class DeficitCoverageRoutes
     }
 
     /// <summary>
-    /// Gives the islands the good of an island can be brought to, directly or over further islands.
+    /// Gives for each supplier the consumers the good can be brought to, directly or over further islands.
     /// </summary>
-    /// <param name="start">The island the good comes from</param>
-    /// <returns>Each reached island once, without the start</returns>
-    public IEnumerable<IslandKey> Reach(IslandKey start)
+    /// <param name="amounts">The suppliers and consumers of the good</param>
+    /// <returns>For each supplier the positions of the consumers it reaches, each once</returns>
+    public List<List<int>> Reach(DeficitCoverageAmounts amounts)
     {
-        var islands = new HashSet<IslandKey>
-                      {
-                          start
-                      };
-        var routes = new HashSet<int>();
-        var pending = new Queue<IslandKey>();
+        var consumerOf = new int[_loading.Count];
 
-        pending.Enqueue(start);
+        Array.Fill(consumerOf, -1);
 
-        while (pending.TryDequeue(out var island))
+        for (var consumer = 0; consumer < amounts.Consumers.Count; consumer++)
         {
-            foreach (var route in _loading.GetValueOrDefault(island, []).Where(routes.Add))
+            if (_numbers.TryGetValue(amounts.Consumers[consumer].Island, out var number))
             {
-                foreach (var next in _unloading.GetValueOrDefault(route, []).Where(islands.Add))
-                {
-                    pending.Enqueue(next);
-
-                    yield return next;
-                }
+                consumerOf[number] = consumer;
             }
         }
+
+        var search = new DeficitCoverageSearch(_loading, _unloading, consumerOf);
+        var reach = new List<List<int>>(amounts.Suppliers.Count);
+
+        foreach (var (island, _) in amounts.Suppliers)
+        {
+            reach.Add(_numbers.TryGetValue(island, out var start) ? search.Find(start) : []);
+        }
+
+        return reach;
     }
 
     /// <summary>
@@ -107,23 +118,60 @@ internal sealed class DeficitCoverageRoutes
     }
 
     /// <summary>
-    /// Adds a value to the list of a key.
+    /// Records that a route loads the good at an island.
     /// </summary>
-    /// <typeparam name="TKey">The type of the key</typeparam>
-    /// <typeparam name="TValue">The type of the value</typeparam>
-    /// <param name="lists">The lists by key</param>
-    /// <param name="key">The key</param>
-    /// <param name="value">The value</param>
-    private static void Add<TKey, TValue>(Dictionary<TKey, List<TValue>> lists, TKey key, TValue value)
-        where TKey : notnull
+    /// <param name="island">The island</param>
+    /// <param name="route">The position of the route, not below that of an earlier call</param>
+    private void AddLoad(IslandKey island, int route)
     {
-        if (lists.TryGetValue(key, out var list) == false)
+        var number = NumberOf(island);
+
+        _loading[number].Add(NumberOf(route));
+    }
+
+    /// <summary>
+    /// Records that a route unloads the good at an island.
+    /// </summary>
+    /// <param name="route">The position of the route, not below that of an earlier call</param>
+    /// <param name="island">The island</param>
+    private void AddUnload(int route, IslandKey island)
+    {
+        var number = NumberOf(route);
+
+        _unloading[number].Add(NumberOf(island));
+    }
+
+    /// <summary>
+    /// Gives the number of an island, numbering it at the first use.
+    /// </summary>
+    /// <param name="island">The island</param>
+    /// <returns>The number</returns>
+    private int NumberOf(IslandKey island)
+    {
+        if (_numbers.TryGetValue(island, out var number) == false)
         {
-            list = [];
-            lists.Add(key, list);
+            number = _loading.Count;
+            _numbers.Add(island, number);
+            _loading.Add([]);
         }
 
-        list.Add(value);
+        return number;
+    }
+
+    /// <summary>
+    /// Gives the number of a route, numbering it at the first use. The routes come one after another.
+    /// </summary>
+    /// <param name="route">The position of the route</param>
+    /// <returns>The number</returns>
+    private int NumberOf(int route)
+    {
+        if (route != _lastRoute)
+        {
+            _lastRoute = route;
+            _unloading.Add([]);
+        }
+
+        return _unloading.Count - 1;
     }
 
     #endregion // Methods
