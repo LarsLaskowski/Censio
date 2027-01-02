@@ -65,6 +65,7 @@ public sealed class UiTextsTests
     [TestMethod]
     [TestCategory("AC10")]
     [TestCategory("AC15")]
+    [TestCategory("AC13")]
     [DataRow(nameof(UiTexts.RegionsEntry), "Regions", "Regionen")]
     [DataRow(nameof(UiTexts.MoreProfilesFormat), "{0} more profiles", "{0} weitere Profile")]
     [DataRow(nameof(UiTexts.UnnamedIsland), "Unnamed island", "Unbenannte Insel")]
@@ -108,6 +109,8 @@ public sealed class UiTextsTests
     [DataRow(nameof(UiTexts.FilteredRoutesOneFormat), "{0} of {1} trade route", "{0} von {1} Handelsroute")]
     [DataRow(nameof(UiTexts.FilteredSummaryFormat), "{0} of {1} trade routes, {2} with problems or lost ships.", "{0} von {1} Handelsrouten, {2} mit Problemen oder verlorenen Schiffen.")]
     [DataRow(nameof(UiTexts.FilteredSummaryOneFormat), "{0} of {1} trade route, {2} with problems or lost ships.", "{0} von {1} Handelsroute, {2} mit Problemen oder verlorenen Schiffen.")]
+    [DataRow(nameof(UiTexts.CoveredByTradeRoute), "Covered by trade route", "Durch Handelsroute gedeckt")]
+    [DataRow(nameof(UiTexts.LineNegativeDelta), "Goods with negative delta", "Waren mit negativem Delta")]
     public void UiTextsEveryPageTextHasBothLanguages(string textName, string english, string german)
     {
         // Act

@@ -173,7 +173,7 @@ public sealed partial class TrendChart : IDisposable
     /// </summary>
     private string[] LineNames => Kind == TrendKind.Good
                                       ? [Texts.ColumnProduction, Texts.ColumnConsumption, Texts.ColumnDelta]
-                                      : [Texts.ColumnBuildings, Texts.ColumnProducedGoods, Texts.ColumnGoodsInDeficit];
+                                      : [Texts.ColumnBuildings, Texts.ColumnProducedGoods, Texts.LineNegativeDelta];
 
     #endregion // Properties
 

@@ -1,0 +1,7 @@
+@using Censio.Server.Components.Pages
+
+<span class="@(IsCovered ? null : IslandDetail.DeltaClass(Delta))">@PageFormat.Delta(Delta, Language)</span>
+@if (IsCovered)
+{
+    <div class="censio-covered">@Texts.CoveredByTradeRoute</div>
+}

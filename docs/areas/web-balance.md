@@ -53,7 +53,7 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 - The status is `Deficit` / `Defizit` when the rounded region delta is below 0, else `Coverable` / `Ausgleichbar` when an
   island is in deficit, else `Surplus` / `Überschuss`. It reads by its word: `Deficit` in the error colour, `Surplus` in
   the success colour, `Coverable` in the text colour. `Coverable` means the region's surplus of the good is not below its
-  deficit; it does not say that a trade route moves the good (the trade-routes message names no goods).
+  deficit; it does not say that a trade route moves the good (the status ignores the routes).
 - The good's name and icon are those of the goods table; a good the catalog lacks is `Good <GUID>` / `Ware <GUID>` without
   an icon, and the region is named as on the island list.
 
@@ -94,8 +94,8 @@ their frame, addresses, number formats, the as-of line and banner and the texts 
 ### The count of `Goods in deficit`
 
 - The island list and the region overview count `Goods in deficit` per island entry, a good carried twice by one island
-  included, and add the counts over the islands. This page counts each good once per region, so the numbers differ and
-  neither is wrong; the figures themselves are unchanged.
+  included, leave covered deficits out ([`web-coverage.md`](web-coverage.md)) and add the counts over the islands. This page
+  counts each good once per region and ignores coverage, so the numbers differ and neither is wrong; the figures themselves are unchanged.
 
 ### Live updates
 

@@ -175,6 +175,9 @@ public partial class GoodsSearch
     protected override GoodsRequest? GoodsRequest => new(PageAddress.TryParseGood(Good, out var productGuid) ? productGuid : null);
 
     /// <inheritdoc />
+    protected override bool ReadsDeficitCoverage => GoodsRequest?.ProductGuid is not null;
+
+    /// <inheritdoc />
     protected override bool HasData(ProfileView view)
     {
         return view.AsOf is not null;

@@ -65,6 +65,31 @@ public static class ProfileViewBuilder
     /// <returns>The view</returns>
     public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, IslandKey? island, bool tradeRoutes, RegionPageRequest? region, GoodsRequest? goods)
     {
+        var request = new ProfileViewRequest
+                      {
+                          Island = island,
+                          HasTradeRoutes = tradeRoutes,
+                          Region = region,
+                          Goods = goods
+                      };
+
+        return Build(state, catalog, missingIcons, request, DeficitCoverage.None);
+    }
+
+    /// <summary>
+    /// Builds the view of a profile.
+    /// </summary>
+    /// <param name="state">The profile state</param>
+    /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
+    /// <param name="missingIcons">The references of the icons not stored, or <see langword="null"/> when unknown</param>
+    /// <param name="request">What the view carries</param>
+    /// <param name="coverage">The deficits the trade routes cover</param>
+    /// <returns>The view</returns>
+    public static ProfileView Build(StoredProfileState state, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, ProfileViewRequest request, DeficitCoverage coverage)
+    {
+        var island = request.Island;
+        var region = request.Region;
+        var goods = request.Goods;
         var tick = state.LatestTick;
         var tickIslands = new Dictionary<IslandKey, ContractTickIsland>();
         var names = new Dictionary<IslandKey, string>();
@@ -82,14 +107,14 @@ public static class ProfileViewBuilder
             names.TryAdd(key, tickIsland.Name);
         }
 
-        var regions = CreateRegions(names, tickIslands, catalog, CountRoutes(state.LatestTradeRoutes));
+        var regions = CreateRegions(names, tickIslands, catalog, CountRoutes(state.LatestTradeRoutes), coverage);
         var requested = FindRegion(regions, region);
         var filter = region?.Filter ?? RegionFilter.None;
         var entries = island is { } shown && tickIslands.TryGetValue(shown, out var shownIsland)
                           ? ShownEntries.Of(shownIsland)
                           : [];
 
-        var rows = entries.Take(ProfileView.MaxRows).Select(entry => CreateRow(entry, catalog, missingIcons)).ToList();
+        var rows = entries.Take(ProfileView.MaxRows).Select(entry => CreateRow(entry, catalog, missingIcons, island is { } key && coverage.IsCoveredDeficit(key, entry.ProductGuid, entry.Delta))).ToList();
 
         return new ProfileView
                {
@@ -100,12 +125,12 @@ public static class ProfileViewBuilder
                    Island = island,
                    Rows = rows,
                    RowCount = entries.Count,
-                   TradeRoutes = tradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names, island, rows, catalog, missingIcons) : null,
+                   TradeRoutes = request.HasTradeRoutes ? CreateTradeRoutes(state.LatestTradeRoutes, names, island, rows, catalog, missingIcons) : null,
                    Balance = BuildRegionPage(RegionPage.Balance, region, requested, shown => RegionBalanceBuilder.Build(shown, tickIslands, catalog, missingIcons, filter)),
                    Efficiency = BuildRegionPage(RegionPage.Efficiency, region, requested, shown => RegionEfficiencyBuilder.Build(shown, tickIslands, catalog, missingIcons, filter)),
                    Economics = BuildRegionPage(RegionPage.Economics, region, requested, shown => RegionEconomicsBuilder.Build(shown, tickIslands, catalog, missingIcons, filter)),
                    Workforce = BuildRegionPage(RegionPage.Workforce, region, requested, shown => RegionWorkforceBuilder.Build(shown, tickIslands, catalog, missingIcons, region?.Selected)),
-                   Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods)
+                   Goods = goods is null ? null : GoodsViewBuilder.Build(regions, tickIslands, catalog, missingIcons, goods, coverage)
                };
     }
 
@@ -116,8 +141,9 @@ public static class ProfileViewBuilder
     /// <param name="tickIslands">The islands of the latest tick by key</param>
     /// <param name="catalog">The catalog lookup, or <see langword="null"/> when none is usable</param>
     /// <param name="routeCounts">The number of routes that stop at each island, or <see langword="null"/> without trade routes</param>
+    /// <param name="coverage">The deficits the trade routes cover</param>
     /// <returns>The regions</returns>
-    private static List<RegionView> CreateRegions(Dictionary<IslandKey, string> names, Dictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, Dictionary<IslandKey, int>? routeCounts)
+    private static List<RegionView> CreateRegions(Dictionary<IslandKey, string> names, Dictionary<IslandKey, ContractTickIsland> tickIslands, PageCatalog? catalog, Dictionary<IslandKey, int>? routeCounts, DeficitCoverage coverage)
     {
         var groups = new Dictionary<(bool IsSession, int Guid), List<IslandView>>();
 
@@ -140,7 +166,7 @@ public static class ProfileViewBuilder
                         {
                             Key = key,
                             Name = name,
-                            Figures = tickIslands.TryGetValue(key, out var found) ? Figure(found) : null,
+                            Figures = tickIslands.TryGetValue(key, out var found) ? Figure(found, coverage) : null,
                             TradeRouteCount = routeCounts?.GetValueOrDefault(key)
                         });
         }
@@ -445,8 +471,9 @@ public static class ProfileViewBuilder
     /// Derives the key figures of an island of the latest tick.
     /// </summary>
     /// <param name="island">The island</param>
+    /// <param name="coverage">The deficits the trade routes cover, which the goods in deficit leave out</param>
     /// <returns>The figures, or <see langword="null"/> when the island has no entries</returns>
-    private static KeyFigures? Figure(ContractTickIsland island)
+    private static KeyFigures? Figure(ContractTickIsland island, DeficitCoverage coverage)
     {
         var entries = ShownEntries.Of(island);
 
@@ -455,11 +482,13 @@ public static class ProfileViewBuilder
             return null;
         }
 
+        var key = new IslandKey(island.SessionGuid, island.IslandId, island.AreaIndex);
+
         return new KeyFigures
                {
                    Buildings = entries.Sum(entry => (long)entry.BuildingCount),
                    ProducedGoods = entries.Count(entry => entry.BuildingCount > 0),
-                   GoodsInDeficit = entries.Count(entry => PageFormat.IsDeficit(entry.Delta))
+                   GoodsInDeficit = entries.Count(entry => PageFormat.IsDeficit(entry.Delta) && coverage.IsCovered(key, entry.ProductGuid) == false)
                };
     }
 
@@ -469,8 +498,9 @@ public static class ProfileViewBuilder
     /// <param name="entry">The entry</param>
     /// <param name="catalog">The catalog lookup, or <see langword="null"/></param>
     /// <param name="missingIcons">The references of the icons not stored yet, or <see langword="null"/></param>
+    /// <param name="isCovered">Whether the row is a deficit that trade routes cover</param>
     /// <returns>The row</returns>
-    private static GoodRow CreateRow(ContractTickEntry entry, PageCatalog? catalog, IReadOnlySet<string>? missingIcons)
+    private static GoodRow CreateRow(ContractTickEntry entry, PageCatalog? catalog, IReadOnlySet<string>? missingIcons, bool isCovered)
     {
         return new GoodRow
                {
@@ -481,7 +511,8 @@ public static class ProfileViewBuilder
                    Consumption = entry.Consumption,
                    Delta = entry.Delta,
                    Productivity = entry.AverageProductivity,
-                   Buildings = entry.BuildingCount
+                   Buildings = entry.BuildingCount,
+                   IsCovered = isCovered
                };
     }
 

@@ -185,9 +185,14 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     protected virtual bool ReadsTradeRoutes => false;
 
     /// <summary>
+    /// Gets a value that indicates whether the page shows which deficits the trade routes cover.
+    /// </summary>
+    protected virtual bool ReadsDeficitCoverage => false;
+
+    /// <summary>
     /// Gets a value that indicates whether the page follows the notices of new trade routes.
     /// </summary>
-    protected virtual bool FollowsTradeRoutes => ReadsTradeRoutes;
+    protected virtual bool FollowsTradeRoutes => ReadsTradeRoutes || ReadsDeficitCoverage;
 
     /// <summary>
     /// Gets the region page the page reads, or <see langword="null"/> when the page reads none.
@@ -636,17 +641,24 @@ public abstract class DataPageBase : ComponentBase, IDisposable
     /// <returns>The read</returns>
     private Task<PageRead> ReadProfileAsync(Guid profileId, IslandKey? island, RegionPageRequest? region, GoodsRequest? goods)
     {
-        var readsTradeRoutes = ReadsTradeRoutes;
+        var request = new ProfileViewRequest
+                      {
+                          Island = island,
+                          HasTradeRoutes = ReadsTradeRoutes,
+                          HasCoverage = ReadsDeficitCoverage,
+                          Region = region,
+                          Goods = goods
+                      };
         var token = _cancellationToken;
 
         if (_isReadAside == false)
         {
-            return Reader.ReadAsync(profileId, island, readsTradeRoutes, region, goods, token);
+            return Reader.ReadAsync(profileId, request, token);
         }
 
         _isReadAside = false;
 
-        return Task.Run(() => Reader.ReadAsync(profileId, island, readsTradeRoutes, region, goods, token), token);
+        return Task.Run(() => Reader.ReadAsync(profileId, request, token), token);
     }
 
     /// <summary>

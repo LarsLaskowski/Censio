@@ -93,7 +93,8 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
   the columns `Island`, `Production`, `Consumption`, `Delta`, `Buildings` (`Insel`, `Produktion`, `Verbrauch`, `Delta`,
   `Gebäude`) and an unlabelled last column. The islands are ordered and named as on the island list; the island's name is a
   link to its goods table and the last cell holds the link `Charts` / `Diagramme` to the good's page on that island
-  ([`web-charts.md`](web-charts.md)). The figures are formatted and the delta coloured as on the goods table; the number
+  ([`web-charts.md`](web-charts.md)). The figures are formatted and the delta coloured as on the goods table, a covered deficit
+  marked as there ([`web-coverage.md`](web-coverage.md)); the number
   columns are right-aligned.
 - A request for GUID 0 gives no region and is shown as a good no island carries (below): the heading `Good 0` / `Ware 0` and `No island carries this good in the latest tick.` / `Keine Insel führt diese Ware im letzten Tick.`
 - The last row of a region's table is `Sum` / `Summe`. With two or more regions one more table with the same header and the
@@ -112,7 +113,7 @@ shows no figures are in [`web-pages.md`](web-pages.md). Users of the web applica
 - A stored tick of the page's profile updates the list, the result and the as-of line without a reload, the field keeps its
   text and its filter; a stored catalog or icon updates names, icons and order; a hello that renames the profile updates its
   shown name. On `/profiles/{profile}/goods[/{good}]` a tick of another profile leaves the page unchanged; a stored
-  trade-routes message leaves every address of the page unchanged. A language switch changes every text, name and the order at
+  trade-routes message leaves the list unchanged and updates a good's result. A language switch changes every text, name and the order at
   once, without a read.
 - A result never shows under another good's address: the shown view is dropped before the read for another good.
 

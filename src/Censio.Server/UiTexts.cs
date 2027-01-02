@@ -45,6 +45,8 @@ public sealed class UiTexts
                                                    ColumnBuildings = "Buildings",
                                                    ColumnProducedGoods = "Produced goods",
                                                    ColumnGoodsInDeficit = "Goods in deficit",
+                                                   CoveredByTradeRoute = "Covered by trade route",
+                                                   LineNegativeDelta = "Goods with negative delta",
                                                    ColumnIsland = "Island",
                                                    ColumnTrend = "Trend",
                                                    TrendColumnTooltip = "Last 4 hours up to the latest tick",
@@ -201,6 +203,8 @@ public sealed class UiTexts
                                                   ColumnBuildings = "Gebäude",
                                                   ColumnProducedGoods = "Produzierte Waren",
                                                   ColumnGoodsInDeficit = "Waren im Defizit",
+                                                  CoveredByTradeRoute = "Durch Handelsroute gedeckt",
+                                                  LineNegativeDelta = "Waren mit negativem Delta",
                                                   ColumnIsland = "Insel",
                                                   ColumnTrend = "Trend",
                                                   TrendColumnTooltip = "Letzte 4 Stunden bis zum letzten Tick",
@@ -487,6 +491,16 @@ public sealed class UiTexts
     /// Gets the heading of the goods in deficit column.
     /// </summary>
     public required string ColumnGoodsInDeficit { get; init; }
+
+    /// <summary>
+    /// Gets the text that marks a deficit the trade routes cover.
+    /// </summary>
+    public required string CoveredByTradeRoute { get; init; }
+
+    /// <summary>
+    /// Gets the name of the chart line that counts the goods with a negative delta.
+    /// </summary>
+    public required string LineNegativeDelta { get; init; }
 
     /// <summary>
     /// Gets the heading of the island column.

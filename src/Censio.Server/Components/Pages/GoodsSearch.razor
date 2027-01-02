@@ -113,7 +113,7 @@ else if (View is { Goods: { } goods } shown)
                                 <td><MudLink Href="@PageAddress.IslandLink(shown.ProfileId, row.Key)">@PageNames.Island(row.Name, Language)</MudLink></td>
                                 <td class="censio-number">@PageFormat.Rate(row.Production, Language)</td>
                                 <td class="censio-number">@PageFormat.Rate(row.Consumption, Language)</td>
-                                <td class="censio-number"><span class="@IslandDetail.DeltaClass(row.Delta)">@PageFormat.Delta(row.Delta, Language)</span></td>
+                                <td class="censio-number"><DeltaCell Delta="row.Delta" IsCovered="row.IsCovered" Language="Language" Texts="Texts" /></td>
                                 <td class="censio-number">@PageFormat.Count(row.Buildings)</td>
                                 <td><MudLink Href="@PageAddress.GoodLink(shown.ProfileId, row.Key, result.Good.ProductGuid)">@Texts.ChartsLink</MudLink></td>
                             </tr>

@@ -141,7 +141,7 @@ itself is in [`server-data.md`](server-data.md), what the ingest answers in [`in
   trade routes of a profile changed (a stored trade-routes message, kind `TradeRoutes`, with the profile; a message of a
   profile the server did not know tells the profile as well), that the catalog changed (a stored catalog, kind `Catalog`)
   or that an icon changed (a stored icon, kind `Icons`, without a profile). The trade-routes notice is a kind of its own so
-  that the pages that do not show trade routes ignore it, and the icon notice so that the pages read no trends for it
+  that the pages that show neither trade routes nor the coverage of deficits ignore it, and the icon notice so that the pages read no trends for it
   ([`web-pages.md`](web-pages.md), *Live updates*). A resend that writes nothing tells no one; a hello that only
   renames tells the profile changed. A change of the Companion's connection or pipe state is told as a notice of its
   own (kind `Companion`), without a profile.

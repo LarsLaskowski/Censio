@@ -2809,6 +2809,111 @@ public sealed class IslandDetailTests
     }
 
     /// <summary>
+    /// A deficit the routes cover shows its delta in the text colour with the marker below it, and the deliveries read as
+    /// before.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IslandDetailCoveredDeficitShowsMarkerAndKeepsDeliveredBy()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 0, 2f));
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreEqual("Supply from Isle B", NormalizeSpace(page.FindAll("table")[0].QuerySelector("tbody tr td:nth-last-child(2)")!.TextContent), "The deliveries should be unchanged");
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-1.00|none|{CoverageScenario.Marker}", DescribeDeltaCell(page, 0), "The covered deficit should be marked"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// A deficit the supplier's surplus does not meet looks as without the route, and the deliveries still name it.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC1")]
+    public async Task IslandDetailInsufficientSupplyStaysDeficit()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 0, 0.5f));
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForStateAsync(() => page.FindAll("table").Count == 2, PageTestHost.WaitBound);
+
+        Assert.AreEqual("Supply from Isle B", NormalizeSpace(page.FindAll("table")[0].QuerySelector("tbody tr td:nth-last-child(2)")!.TextContent), "The deliveries should be unchanged");
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-1.00|error|", DescribeDeltaCell(page, 0), "The insufficient supply should leave the deficit"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// A good listed several times in deficit marks each of its rows in deficit.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC9")]
+    public async Task IslandDetailRepeatedGoodMarksEachDeficitRow()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(PageTestHost.Tick(_profile,
+                                                     0,
+                                                     PageTestHost.Island(CoverageScenario.Session, 1, "Isle A", PageTestHost.Entry(CoverageScenario.Good, 1f, 2f, -1f, 1, 100f), PageTestHost.Entry(CoverageScenario.Good, 1f, 2f, -1f, 1, 100f)),
+                                                     PageTestHost.Island(CoverageScenario.Session, 2, "Isle B", PageTestHost.Entry(CoverageScenario.Good, 5f, 1f, 2f, 1, 100f))));
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Act
+        var page = RenderIsland(host, UiLanguage.English);
+
+        // Assert
+        var expected = $"-1.00|none|{CoverageScenario.Marker}";
+
+        await page.WaitForAssertionAsync(() => Assert.AreSequenceEqual(PageTestHost.Expect(expected, expected), [DescribeDeltaCell(page, 0), DescribeDeltaCell(page, 1)], "Each row in deficit should carry the marker"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// An open island page follows a new set of trade routes and a new tick that change what is covered.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task IslandDetailCoverageFollowsTradeRoutesAndTick()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 0, 2f));
+
+        var page = RenderIsland(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-1.00|error|", DescribeDeltaCell(page, 0), "Without routes the deficit should show"), PageTestHost.WaitBound);
+
+        // Act
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual($"-1.00|none|{CoverageScenario.Marker}", DescribeDeltaCell(page, 0), "The new routes should cover the deficit"), PageTestHost.WaitBound);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 10, 0.5f));
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("-1.00|error|", DescribeDeltaCell(page, 0), "The new tick should end the coverage"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// Finds the element that gives an element the 16-pixel spacing above it: itself or its nearest ancestor with the
     /// class <c>mt-4</c>.
     /// </summary>
@@ -2824,6 +2929,37 @@ public sealed class IslandDetailTests
         }
 
         return current;
+    }
+
+    /// <summary>
+    /// Describes the delta cell of a row of the goods table as the delta, its colour and the marker, empty for none.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <param name="row">The index of the row</param>
+    /// <returns>The description, empty while the page shows no such row</returns>
+    private static string DescribeDeltaCell(IRenderedComponent<IslandDetail> page, int row)
+    {
+        var tables = page.FindAll("table");
+        var cells = tables.Count > 0 ? tables[0].QuerySelectorAll("tbody tr").ElementAtOrDefault(row)?.QuerySelectorAll("td") : null;
+
+        if (cells is null)
+        {
+            return string.Empty;
+        }
+
+        var cell = cells[DeltaCell];
+
+        return $"{cell.QuerySelector("span")?.TextContent.Trim()}|{PageTestHost.Colour(cell)}|{cell.QuerySelector("span + div.censio-covered")?.TextContent.Trim()}";
+    }
+
+    /// <summary>
+    /// Makes every run of white space of a text one space and trims it.
+    /// </summary>
+    /// <param name="text">The text</param>
+    /// <returns>The normalized text</returns>
+    private static string NormalizeSpace(string text)
+    {
+        return string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 
     /// <summary>

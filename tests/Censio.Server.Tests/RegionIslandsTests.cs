@@ -740,6 +740,55 @@ public sealed class RegionIslandsTests
     }
 
     /// <summary>
+    /// The goods in deficit of an island leave out a deficit the trade routes cover.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC10")]
+    public async Task RegionIslandsCountsOnlyUncoveredDeficits()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 0, 2f));
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Act
+        var page = RenderSession(host, UiLanguage.English);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Isle A|0", FirstIslandDeficits(page), "The covered deficit should not count"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
+    /// An open island list follows a new set of trade routes and a new tick that change what is covered.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test</returns>
+    [TestMethod]
+    [TestCategory("AC12")]
+    public async Task RegionIslandsCoverageFollowsTradeRoutesAndTick()
+    {
+        // Arrange
+        await using var host = await PageTestHost.CreateAsync(TestContext.CancellationToken);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 0, 2f));
+
+        var page = RenderSession(host, UiLanguage.English);
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Isle A|1", FirstIslandDeficits(page), "Without routes the deficit should count"), PageTestHost.WaitBound);
+
+        // Act
+        await CoverageScenario.StoreRouteAsync(host, _profile);
+
+        // Assert
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Isle A|0", FirstIslandDeficits(page), "The new routes should cover the deficit"), PageTestHost.WaitBound);
+
+        await host.StoreTicksAsync(CoverageScenario.Tick(_profile, 10, 0.5f));
+
+        await page.WaitForAssertionAsync(() => Assert.AreEqual("Isle A|1", FirstIslandDeficits(page), "The new tick should end the coverage"), PageTestHost.WaitBound);
+    }
+
+    /// <summary>
     /// Creates an islands trend of points two minutes apart that end at the latest tick, each with the buildings of every
     /// island at its index.
     /// </summary>
@@ -880,6 +929,19 @@ public sealed class RegionIslandsTests
         return host.Render<RegionIslands>(language,
                                           parameters => parameters.Add(page => page.Profile, _profile.ToString())
                                                                   .Add(page => page.Session, "3245"));
+    }
+
+    /// <summary>
+    /// Gives the name and the goods in deficit of the first island row.
+    /// </summary>
+    /// <param name="page">The rendered page</param>
+    /// <returns>The text, empty while there is no row</returns>
+    private static string FirstIslandDeficits(IRenderedComponent<RegionIslands> page)
+    {
+        var rows = page.FindAll("tbody tr");
+        var cells = rows.Count > 0 ? rows[0].QuerySelectorAll("td") : null;
+
+        return cells is null ? string.Empty : $"{cells[0].TextContent.Trim()}|{cells[4].TextContent.Trim()}";
     }
 
     /// <summary>

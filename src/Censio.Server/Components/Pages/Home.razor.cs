@@ -39,6 +39,9 @@ public partial class Home
     #region DataPageBase
 
     /// <inheritdoc />
+    protected override bool ReadsDeficitCoverage => true;
+
+    /// <inheritdoc />
     protected override object AddressKey => nameof(Home);
 
     /// <inheritdoc />

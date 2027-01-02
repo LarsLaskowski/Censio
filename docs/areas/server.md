@@ -35,7 +35,7 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
   shown name, the Companion banner, the as-of line and four figures of the latest tick, `Regions`, `Islands`,
   `Buildings` and `Goods in deficit`. Each is the total of the region overview: the number of its rows and the sums of
   its columns; `Buildings` and `Goods in deficit` show `–` when no region has figures. Names, the as-of line, the
-  banner and the live updates are those of [`web-pages.md`](web-pages.md).
+  banner and the live updates, on a new trade-routes message too, are those of [`web-pages.md`](web-pages.md).
 - Without data (no profile, a profile without a tick, or one none of whose ticks carried an island) the section shows
   the banner, the no-data text of the data pages and the link `How to set up the Companion`, also while a Companion is
   connected. A profile that is being read with nothing shown yet, or that vanished before its read, shows the banner
@@ -47,7 +47,7 @@ the Docker health probe rely on it. The server also runs inside the Companion ([
 - The link without data leads to the user guide on the repository's branch `main`,
   `https://github.com/LarsLaskowski/Censio/blob/main/docs/USER_GUIDE.md`, in English with `#companion`, in German with
   `#companion-1` (the guide's second heading `Companion`); [`web-ui.md`](web-ui.md) (*Resources*) says how it opens.
-- The page reads the profile view the region overview reads, no history, trend or trade routes, and it logs nothing.
+- The page reads the profile view the region overview reads, no history, trend or route list, and it logs nothing.
 - The element of the profile's name is not a bare `<p>`: the release check reads the first bare version paragraph, and
   a profile can be named like one. Any further text from outside on `/` stands in an element with a class as well.
 - `<version>` is the informational version the server was built with: `0.0.0` without a version, otherwise the

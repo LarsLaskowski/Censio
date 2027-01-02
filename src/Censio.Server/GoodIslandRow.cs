@@ -37,5 +37,10 @@ public sealed class GoodIslandRow
     /// </summary>
     public required int Buildings { get; init; }
 
+    /// <summary>
+    /// Gets a value that indicates whether the row is a deficit that trade routes cover.
+    /// </summary>
+    public bool IsCovered { get; init; }
+
     #endregion // Properties
 }

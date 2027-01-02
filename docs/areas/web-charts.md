@@ -27,8 +27,8 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
 
   The region's islands are those its island list shows ([`web-pages.md`](web-pages.md), *Regions*).
 - **The island's overview** is the chart `Overview` / `Übersicht` on the island's page, last on the page
-  ([`web-pages.md`](web-pages.md), *Island detail*), with the controls under its heading. Its lines are `Buildings`, `Produced goods` and `Goods in deficit`
-  (German `Gebäude`, `Produzierte Waren`, `Waren im Defizit`, the table columns). It shows also for an island the latest
+  ([`web-pages.md`](web-pages.md), *Island detail*), with the controls under its heading. Its lines are `Buildings`, `Produced goods` and `Goods with negative delta`
+  (German `Gebäude`, `Produzierte Waren`, `Waren mit negativem Delta`). It shows also for an island the latest
   tick lacks, from the history in the range.
 - The good segment of the address is parsed like the session segment: an integer of at most ten ASCII digits with an
   optional leading minus. An address whose profile, island or good segment is malformed, or whose profile or island is
@@ -79,7 +79,7 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
   that tick (the first one when the island carries the good twice). The region chart adds them over the islands of the
   region that carry the value at that point: an island without the value adds nothing, and a point no island carries the
   value for is a point without value. The overview's values are the island's key figures for that tick as *Key figures* of
-  [`web-pages.md`](web-pages.md) computes them for the latest tick, and no value when the tick lacks the island or the
+  [`web-pages.md`](web-pages.md) computes them, but counting every negative delta, and no value when the tick lacks the island or the
   island has no entries.
 - An hourly point shows the hour's means: each value is the sum divided by the number of ticks that carried it, summed over
   the islands for the region. Its overview figures are, from the means of the hour's goods (not the entry with product GUID 0): buildings the sum of the
@@ -211,7 +211,7 @@ English and German. The sparklines and trend arrows of the tables are in [`web-t
 - Each chart takes its line colours from the palette of the shown theme ([`web-ui.md`](web-ui.md), *Palette*), which the frame
   hands to the page as it changes: for the good, `Production` is the success colour, `Consumption` the error colour and
   `Delta` the secondary colour; for the overview, `Buildings` is the secondary colour, `Produced goods` the success colour
-  and `Goods in deficit` the error colour. The grid and the text take the theme's colours.
+  and `Goods with negative delta` the error colour. The grid and the text take the theme's colours.
 - Every line colour reaches 3:1 against the surface in both themes (the pairs of [`web-ui.md`](web-ui.md), *Contrast*, are
   4.5:1), and the three lines of a chart differ in hue by at least 30 degrees, both checked by a unit test. The legend and
   the tooltip name the lines, so the colour is not the only carrier.

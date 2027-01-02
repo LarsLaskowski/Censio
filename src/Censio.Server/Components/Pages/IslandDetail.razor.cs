@@ -221,6 +221,9 @@ public partial class IslandDetail
     protected override bool ReadsTradeRoutes => true;
 
     /// <inheritdoc />
+    protected override bool ReadsDeficitCoverage => true;
+
+    /// <inheritdoc />
     protected override object AddressKey => ValueTuple.Create(Profile, Session, Island, Area, ChartChoice.Range);
 
     /// <inheritdoc />

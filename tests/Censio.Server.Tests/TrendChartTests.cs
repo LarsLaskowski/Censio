@@ -179,8 +179,8 @@ public sealed partial class TrendChartTests
     [TestCategory("AC1")]
     [DataRow(TrendKind.Good, UiLanguage.English, "Production|Consumption|Delta")]
     [DataRow(TrendKind.Good, UiLanguage.German, "Produktion|Verbrauch|Delta")]
-    [DataRow(TrendKind.Figures, UiLanguage.English, "Buildings|Produced goods|Goods in deficit")]
-    [DataRow(TrendKind.Figures, UiLanguage.German, "Gebäude|Produzierte Waren|Waren im Defizit")]
+    [DataRow(TrendKind.Figures, UiLanguage.English, "Buildings|Produced goods|Goods with negative delta")]
+    [DataRow(TrendKind.Figures, UiLanguage.German, "Gebäude|Produzierte Waren|Waren mit negativem Delta")]
     public async Task TrendChartLoadingAndDrawnShowSameLegend(TrendKind kind, UiLanguage language, string names)
     {
         // Arrange
@@ -294,8 +294,8 @@ public sealed partial class TrendChartTests
     [DataRow(TrendKind.Good, UiLanguage.English, 60, 0, "2026-11-13 11:00|Hourly average|Production: 10.50|Consumption: 20.25|Delta: -3.00", "")]
     [DataRow(TrendKind.Good, UiLanguage.German, 60, 0, "2026-11-13 11:00|Stundenmittel|Produktion: 10,50|Verbrauch: 20,25|Delta: -3,00", "")]
     [DataRow(TrendKind.Good, UiLanguage.English, null, 1, "2026-11-13 11:02 UTC|Production: 1,234.50", "")]
-    [DataRow(TrendKind.Figures, UiLanguage.English, 60, 1, "2026-11-13 12:02|Buildings: 3|Produced goods: 2|Goods in deficit: 1", "Hourly average")]
-    [DataRow(TrendKind.Figures, UiLanguage.German, 60, 1, "2026-11-13 12:02|Gebäude: 3|Produzierte Waren: 2|Waren im Defizit: 1", "Stundenmittel")]
+    [DataRow(TrendKind.Figures, UiLanguage.English, 60, 1, "2026-11-13 12:02|Buildings: 3|Produced goods: 2|Goods with negative delta: 1", "Hourly average")]
+    [DataRow(TrendKind.Figures, UiLanguage.German, 60, 1, "2026-11-13 12:02|Gebäude: 3|Produzierte Waren: 2|Waren mit negativem Delta: 1", "Stundenmittel")]
     public async Task TrendChartTooltipShowsTimeHourlyMarkAndValues(TrendKind kind, UiLanguage language, int? offsetMinutes, int pointIndex, string expectedTexts, string unexpectedText)
     {
         // Arrange
