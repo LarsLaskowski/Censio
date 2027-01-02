@@ -1,6 +1,6 @@
 # 0152: A deficit that full production would meet is marked and still counts
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-02
 - **Area:** web-coverage
 - **Source:** Issue #354

@@ -15,7 +15,7 @@ generation"; the anonymiser keeps its ratio to production and consumption of the
 
 - It stays the same while the production changes: of 202 goods on islands whose production moved between below 50 % and
   above 90 % of it with the same buildings, 187 kept it within a factor of 1.5. That is as exact as the samples allow:
-  the anonymiser scales each entry by its own factor between 0.80 and 1.20. About 78 % of the entries with buildings
+  the anonymiser scales each entry by its own factor between 0.80 and 1.20. About 79 % of the entries with buildings
   produce exactly this amount.
 - It is no strict upper bound: in under 1 % of the entries the production is higher. This can only hide a marker, never
   show a wrong one.

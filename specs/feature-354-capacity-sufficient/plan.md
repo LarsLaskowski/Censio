@@ -19,7 +19,7 @@ See *Problem* in [spec.md](spec.md): the goods rows carry production, consumptio
 | 5 | Both pages already rebuild their view on a tick and on a trade-routes message | `IslandDetailCoverageFollowsTradeRoutesAndTick`, `GoodsSearchFollowsTradeRoutesAndTick` | confirmed |
 | 6 | The entry factories of the existing page and view tests give no marker: no perfect generation, or 1.75 against a consumption at full output of 2.25 | `PageTestHost.Entry`; `Entry` in `ProfileViewBuilderTests` and `GoodsViewBuilderTests` | confirmed |
 | 7 | 36 of the 165 deficits of the last tick of `protocol-3-trade-routes.jsonl` meet the comparison | decoded with a throwaway script; the Devil's Advocate found the same | confirmed |
-| 8 | Production at full output: with the same buildings and the production moving between below 50 % and above 90 % of it, 187 of 202 goods keep it within a factor of 1.5; it equals the production in about 78 % of the entries with buildings; the production is higher in 159 of 31,522 entries | the same script over the three fixtures | confirmed |
+| 8 | Production at full output: with the same buildings and the production moving between below 50 % and above 90 % of it, 187 of 202 goods keep it within a factor of 1.5; it equals the production in about 79 % of the entries with buildings; the production is higher in 159 of 31,522 entries | the same script over the three fixtures | confirmed |
 | 9 | Consumption at full output equals the consumption in 23,852 of 26,682 consuming entries and is below it in 73 | as 8 | confirmed |
 | 10 | Record 0151 is unreleased, and no record covers this choice | latest tag `v1.2.1` is `aa54a41`, before `593d8bc` | confirmed |
 
@@ -112,7 +112,7 @@ Files no unit test can cover: none.
 
 ## Areas
 
-- `docs/areas/web-coverage.md (+230 words)`: the scope and title widen to the markers of a deficit; a new section with the
+- `docs/areas/web-coverage.md (+330 words)`: the scope and title widen to the markers of a deficit; a new section with the
   rule at full production (E1 to E4), the text, the precedence of coverage, that the counts keep a marked deficit and why
   a marker comes and goes; *What the pages show*: a deficit with neither marker is red; *Related decisions*: 0152.
 - `docs/areas/web-pages.md (+0 words)`: *Number formats*, "a covered deficit not" becomes "a marked deficit not". The
