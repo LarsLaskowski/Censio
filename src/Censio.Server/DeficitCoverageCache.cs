@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 using Censio.Server.Data;
 
 namespace Censio.Server;
@@ -9,12 +11,15 @@ public sealed class DeficitCoverageCache
 {
     #region Fields
 
-#pragma warning disable S4487 // Skeleton: removed with the implementation
     /// <summary>
     /// Derives the coverage of a state.
     /// </summary>
     private readonly Func<StoredProfileState, DeficitCoverage> _derive;
-#pragma warning restore S4487
+
+    /// <summary>
+    /// The coverage of each state, gone with the state. Lazy, as the table may run its factory more than once.
+    /// </summary>
+    private readonly ConditionalWeakTable<StoredProfileState, Lazy<DeficitCoverage>> _coverages = [];
 
     #endregion // Fields
 
@@ -41,7 +46,6 @@ public sealed class DeficitCoverageCache
 
     #region Methods
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gives the coverage of a state, deriving it at the first call for that state.
     /// </summary>
@@ -49,9 +53,8 @@ public sealed class DeficitCoverageCache
     /// <returns>The coverage</returns>
     public DeficitCoverage Get(StoredProfileState state)
     {
-        throw new NotImplementedException();
+        return _coverages.GetValue(state, key => new Lazy<DeficitCoverage>(() => _derive(key), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
     }
-#pragma warning restore S2325, RH2003
 
     #endregion // Methods
 }

@@ -140,6 +140,27 @@ public sealed class DeficitCoverageBuilderTests
     }
 
     /// <summary>
+    /// Supply already given can be moved in part and then further: supplier 1 first serves island 4 alone, then hands island 6
+    /// one of its 5.00 for each of the two suppliers that take its place there.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("AC3")]
+    public void DeficitCoverageBuilderReroutesPartOfEarlierSupply()
+    {
+        var state = State([Island(1, 5.00f), Island(2, 3.00f), Island(3, 1.00f), Island(8, 1.00f), Island(9, 1.00f), Island(11, 1.00f), Island(4, -5.00f), Island(5, -3.00f), Island(6, -2.00f), Island(7, -2.00f)],
+                          Route(1, Loads(1), Unloads(4), Unloads(6)),
+                          Route(2, Loads(2), Unloads(5)),
+                          Route(3, Loads(3), Unloads(4), Unloads(5)),
+                          Route(4, Loads(8), Unloads(4), Unloads(5)),
+                          Route(5, Loads(9), Unloads(6), Unloads(7)),
+                          Route(6, Loads(11), Unloads(6), Unloads(7)));
+
+        var coverage = DeficitCoverageBuilder.Build(state);
+
+        Assert.AreEqual("4,5,6,7", CoveredIslands(coverage, 4, 5, 6, 7), "Every consumer should be covered, as the rest of a moved supply can still be moved");
+    }
+
+    /// <summary>
     /// A shortage spreads over suppliers that share consumers: one hundredth short leaves none covered, as any of them may go
     /// without.
     /// </summary>

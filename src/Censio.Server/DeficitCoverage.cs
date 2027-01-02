@@ -7,12 +7,10 @@ public sealed class DeficitCoverage
 {
     #region Fields
 
-#pragma warning disable S4487 // Skeleton: removed with the implementation
     /// <summary>
     /// The covered goods by island and product GUID.
     /// </summary>
     private readonly HashSet<(IslandKey Island, int ProductGuid)> _covered;
-#pragma warning restore S4487
 
     #endregion // Fields
 
@@ -31,18 +29,15 @@ public sealed class DeficitCoverage
 
     #region Properties
 
-#pragma warning disable CA1065, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Gets the coverage that covers nothing.
     /// </summary>
-    public static DeficitCoverage None => throw new NotImplementedException();
-#pragma warning restore CA1065, RH2003
+    public static DeficitCoverage None { get; } = new([]);
 
     #endregion // Properties
 
     #region Methods
 
-#pragma warning disable S2325, RH2003 // Skeleton: removed with the implementation
     /// <summary>
     /// Tells whether the deficit of a good on an island is covered.
     /// </summary>
@@ -51,9 +46,8 @@ public sealed class DeficitCoverage
     /// <returns><see langword="true" /> when the deficit is covered</returns>
     public bool IsCovered(IslandKey island, int productGuid)
     {
-        throw new NotImplementedException();
+        return _covered.Contains((island, productGuid));
     }
-#pragma warning restore S2325, RH2003
 
     #endregion // Methods
 }
