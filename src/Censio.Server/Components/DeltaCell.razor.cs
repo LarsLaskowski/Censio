@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Components;
 namespace Censio.Server.Components;
 
 /// <summary>
-/// The cell of the delta of a good on an island, marked when trade routes cover its deficit.
+/// The cell of the delta of a good on an island, marked when trade routes cover its deficit or when the production at
+/// full output would meet it.
 /// </summary>
 public partial class DeltaCell
 {
@@ -40,4 +41,27 @@ public partial class DeltaCell
     public UiTexts Texts { get; set; } = UiTexts.For(UiLanguage.English);
 
     #endregion // Properties
+
+    #region Methods
+
+    /// <summary>
+    /// Gives the text of the marker of the deficit; the coverage by trade routes takes precedence.
+    /// </summary>
+    /// <returns>The text, or <see langword="null"/> without a marker</returns>
+    private string? MarkerText()
+    {
+        if (IsCovered)
+        {
+            return Texts.CoveredByTradeRoute;
+        }
+
+        if (IsSufficientAtFullProduction)
+        {
+            return Texts.SufficientAtFullProduction;
+        }
+
+        return null;
+    }
+
+    #endregion // Methods
 }

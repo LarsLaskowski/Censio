@@ -512,7 +512,8 @@ public static class ProfileViewBuilder
                    Delta = entry.Delta,
                    Productivity = entry.AverageProductivity,
                    Buildings = entry.BuildingCount,
-                   IsCovered = isCovered
+                   IsCovered = isCovered,
+                   IsSufficientAtFullProduction = FullProductionRule.IsSufficient(entry)
                };
     }
 

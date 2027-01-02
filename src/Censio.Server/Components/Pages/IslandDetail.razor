@@ -69,7 +69,7 @@ else if (View is { } detail)
                     <td><MudLink Href="@PageAddress.GoodLink(detail.ProfileId, detail.Island!.Value, row.ProductGuid)">@row.Name.For(Language)</MudLink></td>
                     <td class="censio-number">@PageFormat.Rate(row.Production, Language)</td>
                     <td class="censio-number">@PageFormat.Rate(row.Consumption, Language)</td>
-                    <td class="censio-number"><DeltaCell Delta="row.Delta" IsCovered="row.IsCovered" Language="Language" Texts="Texts" /></td>
+                    <td class="censio-number"><DeltaCell Delta="row.Delta" IsCovered="row.IsCovered" IsSufficientAtFullProduction="row.IsSufficientAtFullProduction" Language="Language" Texts="Texts" /></td>
                     <td class="censio-trend"><TrendCell IsRead="isRead" Line="line" /></td>
                     <td class="censio-number">@PageFormat.Count(row.Buildings)</td>
                     <td class="censio-number">@PageFormat.Percent(row.Productivity, Language)</td>

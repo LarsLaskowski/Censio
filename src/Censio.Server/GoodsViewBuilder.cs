@@ -113,7 +113,8 @@ public static class GoodsViewBuilder
                                  Consumption = entry.Consumption,
                                  Delta = entry.Delta,
                                  Buildings = entry.BuildingCount,
-                                 IsCovered = coverage.IsCoveredDeficit(island.Key, entry.ProductGuid, entry.Delta)
+                                 IsCovered = coverage.IsCoveredDeficit(island.Key, entry.ProductGuid, entry.Delta),
+                                 IsSufficientAtFullProduction = FullProductionRule.IsSufficient(entry)
                              });
                 }
             }

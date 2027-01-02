@@ -1,7 +1,11 @@
 @using Censio.Server.Components.Pages
 
-<span class="@(IsCovered ? null : IslandDetail.DeltaClass(Delta))">@PageFormat.Delta(Delta, Language)</span>
-@if (IsCovered)
+@{
+    var marker = MarkerText();
+}
+
+<span class="@(marker is null ? IslandDetail.DeltaClass(Delta) : null)">@PageFormat.Delta(Delta, Language)</span>
+@if (marker is not null)
 {
-    <div class="censio-covered">@Texts.CoveredByTradeRoute</div>
+    <div class="censio-covered">@marker</div>
 }

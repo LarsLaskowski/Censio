@@ -9,8 +9,6 @@ public static class FullProductionRule
 {
     #region Methods
 
-    // Skeleton: removed with the implementation
-#pragma warning disable RH2003
     /// <summary>
     /// Checks whether the entry is a deficit that the production at full output would meet.
     /// </summary>
@@ -18,9 +16,20 @@ public static class FullProductionRule
     /// <returns><see langword="true"/> when the production at full output is sufficient.</returns>
     public static bool IsSufficient(ContractTickEntry entry)
     {
-        throw new NotImplementedException();
+        if (PageFormat.IsDeficit(entry.Delta) == false
+            || entry.Consumption is not { } consumption
+            || entry.PerfectGeneration is not { } perfectGeneration)
+        {
+            return false;
+        }
+
+        var needed = entry.PerfectConsumption is { } perfectConsumption
+                         ? Math.Max(consumption, perfectConsumption)
+                         : consumption;
+        var produced = PageFormat.Round(perfectGeneration);
+
+        return produced > 0 && produced >= PageFormat.Round(needed);
     }
-#pragma warning restore RH2003
 
     #endregion // Methods
 }
