@@ -72,8 +72,8 @@ series read.
   point: the same sum of the islands' hourly means (the sum divided by the number of ticks that carried it, no value when
   that number is 0). A float is read as its stored bit pattern, widened to a double in C# and summed there in island key
   order; no float goes through SQL `SUM`, `AVG` or `ROUND` (integers may).
-- **A figures point.** For a tick: the island's key figures as *Key figures* of [`web-pages.md`](web-pages.md) count them
-  (buildings the sum of the entries' building counts, produced goods the entries with a building count above 0, goods in
+- **A figures point.** For a tick: the island's key figures as *Key figures* of [`web-pages.md`](web-pages.md) count them,
+  covered deficits included (buildings the sum of the entries' building counts, produced goods the entries with a building count above 0, goods in
   deficit the entries whose delta rounded to two decimals, midpoint away from zero, is below 0), and no value when the tick
   lacks the island or the island has no entries; the entry with product GUID 0 is left out of every figure of the reads
   (their statements join only entries with a product GUID other than 0, [record 0131](../decisions/0131-entry-with-product-guid-0-is-no-good-on-the-pages-the-history-keeps-it.md)), while storing and the fold keep it. For an hourly point: buildings `Math.Round(Σ BuildingCountSum / EntryCount,

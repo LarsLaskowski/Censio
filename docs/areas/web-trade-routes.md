@@ -104,6 +104,7 @@ application rely on it.
   route that only loads it there does not. A route **takes** a good from an island when it loads it at a station on that
   island; a route that only unloads it there does not.
 - A good is **in deficit** when its delta, rounded to two decimals, is below 0 (*Key figures* of [`web-pages.md`](web-pages.md#key-figures)).
+  A covered deficit ([`web-coverage.md`](web-coverage.md)) stays a deficit for `Delivered by`.
 
 ### Island list and island page
 
@@ -163,6 +164,7 @@ application rely on it.
 
 - An open island list or island page reads its profile again on a new trade-routes message of that profile, about every
   two minutes with a running game, and on a new tick, without reading trends or charts for the trade-routes message.
+  The other pages that show coverage follow it too ([`web-coverage.md`](web-coverage.md), *Live updates*).
 - A station, loading island or unloading island that a new tick makes known becomes a link without a reload, on the trade routes page and
   on the island page.
 - On both pages the goods of a new trade-routes message, the names of a new catalog and, on a language switch, the names
@@ -279,6 +281,7 @@ accepted in [record 0097](../decisions/0097-latest-trade-routes-per-profile-stor
 - [`decisions/0130-trade-routes-summary-as-two-figures-with-a-hidden-sentence.md`](../decisions/0130-trade-routes-summary-as-two-figures-with-a-hidden-sentence.md) — the summary as two figures with a visually hidden sentence.
 - [`decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md`](../decisions/0097-latest-trade-routes-per-profile-stored-as-rows-on-a-page-of-their-own.md) — the latest trade routes of a profile on a page of their own.
 - [`decisions/0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md`](../decisions/0137-island-pages-name-the-routes-that-deliver-a-good-in-deficit.md) — the island list and page show the routes.
+- [`decisions/0151-deficit-covered-when-every-best-split-of-the-suppliers-surplus-meets-it.md`](../decisions/0151-deficit-covered-when-every-best-split-of-the-suppliers-surplus-meets-it.md) — when a deficit counts as covered by the routes.
 - [`decisions/0144-goods-table-names-taking-routes-in-a-second-column-whatever-the-balance.md`](../decisions/0144-goods-table-names-taking-routes-in-a-second-column-whatever-the-balance.md) — the routes that take a good away, in a column of their own.
 - [`decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md`](../decisions/0138-goods-of-a-station-stored-as-two-packed-columns.md) — a station's goods as two packed columns.
 - [`decisions/0139-trade-routes-filtered-in-the-open-page-by-exact-folder-and-all-chosen-stations-and-goods.md`](../decisions/0139-trade-routes-filtered-in-the-open-page-by-exact-folder-and-all-chosen-stations-and-goods.md) — the filters in the open page, the exact folder and all chosen stations and goods.

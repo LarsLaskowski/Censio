@@ -64,8 +64,8 @@ application rely on it.
 ### Key figures
 
 - Per island: buildings is the sum of the building counts of its entries in the latest tick, produced goods the entries
-  with a building count above 0, goods in deficit the entries whose delta, rounded as *Number formats* says, is below 0
-  (a delta that is no value is not counted).
+  with a building count above 0, goods in deficit the entries whose rounded delta is below 0,
+  except covered ones ([`web-coverage.md`](web-coverage.md)); a delta without a value is not counted.
 - The entry with product GUID 0 is no good ([`protocol.md`](../protocol.md), *AreaProductionStatistics*; [record 0131](../decisions/0131-entry-with-product-guid-0-is-no-good-on-the-pages-the-history-keeps-it.md)): it is in
   no row, list, result or figure of the pages, its buildings included, and an island whose only entries have GUID 0 has no
   figures. Stored data keeps it.
@@ -147,7 +147,7 @@ application rely on it.
 - Rounding rule: a delta is rounded to two decimals, midpoint away from zero, before anything is derived from it: its
   text, its sign, its colour and the goods-in-deficit count follow the rounded value. A delta of -0.004 therefore shows
   `0.00` in the text colour and is no deficit, and a rounded negative zero shows `0.00`.
-- A negative delta takes the palette's `Error` colour, a positive one `Success` ([`web-ui.md`](web-ui.md)); zero takes
+- A negative delta takes the `Error` colour (a covered deficit not, [`web-coverage.md`](web-coverage.md)), a positive one `Success` ([`web-ui.md`](web-ui.md)); zero takes
   the text colour. The sign carries the meaning without the colour.
 - Productivity is stored as a percent (up to 435): it is rounded to a whole number, not multiplied, and shown `87%` in
   English and `87 %` in German; a value that rounds to negative zero shows `0%`.
@@ -196,9 +196,9 @@ text and is not retried until the page is loaded again: a notice of the server s
 
 - A page follows the server state ([`server-state.md`](server-state.md), *Followers and notices*) and shows a stored
   tick of its profile, a stored catalog or icon and a hello that renames the profile without a reload. A tick of another
-  profile leaves a page unchanged. A stored trade-routes message is told as a notice of its own (`TradeRoutes`): only the
-  trade-routes page, the island list and the island page of its profile read again and show the new set, without reading
-  trends or charts; every other page ignores it ([`web-trade-routes.md`](web-trade-routes.md)). A stored icon is told as `Icons`: the
+  profile leaves a page unchanged. A stored trade-routes message is told as a notice of its own (`TradeRoutes`): the
+  trade-routes, start, overview, island-list, island and good-result pages of its profile read again, without reading
+  trends or charts; others ignore it ([`web-trade-routes.md`](web-trade-routes.md)). A stored icon is told as `Icons`: the
   page rebuilds its view and reads no trends unless the latest tick moved ([`web-charts.md`](web-charts.md)).
 - The region overview without a picked profile shows the profile with the newest latest tick and follows it: when a tick
   makes another profile the newest, it shows that one.
