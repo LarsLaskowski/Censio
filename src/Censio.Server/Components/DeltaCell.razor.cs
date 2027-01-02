@@ -22,6 +22,12 @@ public partial class DeltaCell
     public bool IsCovered { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the island's production at full output would meet the deficit.
+    /// </summary>
+    [Parameter]
+    public bool IsSufficientAtFullProduction { get; set; }
+
+    /// <summary>
     /// Gets or sets the language shown.
     /// </summary>
     [Parameter]
