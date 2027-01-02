@@ -3,7 +3,7 @@
 Source: Issue #346 | [spec.md](spec.md)
 Tier: standard — the pages' figures and markup change, no security control does.
 Security areas touched: Logging and showing external data (`ProfileViewBuilder`, `GoodsViewBuilder`, `GoodsSearch`)
-Plan size: five pages, 16 criteria, ten documents and the bounded flow with its five measurement sets need the words.
+Plan size: five pages, 16 criteria, ten documents and the bounded flow with its six measurement sets need the words.
 
 ## Problem / root cause
 
@@ -24,7 +24,7 @@ The pages judge a deficit by the island's delta alone; see [spec.md](spec.md).
 | 9 | `ships` includes the lost ships | to verify: a route with a lost ship in the game, Product Manager, after the merge; `docs/protocol.md` confirms only lost ≤ ships, and the area document states the assumption | unverified |
 | 10 | The chart line shares `ColumnGoodsInDeficit` with the tables | `TrendChart.razor.cs`, `LineNames` | confirmed |
 | 11 | The tests of `Censio.Server` see public members only | no `InternalsVisibleTo` in `Censio.Server.csproj` | confirmed |
-| 12 | The derivation stays within the ceiling of *Approach* at the bounds | to verify: the measurement of AC15 on the real code, Tester, step 6. A throwaway probe (Lead) of steps 3 to 5 alone took at most 320 ms on sets (c) to (e), without reading the tick | unverified |
+| 12 | The derivation stays within the ceiling of *Approach* at the bounds | to verify: the measurement of AC15 on the real code, Tester, step 6. A throwaway probe (Lead) of steps 3 to 5 alone took at most 320 ms on sets (c) to (e), without reading the tick. The first build missed it (step 6: (b) 1.15 s, (c) 1.68 s), as each supplier's search hashed island keys; a probe (Lead) with the numbered search of step 3 took at most 410 ms on (a) to (f), forward order | unverified |
 | 13 | Record 0137 is released | its commit is in two release tags | confirmed |
 | 14 | `web-island-goods.png` shows the old line name | the image read | confirmed |
 
@@ -73,6 +73,9 @@ of 3.00 for two needs of 2.00.
    10^12 hundredths is skipped.
 3. Only goods with a need, a surplus and an unload at a counting route are judged. For each supplier a breadth-first search
    over *island loads → route → island unloads* gives the needy islands it reaches; visited islands and routes end loops.
+   `DeficitCoverageRoutes` numbers the islands and routes of a good once, when it collects them; the searches use these numbers
+   and arrays only (adjacency, visited marks that hold the number of the search, the queue), shared by all searches of the good,
+   and hash no key per visit. So all goods together take at most 255 × 116,508 steps, suppliers times goods entries.
    Nothing limits what a link carries, so the stopovers drop out here and only the pairs supplier–consumer remain (at most
    256 islands in all).
 4. A maximum flow over those pairs spends each surplus once: Dinic's algorithm (blocking flows over breadth-first levels, each
@@ -114,7 +117,8 @@ distinct known islands in a chain, 128 suppliers and 128 consumers; (c) as many 
 suppliers and 128 consumers on shared routes and a surplus one hundredth short; (d) nested reachability, 303 goods: route i loads
 at consumer i-1 and supplier i and unloads at consumer i (two stations an island, for 256 goods each); (e) a spreading shortage,
 303 goods: route i loads at supplier i and unloads at consumers i and i+1, supply equals need but for one hundredth at the last
-consumer, so step 5 takes the islands one after another. In (c) to (e) every island has 2,048 entries; (d) and (e) run with equal and
+consumer, so step 5 takes the islands one after another; (f) the chain of (b) for two goods, each with 255 suppliers and one
+consumer, the most steps of the search. In (c) to (e) every island has 2,048 entries; (d) and (e) run with equal and
 with uneven amounts and with islands and routes forward, reversed and shuffled (fixed seed): in the probe only the shuffled
 order made the flow take many phases (up to 48 without the ranking). The Tester measures with a throwaway test
 outside the repository, also one read of each page of AC12 on set (a), held and not held, and reports the figures for the Dev's document. Past
